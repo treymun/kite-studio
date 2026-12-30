@@ -1742,7 +1742,7 @@ function launch(){
  const {x,y}=measure()
  game=new Phaser.Game({
   type:Phaser.CANVAS,canvas:field,width:x,height:y,backgroundColor:'#130e22',
-  pixelArt:true,roundPixels:true,banner:false,disableContextMenu:true,
+  pixelArt:true,roundPixels:true,banner:false,disableContextMenu:true,autoFocus:false,
   audio:{noAudio:true},input:{keyboard:false,mouse:false,touch:false,gamepad:false},
   scale:{mode:Phaser.Scale.NONE},scene:[Hollow],
   fps:{target:60,smoothStep:false}
