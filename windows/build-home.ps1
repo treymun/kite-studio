@@ -73,14 +73,14 @@ try {
     Copy-Item -LiteralPath $opencode -Destination $runtime -Force
     Copy-Item -LiteralPath $license -Destination (Join-Path $runtime 'OpenCode-LICENSE.txt') -Force
 
-    foreach ($name in 'art.mjs','example.mjs','home.mjs','opencode.mjs','provider.mjs','relay.mjs','studio.mjs','remix.mjs','versions.mjs','package.json','package-lock.json') {
+    foreach ($name in 'art.mjs','example.mjs','home.mjs','opencode.mjs','provider.mjs','relay.mjs','studio.mjs','remix.mjs','versions.mjs','efforts.json','package.json','package-lock.json') {
         Copy-Item -LiteralPath (Join-Path $root "host\$name") -Destination $modules -Force
     }
     Push-Location -LiteralPath $modules
     try {
         & $node (Join-Path $tools 'node_modules\npm\bin\npm-cli.js') ci --ignore-scripts --no-fund --no-audit --prefer-offline --no-update-notifier --cache (Join-Path $cache 'npm') --userconfig (Join-Path $stage 'empty.npmrc')
         if ($LASTEXITCODE) { throw 'Locked host dependencies could not be installed.' }
-        & $node --input-type=module -e "await import('./relay.mjs'); await import('./studio.mjs')"
+        & $node --input-type=module -e "await import('./relay.mjs'); await import('./studio.mjs'); await import('./provider.mjs')"
         if ($LASTEXITCODE) { throw 'Could not load the packaged host modules.' }
     } finally { Pop-Location }
 

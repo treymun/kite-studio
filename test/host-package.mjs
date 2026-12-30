@@ -25,6 +25,7 @@ const pair=async(code)=>{
   return data.token
 }
 try{
+  await import('../dist/Kite Host/host/provider.mjs')
   await awaitOutput('Choose 1, 2 or 3')
   child.stdin.write('1\r\n')
   await awaitOutput('stop to quit')

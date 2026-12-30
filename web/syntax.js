@@ -2,7 +2,7 @@
 // Raw source is always inserted into text nodes, never interpreted as markup.
 (() => {
   'use strict'
-  const maxChars = 131072, maxLines = 3000, maxLine = 12288, maxRanges = 16384
+  const maxChars = 131072, maxLines = 3000, maxLine = 12288, maxRanges = 22000
   const words = s => new Set(s.split(' '))
   const keywords = words('alignas alignof asm async auto await break case catch class concept const consteval constexpr constinit const_cast continue debugger default delete do dynamic_cast else enum explicit export extends extern false final for friend from function get goto if import in inline instanceof let mutable namespace new noexcept null nullptr of operator override private protected public register reinterpret_cast requires return set sizeof static static_assert static_cast struct super switch template this thread_local throw true try typedef typename typeof undefined union using var virtual volatile while yield co_await co_return co_yield')
   const types = words('bool char char8_t char16_t char32_t decltype double float int long short signed size_t std string uint8_t uint16_t uint32_t uint64_t unsigned vector void wchar_t window document canvas console Math THREE Array Map Set String Number Boolean Object Promise Date JSON Infinity NaN')

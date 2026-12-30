@@ -44,16 +44,11 @@ async function test(native){
   })
   const send=value=>child.stdin.write(value+'\n')
   try{
-    send(JSON.stringify({key:native?'inert-placeholder-for-startup-check':'',artKey:'',model:'gpt-5.4-mini',provider:'openai',daily:30,remote:false}))
+    send(JSON.stringify({key:native?'inert-placeholder-for-startup-check':'',artKey:'',model:'gpt-5.4-mini',provider:'openai',daily:30,remote:false,effort:'medium',allowEffort:true}))
     for(let i=0;i<400&&!failed&&child.exitCode===null&&!(ready&&code);i++)await sleep(100)
     assert.ok(!failed&&ready&&code,failed||'No ready response, stderr bytes '+errBytes)
     assert.ok(origin,'Expected a loopback address from the test host.')
-    if(native){
-      assert.ok(existsSync(join(local,'Projects')))
-      console.log('PASS packaged OpenCode started and authenticated locally, no billing or prompts')
-      return
-    }
-    assert.ok(existsSync(join(local,'demo')),'Test host did not select the disposable local workspace.')
+    if(!native)assert.ok(existsSync(join(local,'demo')),'Test host did not select the disposable local workspace.')
     async function call(path,expected,params={}){
       const r=await fetch(origin+path,{...params,headers:{origin:appOrigin,...params.headers},redirect:'error',signal:AbortSignal.timeout(15000)})
       const body=await r.text()
@@ -66,10 +61,18 @@ async function test(native){
     await call('/api/pair',204,{method:'OPTIONS',headers:{'access-control-request-method':'POST','access-control-request-headers':'content-type'}})
     const pairOpts={method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code})}
     const auth=await call('/api/pair',200,pairOpts)
-    assert.ok(auth.token&&auth.test)
+    assert.ok(auth.token&&Boolean(auth.test)===!native)
     await call('/api/pair',403,pairOpts)
     const device={headers:{authorization:'Bearer '+auth.token}}
-    assert.equal((await call('/api/projects',200,device)).projects.length,0)
+    const list=await call('/api/projects',200,device)
+    assert.equal(list.projects.length,0)
+    if(native){
+      assert.ok(existsSync(join(local,'Projects')))
+      assert.deepEqual(list.reasoning,{model:'gpt-5.4-mini',level:'medium',mode:'effort',choices:['default','none','low','medium','high','xhigh']})
+      console.log('PASS packaged OpenCode started and paired with a device that received the selected level and allowed choices, no billing or prompts')
+      return
+    }
+    assert.equal(list.reasoning,undefined)
     const project=await call('/api/projects',201,{
       method:'POST',headers:{...device.headers,'content-type':'application/json'},
       body:JSON.stringify({title:'Pairing fixture'})

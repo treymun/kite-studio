@@ -85,8 +85,8 @@ function Copy-KiteSnapshot {
         controller=@('Host.cs','build.ps1')
         web=@('app.js','app.webmanifest','aurora.png','covers.svg','dawn.png','dusk.png','index.html',
               'ink.html','kite.svg','orbit.html','skies.svg','starcatcher.html','studio.css','studio.js',
-              'editor.js','editor.css','workbench.js','workbench.css','photos.js','photos.css','style.css','syntax.js','three-license.txt','three.min.js')
-        host=@('example.mjs','studio.mjs','opencode.mjs','provider.mjs','art.mjs','remix.mjs','versions.mjs')
+              'editor.js','editor.css','workbench.js','workbench.css','photos.js','photos.css','ideas.js','ideas.css','style.css','syntax.js','three-license.txt','three.min.js')
+        host=@('example.mjs','studio.mjs','opencode.mjs','provider.mjs','art.mjs','remix.mjs','versions.mjs','efforts.json')
         test=@('desktop.mjs')
     }
     if($NodeTests){

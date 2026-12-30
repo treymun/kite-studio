@@ -10,6 +10,10 @@ Make and play small games from a Windows or Android device. OpenCode runs on a W
 
 Open **Kite-Studio.exe** on Windows 10 or 11 x64 with [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). Click the project name or choose **Explore demos** at the pairing screen. The three games, their sample chat commands and the editor work without a host or API key. Choose **Appearance** to enable sound effects.
 
+| [![A dragon wakes over the valley](docs/dragon-awake.png)](docs/dragon-awake.png) | [![A whale under an aurora](docs/whale-night.png)](docs/whale-night.png) | [![A butterfly wearing a hand-painted design](docs/butterfly-finish.png)](docs/butterfly-finish.png) |
+|---|---|---|
+| **Star dragon** · Under Play, open Moon meadow and pick Star dragon. Take nine stars to the blue lights, or use Help and Send. No timer. | **Whale rescue** · Tap gold pearls to guide three calves home. Choose Night flight at the reunion to fly a second route. | **Butterfly flight** · Paint and choose Fly. Visit five flowers to color your wings. Trace one continuous path for gold ribbons. Choose Draw on it to keep painting. |
+
 | [![Orbit Garden ring flight](docs/warp.png)](docs/warp.png) | [![Ink Garden's final butterfly](docs/garden.png)](docs/garden.png) |
 |---|---|
 | **Orbit Garden** · Fly to six worlds, then line up eight gates in 25 seconds. Complete a clean run to race a ghost of your best flight this session. | **Ink Garden** · Trace the constellations to grow three illustrations. Draw on the final butterfly, or try vines and a kaleidoscope on a fresh canvas. |
@@ -32,7 +36,11 @@ Open **Kite-Studio.exe** on Windows 10 or 11 x64 with [WebView2](https://develop
 
 ![The code editor and running Starcatcher preview](docs/editor.png)
 
-1. Pair with a live host, choose **+** and name the project. Pick a starter or write a prompt. Try “Build a Three.js sailing game with three lighthouses. Let me steer with the keyboard or a finger.”
+In a demo, choose **Plan project** in Chat. Your plan stays in memory while Kite is open. **Copy** lets you keep it elsewhere. **Connect** carries the plan to a new project after pairing with a live host.
+
+![Trying the third-person camera before adding it to a message](docs/idea-chase.png)
+
+1. Pair with a live host, choose **New project** and give it a name. Type an idea such as “I want to sail between three lighthouses.” Choose **3D · Three.js** to request a 3D scene, or open **Add to prompt**. In Games, tap **Try it** to play a short example. Select **Add this style**. In Apps, try a sketchbook, task list, quiz or timer. Extras can add touch controls, help or checkpoints. **Use message** returns the editable draft to Chat. Press **Send** when you're ready.
 2. Play in **Preview**. Check a phone-sized layout or expand the game. The bundled Three.js library works offline. WebGL 2 support depends on the client.
 3. Open **Code → Edit a copy**. Use Ctrl+F to find a line and Ctrl+Enter to run an HTML edit. Ctrl+S exports a file. Save local drafts before closing. With a live workspace, **Remix** makes a separate project you can continue in chat.
 4. Open **Version history** to compare earlier results, play one or remix it. The host keeps up to six previous versions within a 12 MiB history budget per project. Export anything important.
@@ -69,6 +77,8 @@ Send a matched client and its code privately. Do not share the host directory. C
 
 In Kite Host, choose **Enter key**, select OpenAI, Claude or **OpenCode Go**, enter an authorized coding API key and choose **Start live**. The host reports access after the first request. No provider credentials belong in the client or a prompt.
 
+Before starting, click **Reasoning** next to Model. Auto follows the model's usual setting. Low suits quick edits and High gives difficult problems more thinking time. Higher settings may use more credits. To let someone choose per message, enable **Let paired users choose for each message**. Their [Thinking menu](docs/thinking.png) resets after a successful send. Each model has its own choices. Go's `kimi-k3` uses Auto. Its shortcut to `kimi-k3.2-flash` offers adjustable levels in a separate workspace. Pair again after switching models.
+
 - For Go, use an eligible [OpenCode Console key](https://opencode.ai/docs/console/go/) and a bare model ID such as `kimi-k3`. Disable **Use balance** in the provider console to prevent spending beyond the plan allowance. Kite uses the [Go endpoint](https://opencode.ai/docs/console/harnesses/#base-urls) without a billing fallback. Check [OpenCode’s terms](https://opencode.ai/legal/terms-of-service) and obtain any required permission before giving someone else access.
 - Check API billing separately from a chat subscription. Coding and optional OpenAI pictures have separate request limits. The defaults are 30 model attempts and three image attempts per UTC day. A single prompt may use several requests. Failed attempts may count. Set provider spending limits as well.
 - See [provider details](host/PROVIDER.md) and [image configuration](host/ART.md). Model requests can include prompts, source and relevant tool output. Only connect authorized users and projects you can share with the selected provider.
@@ -96,4 +106,4 @@ node test/opencode-live.mjs --local-smoke --native --compile --go
 node test/home-smoke.mjs --test-pairing --native
 ~~~
 
-For input-driven playtests try `node test/star-playtest.mjs 8 --ride`, `node test/orbit-playtest.mjs 8 --fast --ghost` and `node test/ink-playtest.mjs 8`. Set `$env:KITE_EXTENDED_VERIFY='1'` before building the Windows client with `-Verify` to play complete rounds in WebView2.
+For input-driven playtests try `node test/star-playtest.mjs 8 --ride --dragon`, `node test/orbit-playtest.mjs 8 --fast --ghost` and `node test/ink-playtest.mjs 8 --fly --restore`. Set `$env:KITE_EXTENDED_VERIFY='1'` before building the Windows client with `-Verify` to play complete rounds in WebView2.

@@ -16,6 +16,14 @@ The `opencode-go` bridge uses the [Go Chat Completions endpoint](https://opencod
 
 The host passes a synchronous `getSessionId()` callback to `createProviderBridge`. A missing or invalid active session blocks the request before it uses a local quota slot. The standalone VM bridge below has no access to active projects and cannot use Go.
 
+## Thinking levels in Kite Host
+
+The Windows controller embeds [the model list](efforts.json) also read by the host. **Auto** omits all extra inference fields. A model outside the list stays on Auto. The optional standalone VM bridge also uses provider defaults. Keep the JSON file alongside `provider.mjs` when copying the host.
+
+For eligible [OpenAI models](https://developers.openai.com/api/docs/models/gpt-5.4-mini) and [Go models](https://models.dev/api.json), the bridge sets `reasoning_effort` for the full coding job, including tool calls. The levels shown for [Kimi K3.2 Flash](https://platform.kimi.ai/docs/guide/kimi-k3-2-flash-quickstart) are restricted to the subset supported by Go. Claude's [compatibility endpoint](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk#thinking-support) ignores that field. For the listed Claude 4.5 models, Kite instead requests 1,024, 2,048 or 4,096 thinking tokens for Low, Medium or High, respectively. Thinking shares the available output budget. Other Claude models stay on Auto.
+
+The paired API exposes only the model name, current level, control type and allowed choices. Without host permission, devices cannot override the level. With permission, omitted means follow the host and `default` means use the provider default for that one message. Picture requests reject a level. The bridge discards inference fields supplied by the coding process.
+
 ## 1. Configure the trusted PC for the optional VM setup
 
 Start a **fresh PowerShell window** in the project folder with Node 24. The example uses an OpenAI Chat Completions model. Replace the model ID with one supported by your API project that handles text, streaming and function calls. Copy the same model ID to the other two places shown below.
@@ -106,4 +114,4 @@ If the VM is reset or a token is exposed, stop the bridge, generate a new VM tok
 - The bridge accepts only authenticated POSTs to `/v1/chat/completions`. It permits one active model call and rejects redirects, browser origins, media inputs and provider-native tools. Games can use inline code and drawings. Image generation requires a separate provider integration.
 - Input is limited to 128 KiB of uncompressed JSON including tool definitions, output to 2 MiB, and a model call to 120 seconds. Large projects may need shorter conversations or smaller files. The host can set the maximum generated tokens from 1 to 16,384 per call. Keep the VM's output limit at or below that value.
 - The daily cap counts upstream attempts, including failed requests, retries and extra tool turns. One prompt may make several calls. This limits calls, not dollars. Set 1–500 calls per UTC day. The default is 30. Each attempt creates an empty numbered file under `~/.kite-studio/provider-usage/YYYY-MM-DD/` on the host. Run under one stable Windows user. Deleting today's files resets its limit.
-- To verify the bridge without charges, run `node --test test/provider.test.mjs` in the project directory. The tests use fake provider replies and loopback requests. A live provider and cross-household connection still need separate tests.
+- To verify the bridge without charges, run `node --test test/provider.test.mjs test/reasoning.test.mjs test/navigation.test.mjs` in the project directory. The tests use fake provider replies and loopback requests. A live provider and cross-household connection still need separate tests.

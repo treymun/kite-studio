@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 const rounds=Number(process.argv[2]||4)
 const realtime=process.argv.includes('--realtime')
 const ride=process.argv.includes('--ride')
+const dragon=process.argv.includes('--dragon')
 if(!Number.isInteger(rounds)||rounds<1||rounds>500)throw Error('Choose 1 to 500 rounds.')
 const sizes=[[811,524],[360,700],[1150,430],[560,400]]
 const devices=sizes.map(([width,height],i)=>game({width,height,reduced:i===3}))
@@ -94,5 +95,40 @@ for(let round=0;round<rounds;round++){
     if(!key)player.pointer('sky','pointerup',3)
     assert.ok(!player.state().flight&&player.state().rideBest>=lanterns&&lanterns<=30)
   }
-  console.log(JSON.stringify({round,time:new Date().toISOString(),width,height,sky,storm,more,pulse,key,reaction,caught,points,lanterns,frames,slowest:Math.round(slowest)}))
+  let perfect
+  if(dragon){
+    // Alternate the one-button path with direct touches. Wait every other
+    // touch round to give the automatic throw a chance to finish.
+    player.key('g')
+    const trip=player.state().dragon
+    assert.ok(trip)
+    next=last
+    const started=last
+    while(player.state().playing){
+      if(last>=next&&['seek','carry'].includes(trip.phase)){
+        next=last+reaction
+        if(key){
+          player.key('ArrowUp');player.up('ArrowUp')
+        }else if(round%2&&trip.charge>0){
+          player.pointer('pulse','pointerdown',9)
+        }else{
+          player.pointer('sky','pointerdown',5,trip.lane*width)
+          player.pointer('sky','pointerup',5,trip.lane*width)
+        }
+      }
+      const ms=[16,25,33,40][(round+Math.floor(frames/60))%4]
+      if(realtime)await delay(ms)
+      const now=realtime?performance.now():last+ms
+      slowest=Math.max(slowest,now-last)
+      player.tick(now-last);last=now;frames++
+      assert.ok(last-started<75_000,'Star dragon did not finish.')
+    }
+    assert.equal(trip.lit,9)
+    assert.ok(trip.gold.every(v=>v===1||v===2))
+    perfect=trip.perfect
+    assert.equal(perfect,trip.gold.filter(v=>v===2).length)
+    assert.ok(player.state().dragonBest>=perfect)
+    player.click('routeName');player.click(storm?'rushPlay':'meadowPlay')
+  }
+  console.log(JSON.stringify({round,time:new Date().toISOString(),width,height,sky,storm,more,pulse,key,reaction,caught,points,lanterns,perfect,frames,slowest:Math.round(slowest)}))
 }

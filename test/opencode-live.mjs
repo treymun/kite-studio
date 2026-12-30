@@ -38,7 +38,8 @@ const reservation = createServer()
 const port = await listen(reservation)
 let calls = 0
 const go=process.argv.includes('--go')
-const model = go?'kimi-k3':'kite-test-model'
+const model = go?(native?'kimi-k3':'kimi-k3.2-flash'):'gpt-5.4-mini'
+let effort=native?'default':'high'
 const id=randomUUID()
 const fake = createProviderBridge({
   KITE_PROVIDER:go?'opencode-go':'openai',
@@ -47,6 +48,7 @@ const fake = createProviderBridge({
 }, {
   usageDir:join(home,'fake-usage'),
   getSessionId:()=>id,
+  getEffort:()=>effort,
   request:async (destination, request) => {
     if(go){
       assert.equal(destination,'https://opencode.ai/inference/go/openai/v1/chat/completions')
@@ -55,6 +57,7 @@ const fake = createProviderBridge({
     }
     const body=JSON.parse(request.body)
     assert.equal(body.model, model)
+    assert.equal(body.reasoning_effort,effort==='default'?undefined:effort)
     if (textOnly) {
       assert.equal(body.stream,false)
       assert.ok(!('tools' in body))
@@ -148,6 +151,7 @@ try{
     assert.equal(one.cpp,source)
   }else if(!textOnly)assert.equal(readFileSync(join(project,id,'index.html'),'utf8'), '<main>Static preview</main>')
   if(!native)assert.equal(one.html,textOnly?'<main>1</main>':'<main>Static preview</main>')
+  effort='default'
   const two=await client.run({id,prompt:'Say hello again. Never call tools.',sessionId:one.sessionId})
   assert.equal(two.text,'Test response')
   if(native)assert.equal(two.cpp,one.cpp)

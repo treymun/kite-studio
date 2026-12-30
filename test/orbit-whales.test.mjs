@@ -1,0 +1,208 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { garden } from './orbit-player.mjs'
+
+function touchPearl(g){
+  const {x,y}=g.state().mission.sea.pearl
+  for(const op of ['down','up'])g.pointer(op,x,y,2,0,'touch')
+}
+function collect(g,dt=65){
+  const {sea}=g.state().mission,n=sea.count
+  touchPearl(g)
+  for(let ms=0;ms<2400&&sea.count===n;ms+=dt)g.tick(dt)
+  assert.equal(sea.count,n+1)
+}
+function send(g,data){g.env.emit('message',{source:g.env.parent,data})}
+
+test('Whale rescue waits for the pilot, then returns three calves without posting a survey record',()=>{
+  const g=garden({webgl:true}),messages=[]
+  g.env.parent.postMessage=msg=>messages.push(msg)
+  g.click('play')
+  g.click('plus')
+  const {time,turn,zoom}=g.state()
+  g.click('whales')
+  const m=g.state().mission,s=m.sea
+  assert.equal(g.nodes.tours.hidden,true)
+  assert.equal(g.nodes.shoal.hidden,false)
+  assert.match(g.nodes.steer.textContent,/Tap.*pearl/)
+  assert.equal(g.report().perspective,true)
+  assert.ok(g.state().frame.every(p=>p.alpha===0))
+  g.advance(3300)
+  assert.equal(m.elapsed,0)
+  assert.equal(s.missed,0)
+  assert.equal(s.count,0)
+  const view=s.view
+  for(let i=1;i<=9;i++){
+    collect(g,i===2?16:65)
+    assert.equal(s.view,view,'reuse painted terrain')
+    if(i===9)continue
+    assert.equal(g.nodes.rescued.textContent,Math.floor(i/3)+' / 3 whales home')
+    assert.match(g.nodes.rescued['aria-label'],new RegExp(i%3+' out of 3 pearls'))
+    assert.equal(m.done,false)
+  }
+  assert.equal(m.done,true)
+  assert.equal(g.nodes.shoal.hidden,true)
+  assert.equal(g.nodes.pod.hidden,false)
+  assert.equal(g.doc.activeElement,g.nodes.rescueAgain)
+  assert.match(g.nodes.catchReport.textContent,/9 perfect/)
+  assert.deepEqual(messages,[])
+  assert.equal(g.state().record,Infinity)
+  assert.equal(g.state().fastest,Infinity)
+  g.advance(5000)
+  assert.equal(g.scheduled(),0)
+  g.click('rescueAgain')
+  assert.equal(g.state().mission.sea.count,0)
+  assert.equal(g.state().mission.sea.view,view)
+  assert.equal(g.nodes.pod.hidden,true)
+  g.click('back')
+  assert.equal(g.state().mission,null)
+  assert.deepEqual([g.state().time,g.state().turn,g.state().zoom,g.state().playing],[time,turn,zoom,false])
+  assert.equal(g.nodes.tours.hidden,false)
+  assert.equal(g.nodes.quickRace.hidden,true)
+  g.click('fly')
+  assert.equal(g.state().mission.visited.size,0)
+})
+
+test('a missed pearl waits to be retried, keyboard steering and touch both recover without resetting',()=>{
+  const g=garden()
+  assert.equal(g.key('l'),true)
+  const m=g.state().mission,s=m.sea
+  g.pointer('down',100,490);g.pointer('up',100,490)
+  g.advance(2400)
+  assert.equal(s.missed,1)
+  assert.equal(s.running,false)
+  assert.match(g.nodes.steer.textContent,/Try again/)
+  g.advance(4300)
+  assert.equal(s.missed,1)
+  assert.ok(g.press('ArrowUp'))
+  for(let i=0;i<30&&s.height>.47;i++)g.tick(25)
+  g.up('ArrowUp')
+  assert.ok(s.height<.48)
+  g.advance(1800)
+  assert.equal(s.count,1)
+  for(let i=1;i<9;i++)collect(g)
+  assert.equal(s.missed,1)
+  assert.equal(m.done,true)
+  assert.doesNotMatch(g.nodes.catchReport.textContent,/perfect/)
+  assert.ok(g.key('r'))
+  assert.equal(g.state().mission.sea.missed,0)
+  assert.ok(g.key('Escape'))
+  assert.equal(g.state().mission,null)
+})
+
+test('Whale rescue keeps alignment through hidden panes, pause, drag, rotation and context loss',()=>{
+  const g=garden({webgl:true}),photos=[]
+  g.env.parent.postMessage=msg=>photos.push(msg.blob)
+  g.resize(312,720)
+  g.click('whales')
+  const m=g.state().mission,s=m.sea
+  g.pointer('down',42,300,8,0,'touch')
+  g.pointer('move',50,s.pearl.y,8,0,'touch')
+  g.pointer('up',50,s.pearl.y,8,0,'touch')
+  g.advance(650)
+  const before=()=>[m.elapsed,s.count,s.height,s.phase,m.trail.length,g.state().time]
+  const original=before()
+  send(g,{type:'kite-photo',id:'cove'})
+  assert.deepEqual(before(),original)
+  assert.deepEqual(photos[0].layers,['sky','worlds','signals'])
+  g.click('play')
+  g.advance(2500)
+  assert.deepEqual(before(),original)
+  assert.match(g.nodes.steer.textContent,/Paused/)
+  g.click('play')
+  g.visible(false);g.advance(3000)
+  assert.deepEqual(before(),original)
+  assert.equal(g.scheduled(),0)
+  g.visible(true);g.tick()
+  const view=s.view
+  g.resize(568,277)
+  assert.notEqual(s.view,view)
+  assert.ok(Math.abs(s.height-m.y/277)<1e-8)
+  assert.ok(Math.abs(m.x/568-.218)<1e-8)
+  g.nodes.worlds.emit('webglcontextlost',{preventDefault(){}});g.tick()
+  send(g,{type:'kite-photo',id:'canvas'})
+  assert.deepEqual(photos[1].layers,['sky','signals'])
+  g.advance(1310)
+  assert.equal(s.count,1)
+  g.nodes.worlds.emit('webglcontextrestored');g.tick()
+  assert.equal(g.report().perspective,true)
+  const layer=s.view
+  send(g,{type:'kite-demo-prefs',flags:{rings:false,binary:true,comets:true}});g.tick()
+  assert.notEqual(s.view,layer)
+  assert.equal(s.count,1)
+  collect(g)
+  g.key('Home')
+  assert.equal(g.state().mission.sea.count,0)
+  send(g,{type:'kite-orbit-record',seconds:28,race:16})
+  assert.equal(g.nodes.quickRace.hidden,true)
+  g.key('Escape')
+  assert.equal(g.nodes.quickRace.hidden,false)
+  g.click('quickRace')
+  assert.ok(g.state().mission.trial)
+})
+
+test('reduced motion holds pearls still, allows time to steer and finishes without a looping animation',()=>{
+  const g=garden({reduced:true})
+  g.resize(350,713)
+  g.click('whales')
+  assert.equal(g.scheduled(),0,'no animation before the first input')
+  const m=g.state().mission,s=m.sea
+  const first={...s.pearl}
+  g.pointer('down',20,700);g.pointer('up',20,700)
+  g.advance(2300)
+  assert.deepEqual({...s.pearl},first)
+  assert.equal(s.missed,0)
+  assert.equal(m.trail.length,0)
+  assert.equal(g.state().time,0)
+  for(let i=0;i<9;i++)collect(g)
+  assert.equal(m.done,true)
+  assert.equal(g.scheduled(),0)
+  assert.equal(g.nodes.pod.hidden,false)
+  g.click('moonflight')
+  const night=g.state().mission.sea
+  assert.equal(night.night,true)
+  assert.equal(night.bend,0)
+  for(let i=0;i<9;i++)collect(g)
+  assert.equal(g.scheduled(),0)
+  g.click('back')
+  assert.equal(g.state().playing,false)
+})
+
+test('night flight follows a second route, accepts taps on a moving pearl and can return to day',()=>{
+  const g=garden({webgl:true})
+  g.click('whales')
+  const day=g.state().mission.sea
+  const first=day.altitude
+  for(let i=0;i<9;i++)collect(g)
+  g.click('moonflight')
+  const m=g.state().mission,s=m.sea
+  assert.equal(s.night,true)
+  assert.notEqual(s.view,day.view)
+  assert.notEqual(s.altitude,first)
+  assert.match(g.nodes.steer.textContent,/dotted path/)
+  assert.match(g.nodes.stage['aria-label'],/Night flight/)
+  const {x,y}=s.pearl
+  g.pointer('down',40,350)
+  g.pointer('up',40,350)
+  g.advance(845)
+  assert.ok(s.pearl.x<x&&s.pearl.y>y+36)
+  touchPearl(g)
+  assert.equal(s.target,s.altitude)
+  g.advance(1150)
+  assert.equal(s.count,1)
+  g.media.matches=true;g.media.emit('change',{matches:true});g.tick()
+  assert.equal(g.state().playing,false)
+  assert.equal(s.bend,0)
+  assert.deepEqual([...m.trail],[])
+  g.media.matches=false;g.media.emit('change',{matches:false});g.tick()
+  g.click('reset')
+  assert.equal(g.state().mission.sea.night,true)
+  for(let i=0;i<9;i++)collect(g)
+  assert.equal(g.state().mission.done,true)
+  assert.equal(g.nodes.moonflight.textContent,'Day flight')
+  g.click('moonflight')
+  assert.equal(g.state().mission.sea.night,false)
+  assert.equal(g.state().mission.sea.altitude,first)
+  g.click('back')
+  assert.equal(g.state().mission,null)
+})

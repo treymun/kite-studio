@@ -21,7 +21,7 @@ foreach($name in 'dusk.png','aurora.png','dawn.png'){
   }
 }
 $manifest=Join-Path $root 'windows\KiteStudio.manifest'
-& $compiler /nologo /target:winexe /platform:x64 /optimize+ /utf8output /codepage:65001 /reference:System.Security.dll /reference:System.Web.Extensions.dll "/out:$target" "/win32manifest:$manifest" "/win32icon:$icon" (Join-Path $PSScriptRoot 'Host.cs')
+& $compiler /nologo /target:winexe /platform:x64 /optimize+ /utf8output /codepage:65001 "/resource:$root\host\efforts.json,Kite.efforts.json" /reference:System.Security.dll /reference:System.Web.Extensions.dll "/out:$target" "/win32manifest:$manifest" "/win32icon:$icon" (Join-Path $PSScriptRoot 'Host.cs')
 if($LASTEXITCODE){throw 'Kite Host compilation failed.'}
 if($Verify -or $Snapshots){
   $arguments='--verify'

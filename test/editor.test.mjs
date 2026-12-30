@@ -228,6 +228,16 @@ test('HTML and C++ highlighting normalize newlines without interpreting pasted s
   assert.equal(cpp.get('tok-keyword').textContent,'return')
 })
 
+test('every bundled game opens highlighted in the live editor without copying all lines into the visible layer',()=>{
+  for(const file of ['starcatcher','ink','orbit']){
+    const source=readFileSync(new URL('../web/'+file+'.html',import.meta.url),'utf8').replaceAll('\r\n','\n')
+    const g=fixture(source)
+    assert.equal(g.get('ke-layer').hidden,false,file)
+    assert.ok(g.get('ke-colors').textContent.split('\n').length<40)
+    assert.equal(g.api.getSource(),source)
+  }
+})
+
 test('color window tracks scroll, edits and resize without rebuilding an entire document',()=>{
   const rows=Array.from({length:160},(_,i)=>'<p>Row '+i+'</p>')
   const g=fixture(rows.join('\n')),mirror=g.get('ke-colors')

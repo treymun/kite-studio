@@ -65,6 +65,14 @@ class Context {
   setLineDash() {}
   arc() { this.kind = 'dot' }
   ellipse() { this.kind = 'petal' }
+  clip(path) { assert.ok(path instanceof Path2D) }
+  // Treat nonempty ink as full-frame artwork when cropping a wing print.
+  getImageData(x, y, w, h) {
+    assert.ok(w <= 128 && h <= 80)
+    const data = new Uint8ClampedArray(w * h * 4)
+    if (this.operations.at(-1)?.canvas?.context.operations.length) data.fill(255)
+    return { data }
+  }
   fill(path) { this.operations.push({ kind: path ? 'shape' : this.kind, color: this.fillStyle, mode: this.globalCompositeOperation }) }
   stroke(path) {
     this.operations.push({
@@ -72,10 +80,14 @@ class Context {
     })
     this.bend = null
   }
-  drawImage(canvas) { this.operations.push({ kind: 'image', canvas, filter: this.filter }) }
+  drawImage(canvas, ...rect) { this.operations.push({ kind: 'image', canvas, filter: this.filter, rect }) }
 }
 class Canvas extends Element {
   context = new Context()
+  constructor() {
+    super()
+    Object.defineProperty(this.context, 'canvas', { value: this })
+  }
   png = samplePng
   rect = { width: 765, height: 490, left: 0, top: 0 }
   set width(value) { this.w = value; this.context.clearRect() }
@@ -164,4 +176,5 @@ export function beacon(els) {
 // A Path2D stroke has its own path, so the recorder's previous lineTo endpoint
 // isn't part of the curve. Ignore context-local gradient function identities.
 export const picture = ink => JSON.parse(JSON.stringify(ink.operations.map(op =>
-  op.kind === 'curve' ? { ...op, end: undefined, bend: undefined } : { ...op, bend: op.bend ?? undefined })))
+  op.kind === 'image' ? { ...op, canvas: [op.canvas.width, op.canvas.height] } :
+    op.kind === 'curve' ? { ...op, end: undefined, bend: undefined } : { ...op, bend: op.bend ?? undefined })))

@@ -1,4 +1,4 @@
-// node test/ink-playtest.mjs [rounds] [--realtime] [--restore]
+// node test/ink-playtest.mjs [rounds] [--realtime] [--restore] [--fly]
 // Follow the visible target and use normal controls, without reading game state.
 import assert from 'node:assert/strict'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -7,7 +7,8 @@ import { mount, beacon, samplePng, picture } from './ink-player.mjs'
 const args = process.argv.slice(2)
 const realtime = args.includes('--realtime')
 const restore = args.includes('--restore')
-const rounds = Number(args.find(arg => arg !== '--realtime' && arg !== '--restore') ?? 4)
+const fly = args.includes('--fly')
+const rounds = Number(args.find(arg => !['--realtime', '--restore', '--fly'].includes(arg)) ?? 4)
 if (!Number.isInteger(rounds) || rounds < 1 || rounds > 500) throw Error('Choose 1 to 500 rounds.')
 const sizes = [[811, 524], [320, 270], [390, 746], [1120, 420], [1920, 1080]]
 const tools = ['brush', 'vine', 'flower', 'stars', 'eraser']
@@ -142,8 +143,30 @@ async function play(round) {
   assert.equal(sent.at(-1).data.dataUrl, samplePng)
   assert.equal(canvas.exported.canvas.context, ink)
   const gardenBytes = restore ? verifyPhoto(frame, 'garden') : 0
+  let wingBytes
+  if (fly) {
+    const source = picture(ink)
+    els.fly.click()
+    assert.equal(els.flightDock.hidden, false)
+    for (let i = 0; i < 5; i++) {
+      key(String(1 + ((i * 3 + round) % 5)))
+      for (let j = 0; j < 5; j++) { flush(40); await pause(40) }
+    }
+    for (let i = 0; i < 95 && els.keepWings.hidden; i++) { flush(40); await pause(40) }
+    assert.equal(els.keepWings.hidden, false)
+    assert.deepEqual(picture(ink), source)
+    els.keepWings.click()
+    assert.equal(ink.operations.filter(op => op.kind === 'image').length, 4)
+    assert.equal(els.tools.hidden, false)
+    wingBytes = restore ? verifyPhoto(frame, 'butterfly') : 0
+    els.undo.click()
+    assert.deepEqual(picture(ink), source)
+    els.redo.click()
+    assert.equal(ink.operations.filter(op => op.kind === 'image').length, 4)
+  }
   return { round, time: new Date().toISOString(), width, height, realtime, speeds, stars, stages: 3,
-    ...(restore ? { restored: 2, sketchBytes, gardenBytes } : {}),
+    ...(fly ? { flowers: 5 } : {}),
+    ...(restore ? { restored: fly ? 3 : 2, sketchBytes, gardenBytes, wingBytes } : {}),
     strokes: tools.length, marks, inputs, simulatedMs: Math.round(elapsed), wallMs: Math.round(performance.now() - start) }
 }
 

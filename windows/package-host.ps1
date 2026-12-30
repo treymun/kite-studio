@@ -25,7 +25,7 @@ foreach ($file in @('Kite Host.cmd','MANUAL-VM.md','MANUAL-START.txt')) {
 foreach ($sub in @('host','web')) {
     $dest=(New-Item -ItemType Directory -Path (Join-Path $app $sub)).FullName
     foreach($file in (Get-ChildItem -LiteralPath (Join-Path $root $sub) -File)) {
-        if($file.Extension -in '.mjs','.md','.html','.css','.js','.webmanifest','.svg','.png' -or $file.Name -eq 'three-license.txt') {
+        if($file.Extension -in '.mjs','.md','.html','.css','.js','.webmanifest','.svg','.png' -or $file.Name -in 'three-license.txt','efforts.json') {
             Copy-Item -LiteralPath $file.FullName -Destination $dest
         }
     }

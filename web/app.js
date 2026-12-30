@@ -63,14 +63,14 @@ $('theme').onclick=()=>{
 const sample={
   title:'Starcatcher',id:'sample',messages:[
     {role:'user',text:'Make me a pixel art game where a little fox catches falling stars.'},
-    {role:'assistant',text:'Catch 18 stars to unlock Sky ride. Drag or steer with ← and →. Press ↑ to pulse.\n\nIn Meteor rush, pulse a red meteor to turn it into fireworks.'}
+    {role:'assistant',text:'Drag or use ← and → to catch stars. Collect 18 to unlock Sky ride.\n\nWant to take your time? Choose **Star dragon** under Play. Carry a star to the blue light or tap Help.'}
   ],html:'',busy:false,images:[]
 };
 const ink={
   id:'ink',title:'Ink Garden',html:'',busy:false,images:[],
   messages:[
     {role:'user',text:'Can I make a little sketchbook that draws in a mirror?'},
-    {role:'assistant',text:'Drag to paint. Try V for vines, then K for a kaleidoscope.\n\nPlay Star Bloom to trace constellations. Use the camera to save a drawing in Photos.'}
+    {role:'assistant',text:'Drag to paint, then choose **Fly** to turn your picture into butterfly wings. Visit five flowers to collect their colors.\n\nTry Star Bloom to trace constellations. Use the camera to save a picture in Photos.'}
   ],
   options:[
     ['symmetry','Symmetry','symmetry|mirror|reflect'],
@@ -82,7 +82,7 @@ const orbit={
   id:'orbit',title:'Orbit Garden',html:'',busy:false,images:[],
   messages:[
     {role:'user',text:'Build a tiny solar system I can turn around in 3D.'},
-    {role:'assistant',text:'Drag to orbit the planets. Pick a world for a closer look.\n\nChoose Fly and scan all six worlds to unlock Ring run. Steer with WASD or tap a destination.'}
+    {role:'assistant',text:'Try **Whale rescue**. Steer through the glowing pearls to bring three baby whales home.\n\nOr choose **Fly** and tap all six worlds to unlock Ring run. You can steer with the W, A, S and D keys too.'}
   ],
   options:[
     ['rings','Rings','ring'],
@@ -154,6 +154,7 @@ async function api(path,body,base=host,auth=token){
 const drafts=new Map();
 function forget(){
   resetLocalWork();
+  window.KiteIdeas?.forget();
   drafts.clear();$('prompt').value='';
   latest++;clearTimeout(timer);token='';host='';isTest=false;linkDown=false;projects=[];saveDevice(null);show(sample);
 }
@@ -242,13 +243,15 @@ function pair(){
     if(!/^[\w-]{43}$/.test(data.token))throw Error('Invalid host reply.');
     host=base;token=data.token;isTest=!!data.test;saveDevice({host,token,isTest});
     $('dialog').close();paint();
-    try{await loadProjects();if(projects.length)choose();else newProject()}catch(e){toast(e.message)}
+    try{await loadProjects();if(projects.length&&!window.KiteIdeas?.hasPlan())choose();else newProject()}catch(e){toast(e.message)}
   });
   f.append(node('div','or','or'),button('Explore demos','bare explore',choose,'game'));
   (addr.value?code:addr).focus({preventScroll:true});
 }
 async function loadProjects(){
-  const data=await api('projects');
+  const current=token,data=await api('projects');
+  if(current!==token)throw Error('The connection changed. Open Projects to refresh.');
+  window.KiteIdeas?.policy(data.reasoning);
   remixAvailable=data.canRemix===true;
   projects=data.projects;
 }
@@ -281,7 +284,9 @@ function cover(key){
   return tile;
 }
 function setDraft(prompt){
+  if(prompt.length>5000){toast('Shorten your message to make room. The limit is 5,000 characters.');return}
   $('prompt').value=prompt;resizePrompt();$('prompt').focus();
+  $('prompt').oninput?.();
 }
 function paletteOptions(){
   const tray=node('div','palettes');
@@ -297,10 +302,13 @@ function paletteOptions(){
     const b=button('','row',()=>{
       let draft=$('prompt').value;
       const before=tray.dataset.palette;
-      if(before&&draft.endsWith(before))draft=draft.slice(0,-before.length).trimEnd();
-      const selected=tray.dataset.palette=before===line?'':line;
+      if(before)draft=draft.split('\n').filter(part=>part!==before).join('\n');
+      const selected=before===line?'':line;
+      const next=[draft,selected].filter(Boolean).join('\n');
+      if(next.length>5000)return setDraft(next);
+      tray.dataset.palette=selected;
       for(const row of tray.querySelectorAll('button'))row.setAttribute('aria-pressed',selected===line&&b===row);
-      setDraft([draft,selected].filter(Boolean).join('\n'));
+      setDraft(next);
     });
     b.setAttribute('aria-pressed','false');
     const swatches=node('span','swatches');
@@ -311,7 +319,7 @@ function paletteOptions(){
     tray.append(b);
   }
   $('prompt').oninput=()=>{
-    if(tray.dataset.palette&&!$('prompt').value.endsWith(tray.dataset.palette)){
+    if(tray.dataset.palette&&!$('prompt').value.split('\n').includes(tray.dataset.palette)){
       tray.dataset.palette='';
       for(const row of tray.querySelectorAll('button'))row.setAttribute('aria-pressed','false');
     }
@@ -328,29 +336,42 @@ function starterTray(onSelect){
   return cards;
 }
 function newProject(){
-  if(!connected())return pair();
+  if(!connected())return window.KiteIdeas?window.KiteIdeas.open():pair();
   const f=modal('New project','create');
   let selected=-1;
   const title=field(f,'Project name','My new idea','',56);
+  const plan=window.KiteIdeas?.hasPlan();
+  let usePlan=!!plan;
   if(!isTest){
+    const resume=button('Use my draft','row',()=>{
+      usePlan=!usePlan;selected=-1;
+      for(const b of tray.children)b.setAttribute('aria-pressed','false');
+      resume.setAttribute('aria-pressed',usePlan);
+      hint.textContent=usePlan?plan:'Start with a blank message or choose an idea.';
+    },'edit');
+    if(plan){resume.setAttribute('aria-pressed','true');f.append(resume)}
     f.append(node('p','trayLabel','Start blank or choose an idea'));
+    const hint=node('p','hint',plan||'You can edit the idea before sending it. Creating a project uses no credits.');
     const tray=starterTray((i,card)=>{
       const wasPreset=title.value===starters[selected]?.name;
       selected=selected===i?-1:i;
+      usePlan=false;resume.setAttribute('aria-pressed','false');
+      hint.textContent=selected<0?'Describe your own idea after you create the project.':window.KiteIdeas.starterHelp[i];
       for(const b of tray.children)b.setAttribute('aria-pressed',b===card&&selected===i);
       if(!title.value||wasPreset)title.value=starters[selected]?.name||'';
       title.focus();title.select();
     });
     f.append(tray);
     for(const b of tray.children)b.setAttribute('aria-pressed','false');
-    f.append(node('p','hint','Edit the starter prompt before sending it to OpenCode.'));
+    f.append(hint);
   }
   submit(f,'Create project',async()=>{
-    const choice=selected;
+    const choice=selected,fromPlan=usePlan;
     const data=await api('projects',{title:title.value});
     if(choice>=0)try{localStorage.setItem('kite-cover-'+data.id,choice)}catch{}
     projects.unshift(data);$('dialog').close();show(data);mobile(true);
-    setDraft(starters[choice]?.prompt||'');
+    setDraft(fromPlan?plan:starters[choice]?.prompt||'');
+    if(fromPlan)window.KiteIdeas.usedPlan();
   });
   title.focus();
 }
@@ -375,7 +396,7 @@ function show(next){
   if(next!==project&&$('toast').dataset?.context==='sketch')$('toast').hidden=true;
   const keepPreview=project.id===next.id&&!!next.html&&project.html===next.html&&
     (!next.html.includes('KITE_ART')||project.images?.[0]?.dataUrl===next.images?.[0]?.dataUrl);
-  if(project.id!==next.id)endInspection();
+  if(project.id!==next.id){endInspection();window.KiteIdeas?.reset()}
   if(!project.busy){
     if($('prompt').value)drafts.set(project.id,$('prompt').value);
     else drafts.delete(project.id);
@@ -490,7 +511,7 @@ function paint(){
     const welcome=node('div','welcome');
     const logo=node('img');logo.src='kite.svg';logo.alt='';
     welcome.append(logo,node('strong','',isTest?'Try the sample game':'What should we make?'),
-      node('p','',isTest?'This demo edits Starcatcher. Pick a change to try, then press Send.':'Describe how your idea should look and work, or choose a starter in Preview.'));
+      node('p','',isTest?'This demo edits Starcatcher. Pick a change to try, then press Send.':'Type an idea or pick a starter in Preview. Choose Add to prompt to try a game style or add controls.'));
     if(!isTest)welcome.append(paletteOptions());
     else for(const idea of demoStarters){
       const btn=button(idea.title,'row',()=>setDraft(idea.prompt),idea.icon);
@@ -538,6 +559,7 @@ function paint(){
   else if(atEnd||!project.busy)list.scrollTop=list.scrollHeight;
 }
 function resizePrompt(){
+  window.KiteIdeas?.refresh();
   const t=$('prompt');
   t.style.height='';
   if(t.value&&t.scrollHeight>t.clientHeight)t.style.height=t.scrollHeight+'px';
@@ -546,12 +568,14 @@ $('prompt').addEventListener('input',resizePrompt);
 async function startBuild(action,prompt){
   const previous=project,seq=latest;
   const {id,revision}=previous;
+  const effort=action==='send'&&window.KiteIdeas?.override();
   try{
-    const data=await api('projects/'+id+'/'+action,{prompt,expectedRevision:revision,compact:true});
+    const data=await api('projects/'+id+'/'+action,{prompt,expectedRevision:revision,compact:true,...(effort&&{effort})});
     const result=data.compact?{
       ...previous,...data,messages:[...previous.messages,data.message].slice(-50)
     }:data;
     if(action==='send'){
+      if(id===project.id&&seq===latest)window.KiteIdeas?.reset();
       if(project.id===id&&$('prompt').value.trim()===prompt)$('prompt').value='';
       if(drafts.get(id)?.trim()===prompt)drafts.delete(id);
     }
@@ -805,8 +829,7 @@ function preview(reload=false){
     const gallery=node('div','inspiration');
     gallery.append(node('strong','','Start with an idea'),node('p','','Choose a starter to fill in your first message.'));
     gallery.append(starterTray(i=>{
-      const palette=document.querySelector('.palettes')?.dataset.palette;
-      mobile(true);setDraft([starters[i].prompt,palette].filter(Boolean).join('\n'));
+      mobile(true);window.KiteIdeas.chooseStarter(i);
     }));
     screen.append(gallery);
   }else if(project.busy)screen.append(buildScene());
@@ -906,9 +929,15 @@ $('prompt').addEventListener('keydown',e=>{
 $('chat').onsubmit=async e=>{
   e.preventDefault();const id=project.id;const prompt=$('prompt').value.trim();
   if($('send').disabled)return;
-  if(isDemo(project)){if(prompt){$('prompt').value='';changeDemo(prompt)}return}
+  if(isDemo(project)){
+    if(prompt){
+      if(window.KiteIdeas?.planInstead(prompt))return;
+      $('prompt').value='';changeDemo(prompt)
+    }
+    return;
+  }
   if(!prompt&&!project.busy)return;
-  $('send').disabled=true;
+  $('send').disabled=$('thinking').disabled=true;
   try{
     if(project.busy)await api('projects/'+id+'/stop',{buildId:project.buildId});
     else await startBuild('send',prompt);
@@ -918,7 +947,7 @@ $('chat').onsubmit=async e=>{
     }
     toast(ex.message);
   }
-  finally{$('send').disabled=false;}
+  finally{$('send').disabled=$('thinking').disabled=false;}
 };
 async function start(){
   try{const s=await fetch('three.min.js');if(s.ok)threeSource=await s.text()}catch{}

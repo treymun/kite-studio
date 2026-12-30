@@ -65,7 +65,29 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #route button{font:900 22px/1 monospace;color:#ffe29c;cursor:pointer;width:clamp(30px,6vh,41px);height:clamp(29px,6vh,38px);border:0;background:transparent;touch-action:manipulation}
 #route button:hover{color:#fff;background:#9e7bc63d}
 #route button:active{transform:translateY(1px)}
-#routeName{min-width:7.5em;text-align:center}
+#route #routeName{padding:0 .65em;width:auto;min-width:9em;text-align:center;color:inherit;font:inherit}
+#routeName:after{content:"";display:inline-block;vertical-align:.18em;margin-left:.75em;width:.36em;height:.36em;transform:rotate(45deg);border:solid #ffe29c;border-width:0 2px 2px 0}
+#routes{position:absolute;inset:0;display:grid;place-items:center;padding:12px;background:#110f30c9;overflow:auto;touch-action:pan-y}
+#trails{width:min(352px,100%);background:#282046;padding:12px;border:2px solid #a392cc;box-shadow:0 0 0 4px #20163c,0 7px #170e34;border-radius:14px}
+#trails h2{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px 6px;color:#ffe399;font-size:clamp(16px,4vh,21px)}
+#trails button{display:flex;align-items:center;cursor:pointer;background:none;border:0;color:#fff6db;text-align:left;font:700 15px/1.22 'Segoe UI',system-ui,sans-serif;gap:8px;width:100%;border-radius:8px;padding:10px 8px;touch-action:manipulation}
+#trails button:hover,#trails button:focus-visible{background:#46356d}
+#trails button[aria-current=true]{background:#3c3263;box-shadow:inset 3px 0 #ffdd86}
+#trails button:disabled{opacity:.7;cursor:default;background:none}
+#trails #return{width:32px;height:32px;justify-content:center;font-size:24px;color:#f5eaff}
+#trails canvas{flex:none;width:42px;height:36px;touch-action:inherit}
+#trails small{display:block;font:400 13px/1.3 'Segoe UI',system-ui,sans-serif;color:#e3d7fa;margin-top:3px}
+@media(max-height:362px),(max-width:318px){
+  #trails{padding:6px}
+  #trails button{font-size:13px;padding:6px;gap:6px}
+  #trails canvas{width:35px;height:30px}
+  #trails small{font-size:11px;margin-top:0}
+  #trails h2{margin-bottom:0}
+}
+#hud.dragon #time{border:0;background:none;box-shadow:none;font:700 clamp(11px,2.55vh,16px) 'Segoe UI',sans-serif;color:#ffe9b2;text-shadow:1px 2px #171337;padding:0}
+#hud.dragon #progress{font-size:clamp(12px,min(3.65vw,3.4vh),18px);text-align:center;flex:1}
+@media(max-width:350px){#hud.dragon #time{display:none}}
+@media(max-width:244px){#route #routeName{padding:0 .2em;min-width:7.5em}#hud.dragon #progress{font-size:10px}}
 #track{height:4px;box-shadow:none}
 #hud{inset:3.5% 3.5% auto;gap:clamp(6px,1.6vw,14px)}
 #hud span,#pause{padding:.27em .45em;border-width:1px;border-radius:6px;box-shadow:0 2px #14122e80}
@@ -76,6 +98,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #pad #pulse{font:900 clamp(13px,2.65vh,17px)/1 monospace;letter-spacing:.4px;min-width:min(94px,37vw);width:auto;padding:0 12px;color:#0c2d44;box-shadow:0 3px #23758b;background:#90f6e9;border-color:#ecfffe;white-space:nowrap;position:relative}
 #pad #pulse.charging{color:#c4e8f1;border-color:#4988a9;background:#233553;box-shadow:0 3px #132043;overflow:hidden}
 #pulse.charging:after{content:"";position:absolute;left:0;bottom:0;width:var(--charge);height:3px;background:#6df4e2}
+#pad #pulse[aria-disabled=true]:not(.charging){background:#304664;border-color:#6982aa;color:#e2f2fe;box-shadow:0 3px #182039;cursor:default}
 #sub{top:31.6%;padding:0 8px;font-size:clamp(12px,min(2.58vw,3.4vh),20px);letter-spacing:0}
 #start{top:44%}
 #memo{margin-bottom:8px}
@@ -132,12 +155,21 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="track" hidden></div>
 <div id="hud" hidden><span id="score"></span><span id="progress" aria-label="Stars in constellations"></span><span id="time" role="timer"></span><button id="pause" aria-label="Pause game" aria-keyshortcuts="p Escape" title="Pause (P or Esc)"></button></div>
 <div id="run" hidden></div>
-<div id="sub" aria-live="polite">Catch 18 stars to light the sky</div>
+<div id="sub" aria-live="polite">Catch 18 stars to unlock Sky ride</div>
 <div id="actions"><button id="start" aria-label="Play Starcatcher">PLAY</button>
 <button id="ride" aria-keyshortcuts="f" title="Sky ride · Fly through lanterns with ↑ ↓ or drag (F)" hidden>SKY RIDE</button></div>
-<div id="route" role="group" aria-label="Choose a route"><button id="prior" aria-label="Previous route" title="Previous route">‹</button><div id="routeName" aria-live="polite">Moon meadow</div><button id="next" aria-label="Next route" title="Next route">›</button></div>
+<div id="route" role="group" aria-label="Choose a route"><button id="prior" aria-label="Previous route" title="Previous route">‹</button><button id="routeName" aria-live="polite" aria-haspopup="dialog" aria-expanded="false" aria-controls="routes" title="Choose a game">Moon meadow</button><button id="next" aria-label="Next route" title="Next route">›</button></div>
 <div id="hint"><kbd>←</kbd><kbd>→</kbd> Move or drag &nbsp; <kbd>↑</kbd> Pulse</div>
 <div id="pad" hidden><button id="left" aria-label="Move left">←</button><button id="pulse" aria-label="Star pulse" title="Pulse (↑, W or X)" aria-keyshortcuts="ArrowUp w x">↑ Pulse</button><span id="flightTip" hidden>Fly or drag</span><button id="right" aria-label="Move right">→</button></div>
+<div id="routes" hidden role="dialog" aria-modal="true" aria-labelledby="trailsHeading">
+  <section id="trails">
+    <h2 id="trailsHeading">Choose a game <button id="return" aria-label="Close game list" title="Close (Esc)">×</button></h2>
+    <button id="meadowPlay"><canvas id="pic0" aria-hidden="true"></canvas><span>Moon meadow<small>Catch falling stars with the fox.</small></span></button>
+    <button id="rushPlay"><canvas id="pic1" aria-hidden="true"></canvas><span>Meteor rush<small>Pulse red meteors into fireworks.</small></span></button>
+    <button id="dragonPlay" aria-keyshortcuts="g"><canvas id="pic2" aria-hidden="true"></canvas><span>Star dragon<small>Return nine stars. No timer.</small></span></button>
+    <button id="ridePlay" aria-keyshortcuts="f"><canvas id="pic3" aria-hidden="true"></canvas><span>Sky ride<small id="rideNote">Catch 18 stars in one round to unlock.</small></span></button>
+  </section>
+</div>
 <div id="veil" hidden>
   <section id="menu" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" aria-describedby="memo">
     <h2 id="pauseTitle">PAUSED</h2>
@@ -187,11 +219,13 @@ const {sin,cos,abs,round,ceil,min,max,pow}=Math;
 const route=el('route'),pulseButton=el('pulse'),progress=el('progress');
 const chartGoal=18,pulseDelay=2.6,waveLife=.36;
 let storm=false,records=[0,0],crowns=[false,false],kit=null,caught=0,meteors=0,bonus=0,spawnIndex=0;
-let cooldown=0,wave=null,hurt=0,glimmer=0,station=null,windows=[];
+let cooldown=0,wave=null,hurt=0,glimmer=0,station=null,windows=[],triedPulse=false;
 let rockets=[];
 const rideButton=el('ride'),rideTime=20;
 let flight=null,rideBest=0,rideUnlocked=false,rideRoute=false;
-const routeNames=['Moon meadow','Meteor rush','Sky ride'];
+let dragonRoute=false,dragon=null,dragonBest=-1;
+const routeNames=['Moon meadow','Meteor rush','Star dragon','Sky ride'];
+const routeList=el('routes'),routeChoices=['meadowPlay','rushPlay','dragonPlay','ridePlay'].map(el);
 let lastLane=.5,groupDir=1;
 const patterns=[
   [[-12,1],[-3,-8],[9,-5],[12,3],[0,9],[-6,7]],
@@ -199,6 +233,10 @@ const patterns=[
   [[-12,-8],[-3,-3],[12,-8],[10,3],[0,9],[-11,3]]
 ];
 function titleHint(){
+  if(dragonRoute){
+    hint.innerHTML='Tap a star, then the blue light';
+    return;
+  }
   const keys=rideRoute?'<kbd>↑</kbd><kbd>↓</kbd> Fly or drag':instructions;
   const high=rideRoute?rideBest:best;
   hint.innerHTML=keys+(high>0&&innerWidth>=320?' &nbsp; · &nbsp; Best '+high:'');
@@ -215,26 +253,47 @@ function mergeRecord(data){
   if(!playing&&finale<0)titleHint();
 }
 function routeAt(step){
-  const size=rideUnlocked?3:2;
-  return ((rideRoute?2:+storm)+step+size)%size;
+  const size=rideUnlocked?4:3;
+  return ((rideRoute?3:dragonRoute?2:+storm)+step+size)%size;
 }
 function updateRouteLabels(){
   el('routeName').textContent=routeNames[routeAt(0)];
+  el('routeName').setAttribute('aria-label',routeNames[routeAt(0)]+', choose a game');
+  routeChoices.forEach((item,i)=>item.setAttribute('aria-current',String(i===routeAt(0))));
+  el('ridePlay').disabled=!rideUnlocked;
+  el('rideNote').textContent=rideUnlocked?'Fly through 30 lanterns.':'Catch 18 stars in one round to unlock.';
   for(const [name,step] of [['prior',-1],['next',1]]){
     const label=routeNames[routeAt(step)];
-    el(name).title=label+(label==='Sky ride'?' (F)':'');
+    el(name).title=label+(label==='Sky ride'?' (F)':label==='Star dragon'?' (G)':'');
     el(name).setAttribute('aria-label',(step===1?'Next route, ':'Previous route, ')+label);
   }
 }
 function chooseRoute(index){
   if(playing)return;
-  rideRoute=index===2&&rideUnlocked;
+  dragonRoute=index===2;
+  rideRoute=index===3&&rideUnlocked;
   storm=index===1;
   best=records[+storm];
   toTitle(false);
 }
 el('prior').onclick=()=>chooseRoute(routeAt(-1));
 el('next').onclick=()=>chooseRoute(routeAt(1));
+function closeRoutes(){
+  routeList.hidden=true;
+  el('routeName').setAttribute('aria-expanded','false');
+  el('routeName').focus({preventScroll:true});
+}
+el('return').onclick=closeRoutes;
+routeList.onclick=e=>{if(e.target===routeList)closeRoutes()};
+routeChoices.forEach((item,index)=>item.onclick=()=>{
+  if(item.disabled||playing)return;
+  closeRoutes();chooseRoute(index);btn.focus({preventScroll:true});
+});
+el('routeName').onclick=()=>{
+  if(playing)return;
+  clearControls();routeList.hidden=false;el('routeName').setAttribute('aria-expanded','true');
+  routeChoices[routeAt(0)].focus();
+};
 updateRouteLabels();
 function stroke(p,x0,y0,x1,y1,color,thick=1){
   const d=ceil(max(1,abs(x0-x1),abs(y0-y1)));
@@ -630,11 +689,20 @@ function nameplate(m){
   s.fillStyle=g;s.fillRect(0,0,W,H);s.globalCompositeOperation='source-over';
   ctx.drawImage(sheen,0,0);
 }
+// A hidden preview can load at zero size. Some WebViews do not fire
+// another resize on first layout. Retry on a visible frame or on Play.
+let sizePending=true;
+function playfieldReady(){
+  if(sizePending)resize();
+  return !sizePending;
+}
 function resize(){
   if(innerWidth<1||innerHeight<1){
+    sizePending=true;
     if(playing&&!paused)pauseGame();
     return;
   }
+  sizePending=false;
   const aspect=innerWidth/max(1,innerHeight);
   H=max(244,min(460,round(184/max(.01,aspect))));W=max(152,min(1300,round(H*aspect)));
   unit=W<224?1.85:2.14;
@@ -643,7 +711,7 @@ function resize(){
   if(kit){kit.x*=sx;kit.y*=sy}
   for(const s of stars){s.x*=sx;s.y*=sy;s.v*=sy}
   for(const a of [...motes,...balloons]){a.x*=sx;a.y*=sy}
-  x=playing?clampX(x*sx):W/2;target=playing?clampX(target*sx):x;lawn=round(H*.855);
+  x=playing?clampX(x*sx):W*(dragonRoute?.34:.5);target=playing?clampX(target*sx):x;lawn=round(H*.855);
   c.height=back.height=H;c.width=back.width=W;seed=7315;
   landscape();title();if(flight)makeAirscape();dirty=true;
 }
@@ -764,6 +832,8 @@ function fox(m){
       box(ctx,(-5-j)*u,ypos,u,u,j===6?'#fff6be':'#4ef4dc');
     }
   }
+  const gift=dragon?.phase==='awake'&&dragon.age<1.6?dragon.previousBest:dragonBest;
+  if(gift>=0)charm(0,-6*u,round(2.1*u),gift===9);
   ctx.restore();
   if(!kit&&!playing&&finale>=0&&points>0){
     const sy=py-25*unit-6+sin(m*3);
@@ -794,7 +864,7 @@ function wakeKit(){
   burst(kit.x,kit.y,20,true);
 }
 function displayCompanion(){
-  kit=!rideRoute&&crowns[+storm]?{x:x+15*unit,y:lawn-12*unit,age:2,side:1,blink:0}:null;
+  kit=!rideRoute&&!dragonRoute&&crowns[+storm]?{x:x+15*unit,y:lawn-12*unit,age:2,side:1,blink:0}:null;
 }
 function flyKit(dt){
   if(!kit)return;
@@ -898,6 +968,8 @@ function token(s,m){
 function waveRadius(){return min(W*.31,max(67,H*.385))}
 function pulse(){
   if(flight||!playing||paused||cooldown>0||document.hidden)return;
+  if(dragon){sendStar();return}
+  triedPulse=true;
   window.kiteFX?.('sweep');
   wave={x,y:lawn-12*unit,age:0,hits:0};cooldown=pulseDelay;dirty=true;
   updateHUD();c.focus({preventScroll:true});
@@ -925,6 +997,7 @@ function burst(px,py,count,big=false){
 function clampX(px){return max(10*unit,min(W-10*unit,px))}
 function clearControls(){
   keys={};held.clear();dragId=null;target=x;walk=0;
+  if(dragon)dragon.guide=false;
   if(flight){flight.aim=flight.y;flight.bank=0}
   el('left').classList.remove('pressed');el('right').classList.remove('pressed');
 }
@@ -939,6 +1012,15 @@ function setScene(){
   document.body.classList.toggle('flying',!!flight);
   el('flightTip').hidden=!flight;
   pulseButton.hidden=!!flight;
+  hud.classList.toggle('dragon',!!dragon);
+  time.setAttribute('role',dragon?'status':'timer');
+  if(!dragon){
+    time.removeAttribute('aria-label');
+    progress.setAttribute('aria-live','off');
+    pulseButton.disabled=false;
+    pulseButton.setAttribute('aria-label','Star pulse');
+    pulseButton.title='Pulse (↑, W or X)';
+  }
   for(const [index,id] of ['left','right'].entries()){
     const button=el(id);
     button.textContent=(flight?'↑↓':'←→')[index];
@@ -946,11 +1028,30 @@ function setScene(){
   }
   c.setAttribute('aria-label',flight||rideRoute?'A fox riding a kite. Fly through lanterns with Up and Down or drag.':'An orange fox catching stars in a mountain meadow');
   c.setAttribute('aria-describedby',flight?'flightTip':'hint');
-  progress.setAttribute('aria-label',flight?'Lanterns collected':'Stars in constellations');
+  if(!dragon)progress.setAttribute('aria-label',flight?'Lanterns collected':'Stars in constellations');
   el('restart').textContent=flight?'Restart ride':'Restart';
   veil.hidden=!paused;
   if(active&&flight)rideHUD();
+  if(dragon){
+    c.setAttribute('aria-label','Help the star dragon. Move under a star, then into the blue light. Wait there or press Up to send it.');
+    progress.setAttribute('aria-live','polite');
+    el('restart').textContent='Restart dragon';
+    dragonHUD();
+  }
   dirty=true;
+}
+// Reuse the streak caption for the first few seconds of a new route. Stop
+// prompting as soon as the action is understood, even on the first round.
+function firstSteps(){
+  if(best>0||clock<21)return '';
+  if(caught===0&&clock>25)return 'Move under a star';
+  if(cooldown>0)return '';
+  if(storm){
+    if(!meteors&&stars.some(s=>s.kind==='meteor'&&s.y>H*.15))return 'Use Pulse near a red meteor';
+  }else if(caught&&!triedPulse&&clock>25&&clock<27.5){
+    return 'Use Pulse to reach farther';
+  }
+  return '';
 }
 function updateHUD(){
   const seconds=ceil(clock)+'s';
@@ -967,18 +1068,20 @@ function updateHUD(){
   time.classList.toggle('urgent',clock<6);
   track.style.transform='scaleX('+max(0,clock/roundTime)+')';track.style.background=clock<6?'#ffa786':theme.gold;
   const announcement=kit&&glimmer>0;
-  run.hidden=!playing||paused||!announcement&&streak<3;
-  const message=announcement?'Sky fox joined  ·  ×2 points':streak+' in a row';
+  const tip=firstSteps();
+  run.hidden=!playing||paused||!announcement&&streak<3&&!tip;
+  const message=announcement?'Sky fox joined  ·  ×2 points':tip||streak+' in a row';
   if(!run.hidden&&run.textContent!==message)run.textContent=message;
 }
 function resetRun(){
-  rockets=[];
+  rockets=[];triedPulse=false;
   caught=meteors=bonus=spawnIndex=cooldown=hurt=glimmer=0;wave=kit=null;lastLane=.5;groupDir=1;
 }
 function begin(){
   if(flight)return;
-  if(playing&&!paused||!W)return;
+  if(playing&&!paused||document.hidden||!playfieldReady())return;
   if(rideRoute){beginRide();return}
+  if(dragonRoute){beginDragon();return}
   window.kiteFX?.('sweep');
   playing=true;paused=false;points=0;roundBest=streak=0;clock=roundTime;stars=[];motes=[];balloons=[];flash=0;finale=-1;
   x=W/2;dirFace=1;dist=nextDrop=0;resetRun();
@@ -994,22 +1097,25 @@ function pauseGame(){
   if(flight){
     el('memo').textContent=flight.tally+' lanterns  ·  '+flight.perfect+' perfect ribbons  ·  '+ceil(clock)+'s left';
     el('guide').textContent='Fly with ↑ and ↓, W and S, or drag. Catch all six lanterns in a ribbon to add a star to your kite tail.';
+  }else if(dragon){
+    el('memo').textContent=dragon.lit+' / 9 stars returned';
+    el('guide').textContent=dragon.phase==='awake'?'Your fox keeps the charm across all four games for this visit.':'Catch a star and walk into the blue light. Wait there or press ↑ for a gold scale. Return all nine stars to earn a charm. There’s no timer.';
   }
   resumeButton.focus({preventScroll:true});
 }
 function resumeGame(){
-  if(!playing||!paused||document.hidden||innerWidth<1||innerHeight<1)return;
+  if(!playing||!paused||document.hidden||innerWidth<1||innerHeight<1||!playfieldReady())return;
   paused=false;clearControls();setScene();
   c.focus({preventScroll:true});last=performance.now();
 }
 function toTitle(focus=true){
-  flight=null;
+  flight=null;dragon=null;
   playing=paused=false;finale=-1;points=streak=roundBest=flash=0;
-  stars=[];motes=[];balloons=[];dirFace=1;x=W/2;clearControls();setScene();
+  stars=[];motes=[];balloons=[];dirFace=1;x=W*(dragonRoute?.34:.5);clearControls();setScene();
   resetRun();displayCompanion();updateRouteLabels();
-  sub.textContent=rideRoute?'Fly through 30 lanterns':storm?'Pulse meteors into fireworks':'Catch 18 stars to light the sky';
+  sub.textContent=dragonRoute?'Wake the dragon with nine stars':rideRoute?'Fly through 30 lanterns':storm?'Pulse meteors into fireworks':rideUnlocked?'Catch stars to light the sky':'Catch 18 stars to unlock Sky ride';
   titleHint();
-  btn.textContent='PLAY';btn.setAttribute('aria-label',rideRoute?'Play Sky ride':'Play Starcatcher');
+  btn.textContent='PLAY';btn.setAttribute('aria-label',dragonRoute?'Play Star dragon':rideRoute?'Play Sky ride':'Play Starcatcher');
   if(focus)btn.focus({preventScroll:true});
 }
 function finish(){
@@ -1036,6 +1142,423 @@ function reportBest(){
     if(rideBest>0)data.ride=rideBest;
     if(rideUnlocked)data.unlocked=true;
     parent.postMessage(data,'*');
+  }
+}
+// Star dragon. Every star waits for you. A correctly timed launch adds a
+// gold scale, but the dragon always helps a player who waits in its light.
+const pearlOrder=[8,6,7,3,5,4,1,2,0];
+const starLanes=[.35,.24,.5,.8,.22,.86,.76,.87,.56];
+const dragonWords=['Tail','Scales'];
+function beginDragon(){
+  if(document.hidden||!innerWidth||!innerHeight)return;
+  window.kiteFX?.('sweep');
+  playing=true;paused=false;finale=-1;stars=[];balloons=[];motes=[];
+  clock=points=roundBest=streak=flash=dist=0;
+  x=W*.5;dirFace=1;resetRun();clearControls();
+  dragon={phase:'seek',lit:0,perfect:0,age:0,charge:0,celebrate:0,guide:false,
+    lane:starLanes[0],gold:Array(9).fill(0),start:0,previousBest:dragonBest};
+  score.classList.remove('pop');
+  time.textContent=progress.textContent=pulseButton.textContent='';
+  pulseButton.classList.remove('charging');
+  pulseButton.setAttribute('aria-disabled','false');
+  pulseButton.title='Help the fox move or send a star (↑, W or X)';
+  setScene();c.focus({preventScroll:true});last=performance.now();
+}
+const inBeam=()=>abs(x-dragon.lane*W)<=min(W*.10,18*unit);
+function dragonHUD(){
+  const d=dragon,has=d.phase==='carry',ready=has&&inBeam();
+  const message=d.phase==='seek'?'Catch the gold star':
+    has?(ready?'Wait or press ↑ for gold':'Go to the blue light'):
+    d.phase==='send'?(d.bonus?'Perfect throw!':'Star on its way'):
+    d.phase==='awake'?(d.age<1.6?'Dragon awake!':d.perfect===9?'Gold charm earned!':'Star charm earned!'):dragonWords[d.lit/3-1]+' glowing!';
+  if(message!==progress.textContent){
+    progress.textContent=message;
+    progress.setAttribute('aria-label',message);
+  }
+  const canMove=d.phase==='seek'||has;
+  const action=ready?'↑ Send':canMove?'↑ Help':'…';
+  if(pulseButton.textContent!==action){
+    pulseButton.textContent=action;
+    pulseButton.setAttribute('aria-label',ready?'Send a star':canMove?'Move to the star or light':'Waiting for the next star');
+    pulseButton.setAttribute('aria-disabled',String(!canMove));
+  }
+  pad.hidden=paused||d.phase==='awake';
+  const current=d.lit+'/9',perfect='★ '+d.perfect;
+  if(score.textContent!==current)score.textContent=current;
+  if(time.textContent!==perfect){
+    time.textContent=perfect;time.setAttribute('aria-label',d.perfect+' perfect throw'+(d.perfect===1?'':'s'));
+  }
+  run.hidden=true;time.classList.remove('urgent');
+  track.style.transform='scaleX('+d.lit/9+')';track.style.background='#8fffec';
+}
+function sendStar(){
+  const d=dragon;
+  if(d.phase==='carry'&&inBeam())launchStar(true);
+  else if(d.phase==='seek'||d.phase==='carry'){
+    d.guide=true;target=d.lane*W;
+  }
+  c.focus({preventScroll:true});dirty=true;
+}
+function launchStar(bonus){
+  const d=dragon;
+  d.bonus=bonus;d.start=x/W;d.phase='send';d.age=0;d.guide=false;
+  window.kiteFX?.('thrust');flash=.35;
+  burst(x,lawn-25*unit,11);
+}
+function guideDragon(dt,dir){
+  const d=dragon,m=reduced.matches?0:t;
+  d.age+=dt;d.celebrate=max(0,d.celebrate-dt);flash=max(0,flash-dt);
+  if(d.phase==='seek')d.lane=starLanes[d.lit]+(d.lit<3||reduced.matches?0:sin(d.age*1.7)*.045);
+  if(d.phase==='carry')d.lane=pearl(pearlOrder[d.lit],m).x/W;
+  if(dir||dragId!==null)d.guide=false;
+  if(d.guide)target=d.lane*W;
+  moveFox(dt,dir);
+  if(d.phase==='seek'){
+    if(d.age<.78||abs(x-d.lane*W)>min(12*unit,W*.084))return;
+    flash=.35;d.phase='carry';d.guide=false;d.age=d.charge=0;
+    d.lane=pearl(pearlOrder[d.lit],m).x/W;
+    burst(x,lawn-26*unit,10);window.kiteFX?.('star');
+  }else if(d.phase==='carry'){
+    d.charge=inBeam()?d.charge+dt:max(0,d.charge-dt*3);
+    if(d.charge>=.9)launchStar(false);
+  }else if(d.phase==='send'&&d.age>=.57){
+    const j=pearlOrder[d.lit],p=pearl(j,m);
+    d.gold[j]=d.bonus?2:1;
+    if(d.bonus)d.perfect++;
+    d.lit++;d.celebrate=.95;d.age=0;
+    if(!reduced.matches)score.classList.add('pop');
+    window.kiteFX?.(d.lit%3?'gate':'clear');burst(p.x,p.y,d.lit%3?18:36,true);
+    if(d.lit===9){
+      // Earn the charm immediately, even if a player skips the ending.
+      dragonBest=max(dragonBest,d.perfect);
+      d.phase='awake';return;
+    }
+    d.phase=d.lit%3?'seek':'spark';d.lane=starLanes[d.lit];
+  }else if(d.phase==='spark'&&d.age>=1.1){
+    d.phase='seek';d.age=0;
+  }else if(d.phase==='awake'){
+    for(const [at,px] of [[.24,.28],[.72,.71],[1.22,.42],[1.77,.85]]){
+      if(d.age>=at&&d.age-dt<at)burst(px*W,.3*H,24,true);
+    }
+    if(d.age>=1.6&&d.age-dt<1.6){
+      flash=.35;burst(x,lawn-10*unit,27,true);window.kiteFX?.('star');
+    }
+    if(d.age<2.9)return;
+    toTitle();finale=0;
+    sub.textContent='Dragon awake!  ·  '+d.perfect+' perfect throw'+(d.perfect===1?'':'s');
+    btn.textContent='PLAY AGAIN';btn.setAttribute('aria-label','Play Star dragon again');
+    hint.textContent=(dragonBest===9?'Gold charm':'Star charm')+'  ·  Best '+dragonBest+' / 9 perfect';
+  }
+}
+// Build both expressions once at sprite resolution. Filled stepped facets
+// give the antlers, mane and long muzzle a shared hand-pixelled silhouette.
+const nightInk='#13133c',bone='#ffefc7',sunGold='#ffb638',aqua='#62ffec';
+function maskSprite(blink){
+  const art=document.createElement('canvas');art.width=60;art.height=54;
+  const p=art.getContext('2d');
+  const facet=(col,...points)=>{
+    for(let y=0;y<art.height;y++){
+      const ends=[];
+      for(let i=0,j=points.length-2;i<points.length;j=i,i+=2){
+        const x0=points[j],y0=points[j+1],x1=points[i],y1=points[i+1];
+        if((y0>y)!==(y1>y))ends.push(round(x0+(x1-x0)*(y-y0)/(y1-y0)));
+      }
+      ends.sort((a,b)=>a-b);
+      for(let i=0;i<ends.length-1;i+=2)box(p,ends[i],y,max(1,ends[i+1]-ends[i]),1,col);
+    }
+  };
+  const horn=(x,y,f)=>{
+    for(const [w,col] of [[4,nightInk],[2,sunGold],[1,bone]]){
+      const r=(4-w)>>1;
+      for(const [a,b,u,v] of [[0,0,7,-9],[7,-9,14,-13],[14,-13,16,-17],[7,-9,6,-15],[14,-13,20,-13]])
+        stroke(p,x+a*f+r,y+b+r,x+u*f+r,y+v+r,col,w);
+    }
+  };
+  const cobalt='#4545b0',indigo='#342678',teal='#1695b5',mint='#47e5cc',ice='#d7fff6';
+  horn(18,19,-.72);
+  // Mane, ear and cheek fins.
+  facet(nightInk,8,29,10,21,15,17,27,15,35,11,46,9,43,14,54,12,49,19,59,18,53,25,48,27,58,29,53,33,58,38,48,38,54,46,45,45,48,51,37,48,31,50,19,40);
+  facet(cobalt,14,24,27,16,43,11,39,17,50,14,45,21,56,20,49,25,43,26,54,30,48,32,54,36,44,36,50,44,41,41,45,48,33,45,28,46,26,38);
+  facet(mint,15,22,28,16,42,12,35,18,48,15,41,22,54,21,48,24,36,25,45,30,34,28,42,37,30,33);
+  facet(ice,22,19,35,15,28,19,40,18,34,21,44,22,32,24,23,22);
+  facet(nightInk,20,26,32,19,46,17,41,23,33,28,23,30);
+  facet(sunGold,23,25,34,20,43,19,37,23,27,27);
+  facet('#fc697a',29,25,34,22,40,20,36,23);
+  horn(26,18,1);
+  // Lower jaw. Two tiny teeth between the ivory plates.
+  facet(nightInk,3,35,21,28,31,33,24,42,16,47,5,45,3,43);
+  facet('#9e335d',6,37,16,32,24,34,16,42,8,42);
+  facet('#ff8686',9,41,17,36,20,38,14,43);
+  facet('#ffd38b',4,41,9,43,18,42,25,37,22,41,15,45,5,44);
+  facet(bone,6,36,10,36,8,40);facet(bone,18,33,21,32,19,36);
+  facet(nightInk,1,36,0,31,3,27,8,27,10,23,12,21,14,16,23,15,29,20,35,26,35,35,29,42,29,36,23,41,22,34,18,33,11,37,3,38);
+  facet(teal,3,34,5,29,10,28,13,22,15,18,22,17,28,21,33,27,33,34,30,38,30,34,24,38,23,32,18,31,7,35);
+  facet(mint,3,32,12,26,15,19,20,18,24,21,31,27,24,31,17,30);
+  facet(ice,3,30,10,27,14,22,18,21,17,24,13,28,8,31);
+  facet(bone,2,33,7,32,13,31,16,29,22,31,16,32,10,35,3,36);
+  box(p,2,30,5,3,nightInk);box(p,3,29,3,1,nightInk);box(p,3,30,2,1,'#e1deff');
+  box(p,8,31,2,1,indigo);
+  if(blink){
+    stroke(p,16,26,20,28,nightInk,2);stroke(p,20,28,25,25,nightInk,2);
+  }else{
+    facet(nightInk,15,24,22,22,29,18,25,25,24,28,21,30,17,30,15,28);
+    box(p,16,25,7,3,bone);box(p,18,24,5,4,sunGold);
+    box(p,17,24,4,5,nightInk);box(p,18,24,2,2,'#fff');
+    box(p,21,27,1,1,'#fffde0');
+  }
+  facet(bone,13,21,19,19,29,18,24,21,16,23);
+  facet('#fff',15,21,19,19,26,19,20,21);
+  // Leaf-like jaw plates and two rows of freckled scales.
+  facet(nightInk,23,32,35,27,47,26,39,31,42,33,36,34,42,40,33,38,33,45,26,38);
+  facet(ice,25,32,34,29,43,28,34,32,38,33,32,33,38,38,31,36,31,41,27,36);
+  facet(mint,27,34,35,31,31,33,35,36,29,35,31,39);
+  for(const [x,y] of [[25,27],[28,26],[27,29],[10,32]])box(p,x,y,2,1,bone);
+  return art;
+}
+const masks=[maskSprite(false),maskSprite(true)];
+function dragonIcons(){
+  for(let i=0;i<4;i++){
+    const icon=el('pic'+i);icon.width=42;icon.height=36;
+    const p=icon.getContext('2d');p.imageSmoothingEnabled=false;
+    if(i===2){p.drawImage(masks[0],1,0,40,36);continue}
+    if(i===1){
+      for(let n=0;n<3;n++)stroke(p,13+n*4,18,31+n*2,1+n*4,['#fd6284','#ffd98d','#f67d48'][n],3);
+      disk(p,16,20,10,nightInk);disk(p,16,20,8,'#ec4360');disk(p,14,18,4,'#ffcb75');continue;
+    }
+    if(i===3){
+      stroke(p,21,0,21,34,sunGold);
+      for(const [w,h,col] of [[10,20,nightInk],[8,18,'#e75663'],[5,18,'#ffae56'],[2,18,bone]])
+        box(p,21-w,17-h/2,2*w,h,col);
+      for(const y of [5,27])box(p,15,y,12,3,sunGold);
+      continue;
+    }
+    starArt.forEach((r,y)=>[...r].forEach((v,x)=>{
+      if(palette[v])box(p,7+x*4,4+y*4,4,4,palette[v]);
+    }));
+  }
+}
+dragonIcons();
+// The rays, body scales and flying star share the very same moving spine.
+// Keeping the model in fractions of the playfield preserves a throw on resize.
+function spine(u,m){
+  const sway=sin(m*.91+u*4.2),swell=sin(11.5*u-.8*m+1.3*sway);
+  const nod=dragon?.celebrate&&!reduced.matches&&u<.25?sin(Math.PI*dragon.celebrate)*(1-4*u)*6:0;
+  return {
+    x:W*(.161+u*.729+.011*sin(m*.8+u*4)),
+    y:H*(.345+.018*sway)+min(H*.082,W*.087)*swell*min(1,u*6)+nod,
+  };
+}
+function pearl(index,m){return spine(.27+.079*index,m)}
+function dragonScale(){return min(1.85,W/196,H/138)}
+function mountainDragon(m){
+  const d=dragon,k=dragonScale();
+  const head=spine(0,m),tail=spine(1,m);
+  const awake=!d||d.lit===9,frost=awake?'#c5fff4':'#68a3ec';
+  // A little ribbon of light trails the last set of floating fins.
+  const fire=awake||d.gold[8];
+  for(const j of [-2,2,-1,1,0]){
+    const len=min(.091*W,35*k)*(1-.09*abs(j));
+    const plume=u=>tail.y+k*sin(u*1.87)*(4.4*j+3*sin(5*u-m*3+j*.5)-5);
+    for(const outline of [true,false]){
+      let last=tail.y;
+      for(let i=1;i<=len;i++){
+        const q=i/len,y=plume(q);
+        const r=k*(1.3+sin(q*3)*1.4)*(1-q)+(outline?1:0);
+        const col=fire?(j%2?sunGold:aqua):(j%2?'#b985de':frost);
+        box(ctx,tail.x+i-1,min(last,y)-r,1,1+abs(last-y)+2*r,outline?nightInk:col);
+        last=y;
+      }
+    }
+  }
+  // Paws on the far side. The legs tuck up in opposite phases of the wave.
+  for(const u of [.191,.659]){
+    const p=spine(u,m),q=m*3+u*7;
+    const dx=round(p.x+k*(4+4*sin(q))),dy=round(p.y+k*(13+2*cos(q)));
+    for(const [r,col] of [[5,nightInk],[3,'#546ac1'],[1,'#a2edf2']]){
+      for(let i=0;i<7;i++)disk(ctx,p.x+(dx-p.x)*i/6,p.y+(dy-p.y)*i/6,round(k*r*.71),col);
+    }
+    for(let i=0;i<3;i++)disk(ctx,dx+(i-2)*3*k,dy+(i===1?3:1)*k,round(k),bone);
+  }
+  // Dorsal fins and rows of overlapping diamond scales. Each restored pearl
+  // colours a section of the hide all the way from its crest to its belly.
+  const span=ceil(.78*W),ridge=round(6*k);
+  let lastX=round(head.x);
+  for(let i=0;i<=span;i++){
+    const u=i/span,p=spine(u,m),a=round(p.x),h=round(p.y);
+    if(a===lastX&&i>0)continue;
+    lastX=a;
+    const j=max(0,min(8,round((u-.27)/.079)));
+    const lit=!d||d.gold[j],perfect=d?.gold[j]===2;
+    const r=max(3,round(k*(9.2-4.7*u*u-2.5*pow(u,12))));
+    const tooth=1-abs(2*((a%ridge)/ridge)-1);
+    const fin=round((2+tooth*4)*k*(1.08-u*.44));
+    box(ctx,a,h-r-fin-1,1,2*r+fin+4,nightInk);
+    box(ctx,a,h-r-fin,1,fin+1,lit?sunGold:'#ba75ca');
+    box(ctx,a,h-r-fin+2,1,max(1,fin-1),lit?'#e0624d':'#563692');
+    box(ctx,a,h-r,1,2*r+1,lit?'#137792':'#272e75');
+    box(ctx,a,h-r,1,2,lit?bone:'#8a8be4');
+    box(ctx,a,h-r+2,1,max(1,r-3),lit?'#2ec3ac':'#5054b5');
+    box(ctx,a,h+round(.48*r),1,round(.51*r),perfect?'#ffd564':lit?'#aaf6e1':'#6663b7');
+    const pattern=abs(2*((a+ridge*.5)%ridge)/ridge-1);
+    box(ctx,a,h-r+round(r*(.22+.29*pattern)),1,max(1,round(k)),lit?aqua:'#7f7fe6');
+    if(pattern>.68)box(ctx,a,h+round(.6*r),1,round(r*.35),lit?'#61ceb6':'#9f719a');
+  }
+  for(let j=8;j>=0;j--){
+    const p=pearl(j,m),v=d?d.gold[j]:1,r=max(2,round((4.6-j*.19)*k));
+    const active=d&&j===pearlOrder[d.lit]&&['carry','send'].includes(d.phase);
+    if(v||active)glow(ctx,p.x,p.y,r*2.8,v===2?'#ffd252a6':'#a0fff6a1');
+    for(let i=-r;i<=r;i++){
+      const w=r-abs(i);
+      box(ctx,p.x-w-1,p.y+i,2*w+3,1,nightInk);
+      box(ctx,p.x-w,p.y+i,2*w+1,1,v===2?sunGold:v||active?aqua:'#827dc4');
+      if(w>1)box(ctx,p.x-w+1,p.y+i,2*w-1,1,v===2?bone:v===1?'#91ffee':nightInk);
+    }
+    if(v)shine(p.x,p.y,round(r*.65),.9);
+    if(v===2&&sin(m*4+j*.41)>.92)shine(p.x,p.y,r+3);
+    if(active)shine(p.x,p.y,r+round(2+sin(m*7)));
+  }
+  const blink=m%4.1>3.93||d&&d.lit===0;
+  const ax=round(head.x-23*k),ay=round(head.y-27*k);
+  if(awake)glow(ctx,head.x,head.y,k*54,'#ffd37f80');
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(masks[blink?1:0],ax,ay,round(60*k),round(54*k));
+  // Whiskers curl in the wind while the face stays pixel sharp.
+  for(const side of [-1,1]){
+    for(const outline of [true,false]){
+      let a=ax+6*k,b=ay+35*k;
+      for(let j=1;j<=24;j++){
+        const q=j/24;
+        const px=ax+k*(6+q*(side<0?25:44)-17*sin(q*3.5));
+        const py=ay+k*(35+q*(side<0?19:16)+5*sin(5.8*q+m*2+side)*q);
+        const off=outline?1:0;
+        stroke(ctx,a-off,b-off,px-off,py-off,outline?nightInk:side<0?sunGold:bone,1+2*off);
+        a=px;b=py;
+      }
+    }
+  }
+  if(d&&d.celebrate>0&&!reduced.matches){
+    const p=pearl(pearlOrder[d.lit-1],m);
+    const size=(1-d.celebrate)*k*25;
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6+m;
+      shine(p.x+size*cos(a),p.y+size*sin(a),i%2?1:2,d.celebrate);
+    }
+  }
+}
+function dragonTitle(m){
+  ctx.save();ctx.translate(round(W*.44),round(H*.56));ctx.scale(.54,.54);
+  mountainDragon(m);ctx.restore();
+  fox(m);
+}
+// A wide pool marks the exact area where a launch will count. The brighter
+// arc fills while waiting. Nothing is required of the player once inside.
+function beacon(px,py,r,blue,charge,m){
+  const edge=blue?'#92ffff':'#ffe485',base=blue?'#1164bc':'#921d44';
+  const shaft=ctx.createLinearGradient(0,py,0,lawn);
+  shaft.addColorStop(0,blue?'#79efffa6':'#ffc05d59');
+  shaft.addColorStop(1,blue?'#2287ff59':'#ef8f4120');
+  for(let i=0;i<=round(lawn-py);i+=2){
+    const f=i/(lawn-py),w=r*(.12+.88*f);
+    box(ctx,px-w,py+i,w*2,2,shaft);
+    if(blue&&i%4===0){
+      box(ctx,px-w-1,py+i,1,2,'#91f3ffff');box(ctx,px+w,py+i,1,2,'#91f3ffff');
+    }
+  }
+  for(let i=0;i<108;i++){
+    const angle=i/108*Math.PI*2;
+    const a=px+r*cos(angle),y=lawn+5*sin(angle);
+    box(ctx,a-1,y,3,3,base);
+    box(ctx,a,y,2,1,i/108<charge?'#ffffff':edge);
+    if(i/108<charge)box(ctx,a,y-2,2,3,bone);
+  }
+  for(let i=0;i<7;i++){
+    const q=(i/7+m*.43)%1;
+    box(ctx,px+(i%2?1:-1)*q*r*.78,py+(lawn-py)*(blue?1-q:q),1,2,edge);
+  }
+  // Ground arrows stay clear of the fox's face.
+  if(!charge&&abs(x-px)>r)for(const side of [-1,1]){
+    const a=px+side*r*.78,y=lawn-16+sin(m*5)*2;
+    for(const d of [-1,1]){
+      stroke(ctx,a,y+2,a+d*4,y-2,base,3);
+      stroke(ctx,a,y+1,a+d*4,y-3,edge,2);
+    }
+  }
+}
+function paintDragon(m){
+  const d=dragon,awake=d.phase==='awake';
+  const veil=ctx.createLinearGradient(0,0,0,lawn);
+  veil.addColorStop(0,'#110936be');veil.addColorStop(.64,'#1b195771');veil.addColorStop(1,'#110d3038');
+  box(ctx,0,0,W,H,veil);
+  if(!aurora)lights(m,.23+.48*d.lit/9);
+  if(awake){
+    const v=spine(0,m);
+    for(let n=0;n<24;n++){
+      const k=n*Math.PI/12+m*.32,len=H*(.5+.12*sin(n));
+      const a=v.x+len*cos(k),y=v.y+len*sin(k);
+      stroke(ctx,v.x,v.y,a,y,n%2?'#feeaba12':'#a8ffff14',2);
+      shine(a,y,n%2?2:3,.86);
+    }
+  }
+  const seek=d.phase==='seek',carry=d.phase==='carry',send=d.phase==='send';
+  const floatY=lawn-29*unit+2*sin(m*3.6);
+  const y=seek&&!reduced.matches?floatY-H*.22*pow(max(0,1-d.age/.78),2):floatY;
+  const p=(carry||send)&&pearl(pearlOrder[d.lit],m);
+  if(seek)beacon(d.lane*W,y,min(12*unit,W*.084),false,0,m);
+  if(carry)beacon(p.x,p.y,min(18*unit,W*.1),true,d.charge/.9,m);
+  mountainDragon(m);
+  if(seek||carry){
+    const a=carry?x:d.lane*W;
+    glow(ctx,a,y,28,'#ffd56bbf');
+    star(a,y,unit*1.17,true);shine(a+10,y-9,2,.85);
+    if(carry)for(const side of [-1,1]){
+      const cyan='#81fcff';
+      box(ctx,a+side*6,y+11,2,2,cyan);
+      box(ctx,a+side*3,y+14,2,2,cyan);
+    }
+  }else if(send){
+    for(let i=reduced.matches?0:9;i>=0;i--){
+      const q=reduced.matches?1:max(0,d.age/.57-i*.026),a=d.start*W;
+      const px=a+(p.x-a)*q+12*unit*sin(Math.PI*q)*(p.x<W*.5?1:-1);
+      const py=y+(p.y-y)*q;
+      if(i)shine(px,py,i%2?1:2,1-i/11);
+      else star(px,py,unit*(1.14-.46*q));
+    }
+  }
+  fox(m);
+  if(awake)present(m,d);
+  drawMotes();
+}
+// The fox keeps its dragon charm for this visit, even in the other games.
+// One white star in the gemstone ties the little pendant to the throw.
+function charm(px,py,r,gold){
+  const edge=gold?'#a44527':'#32598d',gem=gold?sunGold:aqua;
+  for(let j=-r;j<=r;j++){
+    const w=r-abs(j);
+    box(ctx,px-w,py+j,2*w+1,1,nightInk);
+    if(w)box(ctx,px-w+1,py+j,2*w-1,1,j>0?edge:gem);
+    if(w>1)box(ctx,px-w+2,py+j,2*w-3,1,j<0?bone:gem);
+  }
+  box(ctx,px,py-r/2,1,r+1,'#fff');
+  box(ctx,px-r/3,py,r*.67+1,1,'#fff');
+}
+function present(m,d){
+  if(reduced.matches||d.age<.36||d.age>=1.6)return;
+  const gold=d.perfect===9||dragonBest===9,k=dragonScale(),head=spine(0,m);
+  const a=head.x-17*k,b=head.y+13*k;
+  const f=(d.age-.36)/1.24;
+  for(let i=15;i>=0;i--){
+    const q=max(0,f-i/95);
+    const arc=sin(q*Math.PI);
+    const px=a+(x-a)*q+arc*min(58,W*.13);
+    const py=b+(lawn-6*unit-b)*q+arc*cos(6*q)*13;
+    if(i){
+      if(i%4===0)shine(px,py+sin(i+m*6)*7,2,1-i*.05);
+      box(ctx,px,py,2,2,gold?sunGold:aqua);
+    }else{
+      const radius=round(4+sin(q*Math.PI)*8);
+      glow(ctx,px,py,radius*3,gold?'#ffa642ed':'#77ffebd9');
+      charm(px,py,radius,gold);shine(px-radius*.5,py-radius*.5,2);
+    }
   }
 }
 // Sky ride is a separate time trial. Each lantern has an arrival time
@@ -1472,6 +1995,7 @@ function rideFox(x,y,m,f=flight){
     rect(-1,h+9,.5,.5,'#fffce7');rect(6,h+9,.5,.5,'#fffce7');
   }
   rect(6,5,4,2,ink);rect(7,5,2,1,palette.w);
+  if(dragonBest>=0)charm(2*s,4*s,round(2*s),dragonBest===9);
   if(!reduced.matches)for(let i=0;i<6;i++)shine((-10-i*4)*s,(13+i*.9+sin(m*8+i)*2)*s,1,1-i*.16);
   ctx.restore();
 }
@@ -1480,8 +2004,8 @@ function altitude(v){return min(.775,max(.225,v))}
 // route always has a single Play button, including after its own results.
 function rideReward(){return !playing&&!rideRoute&&finale>=0&&caught>=chartGoal}
 function beginRide(){
-  if(!rideUnlocked||playing&&!(flight&&paused)||document.hidden||!innerWidth||!innerHeight)return;
-  if(!playing&&!rideRoute&&!rideReward())chooseRoute(2);
+  if(!rideUnlocked||playing&&!(flight&&paused)||document.hidden||!innerWidth||!innerHeight||!playfieldReady())return;
+  if(!playing&&!rideRoute&&!rideReward())chooseRoute(3);
   window.kiteFX?.('thrust');
   flight={tally:0,perfect:0,y:.5,bank:0,aim:.5,glint:0,celebrate:0,
     rows:ribbons.map((row,i)=>row.map((h,j)=>({
@@ -1693,27 +2217,29 @@ function update(dt){
     const step=min(remaining,1/60);
     t+=step;remaining-=step;
     if(motes.length||balloons.length||finale>=0)updateEffects(step);
-    if(flight)flyRide(step,dir);
+    if(dragon)guideDragon(step,dir);
+    else if(flight)flyRide(step,dir);
     else{
       moveFox(step,dir);flyKit(step);
       if(playing)fall(step);
     }
   }
-  if(playing)(flight?rideHUD:updateHUD)();
+  if(playing)(dragon?dragonHUD:flight?rideHUD:updateHUD)();
 }
 function draw(ms){
   requestAnimationFrame(draw);
-  if(!W||document.hidden||paused&&!dirty)return;
+  if(document.hidden||!playfieldReady()||paused&&!dirty)return;
   const idle=!playing&&reduced.matches&&!dirty&&!direction()&&abs(target-x)<.01;
   if(idle||(!dirty&&ms-last<(playing?6:32)))return;
   const dt=max(0,(ms-last)/1000);
   last=max(ms,last);
-  if(!paused)update(playing?min(dt,clock):min(.12,dt));
+  if(!paused)update(playing?min(dt,dragon?3:clock):min(.12,dt));
   dirty=false;
   const m=reduced.matches?0:t;
   if(flight){drawRide(m);drawMotes();return}
   ctx.drawImage(back,0,0);
   breeze(m);
+  if(dragon){paintDragon(m);return}
   if(!playing){
     nameplate(m);
     shine(W*.066,H*.232,3);shine(W*.934,H*.232,3);
@@ -1723,7 +2249,7 @@ function draw(ms){
       if(h>.5&&innerWidth<280)continue;
       star(px,sy,k);shine(px+8*k,sy-5*k,1);
     }
-    if(finale>=0&&!rideRoute){
+    if(finale>=0&&!rideRoute&&!dragonRoute){
       const width=min(22,W*.075);
       const earned=min(3,Math.floor(caught/6));
       for(let i=0;i<3;i++){
@@ -1739,7 +2265,9 @@ function draw(ms){
     for(const s of stars)token(s,m);
   }
   drawMotes();
-  if(rideRoute){
+  if(dragonRoute){
+    dragonTitle(m);
+  }else if(rideRoute){
     const scale=min(1.65,max(1,W/198));
     const px=round(max(32*scale,min(W-22*scale,x)));
     for(const side of [-1,1]){
@@ -1769,6 +2297,20 @@ score.addEventListener('animationend',()=>score.classList.remove('pop'));
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
   const key=e.key.length===1?e.key.toLowerCase():e.key;
+  if(!routeList.hidden){
+    if(key==='Escape'){e.preventDefault();closeRoutes();return}
+    if(!e.repeat&&(key==='g'||key==='f'&&rideUnlocked)){
+      e.preventDefault();closeRoutes();chooseRoute(key==='g'?2:3);begin();return;
+    }
+    if(['Tab','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(key)){
+      const options=routeChoices.filter(b=>!b.disabled);
+      if(key==='Tab')options.push(el('return'));
+      const back=key==='ArrowUp'||key==='ArrowLeft'||key==='Tab'&&e.shiftKey;
+      const i=options.indexOf(document.activeElement);
+      e.preventDefault();options[(i+(back?options.length-1:1))%options.length].focus();
+    }
+    return;
+  }
   if(key==='Tab'&&paused){
     const options=[resumeButton,el('restart'),el('home')];
     const i=options.indexOf(document.activeElement);
@@ -1790,11 +2332,15 @@ addEventListener('keydown',e=>{
     return;
   }
   if(key==='f'&&!e.repeat&&!playing&&rideUnlocked){e.preventDefault();beginRide();return}
+  if(key==='g'&&!e.repeat&&!playing){e.preventDefault();chooseRoute(2);begin();return}
   if(playing&&['ArrowUp','w','x'].includes(key)){
     e.preventDefault();if(!e.repeat)pulse();return;
   }
   if(!playing&&['ArrowUp','ArrowDown'].includes(key)){
     e.preventDefault();if(!e.repeat)chooseRoute(routeAt(key==='ArrowUp'?-1:1));return;
+  }
+  if(!playing&&['prior','routeName','next'].includes(e.target?.id)&&['ArrowLeft','ArrowRight'].includes(key)){
+    e.preventDefault();if(!e.repeat)chooseRoute(routeAt(key==='ArrowLeft'?-1:1));return;
   }
   if(['ArrowLeft','ArrowRight','a','d'].includes(key)){
     e.preventDefault();keys[key]=true;dirty=true;
@@ -1815,17 +2361,20 @@ for(const [id,d] of [['left',-1],['right',1]]){
   button.onpointerdown=e=>{
     if(!playing||paused||e.button!==0)return;
     e.preventDefault();button.setPointerCapture(e.pointerId);held.set(e.pointerId,d);
+    if(dragon)dragon.guide=false;
     if(flight)flight.aim=altitude(flight.y+d*.06);
     else target=clampX(x+d*12);
   };
   button.onlostpointercapture=button.onpointerup=button.onpointercancel=e=>held.delete(e.pointerId);
   button.onclick=e=>{
     if(!playing||paused||e.detail!==0)return;
+    if(dragon)dragon.guide=false;
     if(flight)flight.aim=altitude(flight.y+d*.1);
     else target=clampX(x+d*22);
   };
 }
 const move=e=>{
+  if(dragon)dragon.guide=false;
   if(flight)flight.aim=altitude(e.clientY/max(1,innerHeight));
   else target=clampX(e.clientX/innerWidth*W);
   dirty=true;

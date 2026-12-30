@@ -1,0 +1,311 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { mount, picture, samplePng, script } from './ink-player.mjs'
+
+function garden() {
+  const frame = mount(script + '\nwindow.state=()=>flight;')
+  const { window, els, sent, send, flush, pointer, canvas } = frame
+  const state = window.state
+  function point(kind, index, options = {}) {
+    const { x, y } = state().flowers[index]
+    pointer(kind, x + canvas.rect.left, y + canvas.rect.top, { pointerType: 'touch', ...options })
+  }
+  function tap(index) {
+    point('down', index)
+    point('up', index)
+  }
+  function settle() {
+    for (let i = 0; i < 90 && !state().done; i++) flush(50)
+    assert.equal(state().done, true)
+    assert.equal(els.keepWings.hidden, false)
+    assert.equal(els.flyAgain.hidden, false)
+  }
+  function photo() {
+    send({ type: 'kite-photo', id: 'wings' })
+    const shot = sent.at(-1).data
+    assert.equal(shot.blob.type, 'image/png')
+    return shot.sketch
+  }
+  function reopen(sketch, ok = true) {
+    send({ type: 'kite-open-sketch', id: 'print', sketch })
+    assert.deepEqual({ ...sent.at(-1).data }, { type: 'kite-sketch-result', id: 'print', ok })
+  }
+  return { ...frame, state, point, tap, settle, photo, reopen }
+}
+
+test('The empty canvas suggests the selected brush, disappears on contact and never appears in a photo', () => {
+  const { els, key, pointer, draw, photo, canvas, ink, send } = garden()
+  assert.equal(els.emptyTip.hidden, true)
+  key('Delete')
+  assert.equal(els.emptyTip.hidden, false)
+  assert.match(els.emptyAction.textContent, /Drag to draw/)
+  key('v')
+  assert.match(els.emptyAction.textContent, /grow a vine/)
+  key('m')
+  assert.match(els.emptyAction.textContent, /twin vines/)
+  key('k')
+  assert.match(els.emptyAction.textContent, /kaleidoscope/)
+  key('Escape')
+  pointer('down', 101, 163)
+  assert.equal(els.emptyTip.hidden, true)
+  pointer('cancel', 101, 163)
+  assert.equal(els.emptyTip.hidden, false)
+  key('j')
+  assert.equal(els.emptyTip.hidden, true)
+  key('Escape')
+  assert.equal(els.emptyTip.hidden, false)
+  key('e')
+  assert.match(els.emptyAction.textContent, /Choose a brush/)
+  assert.equal(photo(), undefined)
+  assert.equal(canvas.photo.canvas.context, ink)
+  send({ type: 'kite-ink-export' })
+  assert.equal(canvas.exported.canvas.context, ink)
+  assert.equal(ink.operations.length, 0)
+  key('b'); draw()
+  assert.equal(els.emptyTip.hidden, true)
+  els.undo.click()
+  assert.equal(els.emptyTip.hidden, false)
+  els.redo.click()
+  assert.equal(els.emptyTip.hidden, true)
+})
+
+test('Fly prints the current ink on two pairs of wings and picking colors never edits it until Draw on it', () => {
+  const frame = garden()
+  const { state, ink, els, key, draw, tap, settle, sent, photo } = frame
+  key('Delete')
+  key('k')
+  key('v')
+  draw({ pointerType: 'pen', pressure: .73 })
+  const original = picture(ink)
+  const before = JSON.parse(photo())
+  els.fly.click()
+  assert.equal(els.flightDock.hidden, false)
+  assert.equal(els.tools.hidden, true)
+  assert.equal(els.bloom.hidden, true)
+  assert.equal(els.modeText.textContent, 'Free draw')
+  assert.equal(els.keepWings.hidden, true)
+  assert.match(els.flightHint.textContent, /Tap the flowers/)
+  assert.equal(state().print.context.operations.at(-1).canvas.context, ink)
+  for (const layer of [state().wing, state().tail]) {
+    assert.equal(layer.context.operations.filter(op => op.canvas === state().print).length, 1)
+  }
+  const order = [3, 2, 1, 4, 0]
+  for (const index of order) tap(index)
+  assert.deepEqual([...state().queue], order)
+  assert.equal(photo(), undefined)
+  settle()
+  assert.equal(els.nectarCount.textContent, 'Mint comet')
+  assert.equal(state().ribbon, false)
+  assert.deepEqual([...state().order], order)
+  assert.deepEqual(picture(ink), original)
+  assert.equal(sent.some(message => message.data.type === 'kite-bloom-record'), false)
+  const saved = photo()
+  const [version, brush, marks] = JSON.parse(saved)
+  assert.equal(version, 1)
+  assert.deepEqual([version, brush, marks.slice(0, -1)], before)
+  assert.deepEqual(marks.at(-1), [-1, order, state().zoom, false])
+  els.keepWings.click()
+  assert.equal(state(), null)
+  assert.equal(els.tools.hidden, false)
+  assert.equal(els.flightDock.hidden, true)
+  assert.equal(ink.operations.filter(op => op.kind === 'image').length, 4)
+  const wings = picture(ink)
+  assert.equal(photo(), saved)
+  key('z', { ctrlKey: true })
+  assert.deepEqual(picture(ink), original)
+  key('z', { metaKey: true, shiftKey: true })
+  assert.deepEqual(picture(ink), wings)
+  draw()
+  assert.notDeepEqual(picture(ink), wings)
+  els.undo.click()
+  assert.deepEqual(picture(ink), wings)
+  const reader = garden()
+  reader.reopen(saved)
+  assert.equal(reader.photo(), saved)
+  assert.deepEqual(picture(reader.ink), wings)
+  reader.els.undo.click()
+  reader.els.redo.click()
+  assert.deepEqual(picture(reader.ink), wings)
+})
+
+test('A single drag through sparse touch samples sweeps up intermediate flowers, ignores other fingers and earns ribbon wings', () => {
+  const { canvas, point, state, els, settle, photo, flush } = garden()
+  canvas.rect.left = 18
+  canvas.rect.top = 22
+  els.fly.click()
+  point('down', 0)
+  point('move', 3, { pointerId: 22 })
+  point('down', 1, { pointerId: 22 })
+  point('up', 3, { pointerId: 22 })
+  assert.equal(canvas.capture, 1)
+  point('move', 4)
+  assert.deepEqual([...state().queue], [0, 2, 4])
+  point('move', 3)
+  point('up', 1)
+  point('down', 3) // An extra tap while the route finishes shouldn't lose the ribbon.
+  assert.equal(canvas.capture, null)
+  for (let i = 0; i < 20; i++) flush(25)
+  assert.ok(state().trail.length)
+  assert.ok(state().order.length)
+  settle()
+  assert.deepEqual([...state().order], [0, 2, 4, 3, 1])
+  assert.match(els.flightHint.textContent, /Ribbon wings/)
+  assert.equal(JSON.parse(photo())[2].at(-1)[3], true)
+  els.flyAgain.click()
+  assert.equal(state().order.length, 0)
+  assert.equal(els.keepWings.hidden, true)
+  point('down', 0)
+  point('move', 4, { getCoalescedEvents: () => state().flowers.slice(1, 4).map(p => ({ clientX: p.x + 18, clientY: p.y + 22 })) })
+  point('up', 4)
+  settle()
+  assert.deepEqual([...state().order], [0, 1, 2, 3, 4])
+})
+
+test('Keyboard flight supports deliberate choices, fast input, replay and a clean exit with Star Bloom progress and redo intact', () => {
+  const { key, els, state, ink, draw, settle, sent, flush, frames } = garden()
+  const before = picture(ink)
+  draw()
+  els.undo.click()
+  key('g')
+  key(' ')
+  const linked = els.stage.textContent
+  key('j')
+  key('ArrowRight')
+  assert.match(els.flightHint.textContent, /violet/)
+  key(' ', { repeat: true })
+  key(' ', { target: els.paper })
+  assert.deepEqual([...state().queue], [])
+  key(' ')
+  key('2')
+  key('ArrowLeft')
+  key('Enter')
+  key('5')
+  key(' ')
+  key(' ')
+  assert.deepEqual([...state().queue], [1, 0, 4, 2, 3])
+  for (const stroke of ['Delete', 'p', 'k', 'v']) key(stroke)
+  key('z', { ctrlKey: true })
+  settle()
+  assert.deepEqual(picture(ink), before)
+  assert.equal(sent.length, 0)
+  key('r')
+  assert.equal(state().order.length, 0)
+  key('Escape')
+  assert.equal(frames(), 0)
+  assert.equal(els.redo.disabled, false)
+  assert.deepEqual(picture(ink), before)
+  key('g')
+  assert.equal(els.stage.textContent, linked)
+  key('g')
+  els.redo.click()
+  assert.notDeepEqual(picture(ink), before)
+  key('j')
+  for (let i = 0; i < 5; i++) { key(' '); flush(134) }
+  settle()
+  assert.deepEqual([...state().order], [0, 1, 2, 3, 4])
+  key('Enter')
+  assert.equal(state(), null)
+  assert.ok(ink.operations.some(op => op.kind === 'image'))
+})
+
+test('Every target stays reachable through orientation, paper, motion and glow changes, with no idle frames under reduced motion', () => {
+  const { resize, key, state, tap, flush, reduce, frames, pressed, photo, sent } = garden()
+  key('j')
+  const sizes = [[320, 270], [390, 746], [1120, 420], [1920, 1080], [811, 524]]
+  for (const [i, [w, h]] of sizes.entries()) {
+    resize(w, h)
+    const { flowers } = state()
+    for (const { x, y, r } of flowers) {
+      assert.ok(x - r >= 0 && x + r <= w)
+      assert.ok(y - r >= 36 && y + r <= h - 40)
+      for (const p of flowers) if (p.x !== x || p.y !== y) {
+        assert.ok(Math.hypot(x - p.x, y - p.y) >= Math.max(r, 23) + Math.max(p.r, 23))
+      }
+    }
+    tap(i)
+    flush(45)
+    if (i === 1) key('l')
+    if (i === 2) { key('n'); reduce(true) }
+    if (i >= 2) assert.equal(frames(), 0)
+  }
+  assert.equal(pressed('paper'), true)
+  assert.equal(pressed('glow'), true)
+  assert.equal(state().done, true)
+  assert.deepEqual([...state().order], [0, 1, 2, 3, 4])
+  assert.equal(sent.length, 2)
+  assert.ok(photo())
+  reduce(false)
+  for (let i = 0; i < 90; i++) flush(55)
+  assert.equal(frames(), 0)
+})
+
+test('Pointer cancellation, blur, Esc and opening a photo leave no captured pointer or stale route', () => {
+  const { state, els, key, point, window, canvas, frames, flush, photo, reopen } = garden()
+  const saved = photo()
+  els.fly.click()
+  point('down', 0, { button: 2 })
+  assert.equal(state().queue.length, 0)
+  point('down', 2)
+  point('cancel', 2)
+  assert.equal(canvas.capture, null)
+  point('down', 3)
+  window.emit('blur')
+  assert.equal(canvas.capture, null)
+  point('down', 4)
+  key('Escape')
+  assert.equal(canvas.capture, null)
+  assert.equal(state(), null)
+  assert.equal(frames(), 0)
+  assert.equal(photo(), saved)
+  key('j')
+  key(' ')
+  reopen(saved)
+  assert.equal(state(), null)
+  assert.equal(els.flightDock.hidden, true)
+  flush()
+  assert.equal(frames(), 0)
+})
+
+test('Empty pages still dye the butterfly, Grow replays it and the PNG and editable photo keep earlier cleared ink private', () => {
+  const { key, state, els, flush, frames, send, sent, ink, reduce, photo, settle, reopen } = garden()
+  key('Delete')
+  reduce(true)
+  key('j')
+  assert.equal(state().print, null)
+  for (const digit of '53142') key(digit)
+  settle()
+  const saved = photo()
+  assert.equal(JSON.parse(saved)[2].length, 1)
+  send({ type: 'kite-ink-export' })
+  assert.deepEqual({ ...sent.at(-1).data }, { type: 'kite-ink-png', dataUrl: samplePng })
+  els.keepWings.click()
+  reduce(false)
+  const original = picture(ink)
+  assert.equal(ink.operations.some(op => op.kind === 'image'), false)
+  key('p')
+  for (let i = 0; i < 50; i++) flush(90)
+  assert.equal(frames(), 0)
+  assert.deepEqual(picture(ink), original)
+  assert.equal(photo(), saved)
+  els.undo.click()
+  assert.equal(photo(), undefined)
+  reopen(saved)
+  assert.deepEqual(picture(ink), original)
+})
+
+test('Invalid dye permutations, unbounded size and repeated transformations never replace an existing drawing', () => {
+  const { photo, reopen, key, draw, els, ink } = garden()
+  key('Delete'); draw(); draw(); els.undo.click()
+  const original = picture(ink)
+  const [version, brush, marks] = JSON.parse(photo())
+  const stamp = [-1, [0, 1, 2, 3, 4], 1, true]
+  for (const invalid of [
+    stamp.with(0, 1), stamp.with(1, [0, 0, 1, 2, 3]), stamp.with(1, [0, 1, 2, 3, 5]),
+    stamp.with(1, [0, 1, 2, 3]), stamp.with(1, 'apple'), stamp.with(1, [0, 1, 2, true, 4]),
+    stamp.with(2, 0), stamp.with(2, 100000), stamp.with(2, '5'), stamp.with(3, {}),
+    stamp.with(3, 1), [...stamp, 0, []],
+  ]) reopen(JSON.stringify([version, brush, [...marks, invalid]]), false)
+  reopen(JSON.stringify([version, brush, [...marks, ...Array(7).fill(stamp)]]), false)
+  assert.equal(els.redo.disabled, false)
+  assert.deepEqual(picture(ink), original)
+})

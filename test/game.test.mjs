@@ -28,6 +28,45 @@ test('all three scenes render in desktop, mobile and compact layouts',()=>{
   }
 })
 
+test('an initially collapsed preview paints at first layout without a second resize event',()=>{
+  for(const [width,height] of [[0,0],[811,0],[0,524]]){
+    const g=game({width,height,reduced:true})
+    const initial=g.draws()
+    g.advance(800)
+    assert.equal(g.draws(),initial)
+    // Reproduce a WebView assigning its iframe dimensions without notifying
+    // the child frame. Do not call the harness resize helper here.
+    g.env.innerWidth=811;g.env.innerHeight=524
+    g.tick()
+    assert.ok(g.state().W>0&&g.state().H>0)
+    assert.ok(g.draws()>initial)
+    const painted=g.draws()
+    g.advance(200)
+    assert.equal(g.draws(),painted)
+    g.click('start');g.tick()
+    assert.equal(g.state().playing,true)
+    assert.ok(g.state().stars.length)
+  }
+})
+
+test('Play and Resume can arrive before the first frame after a hidden layout',()=>{
+  const g=game({width:0,height:0})
+  g.click('start')
+  assert.equal(g.state().playing,false)
+  g.env.innerWidth=811;g.env.innerHeight=524
+  g.click('start')
+  assert.ok(g.state().playing)
+  g.advance(1300)
+  const clock=g.state().clock
+  g.resize(0,0);g.tick(5000)
+  assert.equal(g.state().paused,true)
+  g.env.innerWidth=320;g.env.innerHeight=700
+  g.click('resume')
+  assert.equal(g.state().paused,false)
+  assert.equal(g.state().clock,clock)
+  assert.ok(g.state().W<g.state().H)
+})
+
 test('pause freezes play, score, motion, and timing, without a jump on resume',()=>{
   const g=game()
   g.click('start');g.advance(4500);g.key('ArrowRight');g.tick()
@@ -474,7 +513,11 @@ test('the carousel adds Sky ride after a complete chart, including before the fi
   assert.equal(messages.length,0)
   assert.equal(g.key('f'),false)
   g.click('prior')
+  assert.equal(g.nodes.routeName.textContent,'Star dragon')
+  g.click('prior')
   assert.equal(g.nodes.routeName.textContent,'Meteor rush')
+  g.click('next')
+  assert.equal(g.nodes.routeName.textContent,'Star dragon')
   g.click('next')
   assert.equal(g.nodes.routeName.textContent,'Moon meadow')
   win(g)
@@ -515,6 +558,215 @@ test('the carousel adds Sky ride after a complete chart, including before the fi
   returning.click('start')
   assert.equal(returning.state().flight,null)
   assert.equal(returning.state().clock,30)
+})
+
+test('the first meadow catch removes the gentle opening hint early',()=>{
+  const g=game()
+  g.click('start')
+  assert.equal(g.nodes.run.hidden,false)
+  assert.match(g.nodes.run.textContent,/under a star/i)
+  g.catchStar()
+  assert.equal(g.nodes.run.hidden,true)
+  g.click('pause');g.click('restart');g.advance(5500)
+  assert.equal(g.nodes.run.hidden,true)
+})
+
+test('early hints explain Pulse in each route and disappear when the button is used',()=>{
+  for(const storm of [false,true]){
+    const g=game({width:360,height:700})
+    if(storm)g.click('next')
+    g.click('start');g.advance(3300)
+    assert.equal(g.nodes.run.hidden,false)
+    assert.match(g.nodes.run.textContent,storm?/red meteor/:/reach farther/)
+    g.click('pulse')
+    assert.equal(g.nodes.run.hidden,true)
+    assert.ok(g.state().wave)
+  }
+})
+
+test('the route list works with touch and keyboard, and explains the locked Sky ride',()=>{
+  const g=game({width:320,height:700,reduced:true})
+  const {nodes:n,doc}=g
+  g.click('routeName')
+  assert.equal(n.routes.hidden,false)
+  assert.equal(n.routeName.attrs['aria-expanded'],'true')
+  assert.equal(doc.activeElement,n.meadowPlay)
+  assert.equal(n.ridePlay.disabled,true)
+  assert.match(n.rideNote.textContent,/18 stars/)
+  g.click('ridePlay')
+  assert.equal(n.routes.hidden,false)
+  assert.equal(g.key('ArrowUp'),true)
+  assert.equal(doc.activeElement,n.dragonPlay)
+  g.key('Tab');assert.equal(doc.activeElement,n.return)
+  g.key('Tab');assert.equal(doc.activeElement,n.meadowPlay)
+  g.key('Tab',{shiftKey:true});assert.equal(doc.activeElement,n.return)
+  g.key('Escape')
+  assert.equal(doc.activeElement,n.routeName)
+  assert.equal(n.routes.hidden,true)
+  g.key('ArrowRight')
+  assert.equal(n.routeName.textContent,'Meteor rush')
+  g.click('next')
+  assert.equal(n.routeName.textContent,'Star dragon')
+  g.click('routeName')
+  assert.equal(doc.activeElement,n.dragonPlay)
+  g.click('dragonPlay')
+  assert.equal(n.routeName.attrs['aria-expanded'],'false')
+  assert.equal(doc.activeElement,n.start)
+  assert.match(n.hint.innerHTML,/star.*blue light/)
+  assert.equal(g.state().playing,false)
+  g.click('start')
+  assert.equal(g.state().dragon.phase,'seek')
+  assert.equal(g.key('g'),false)
+  g.click('pause');g.click('home')
+  g.env.emit('message',{source:g.env.parent,data:{type:'kite-fox-record',meadow:18,rush:0,unlocked:true}})
+  g.click('routeName')
+  assert.equal(n.ridePlay.disabled,false)
+  g.click('ridePlay')
+  assert.equal(n.routeName.textContent,'Sky ride')
+  g.click('start')
+  assert.ok(g.state().flight)
+  assert.equal(g.state().dragon,null)
+})
+
+test('the dragon shortcut in the chooser opens a fresh walkthrough after leaving midway',()=>{
+  const g=game()
+  for(let i=0;i<2;i++){
+    g.click('routeName')
+    assert.equal(g.key('f'),false)
+    assert.equal(g.key('g'),true)
+    assert.ok(g.nodes.routes.hidden)
+    assert.equal(g.state().dragon.phase,'seek')
+    assert.equal(g.nodes.progress.attrs['aria-label'],'Catch the gold star')
+    assert.match(g.nodes.pulse.attrs['aria-label'],/Move/)
+    assert.match(g.nodes.time.attrs['aria-label'],/perfect throws/)
+    g.key('Escape');g.click('home')
+    assert.equal(g.state().dragonBest,-1)
+  }
+})
+
+test('Star dragon waits indefinitely, teaches each step, and rewards a throw from inside the light',()=>{
+  const g=game()
+  assert.equal(g.key('G'),true)
+  g.advance(75_000,2500)
+  const d=g.state().dragon
+  assert.equal(d.phase,'seek')
+  assert.equal(d.lit,0)
+  assert.equal(g.state().clock,0)
+  assert.match(g.nodes.progress.textContent,/gold star/)
+  g.key('ArrowLeft');g.tick(200);g.up('ArrowLeft')
+  assert.equal(d.phase,'carry')
+  assert.match(g.nodes.progress.textContent,/blue light/)
+  g.key('w');g.up('w');g.tick(150)
+  assert.equal(d.guide,true)
+  assert.equal(d.charge,0)
+  assert.equal(d.phase,'carry')
+  g.advance(600)
+  assert.ok(d.charge>0&&d.charge<.9)
+  assert.match(g.nodes.progress.textContent,/press ↑/)
+  assert.equal(g.nodes.pulse.textContent,'↑ Send')
+  g.key('ArrowUp',{repeat:true})
+  assert.equal(d.phase,'carry')
+  g.key('ArrowUp');g.up('ArrowUp')
+  assert.equal(d.phase,'send')
+  g.tick(300)
+  assert.equal(d.lit,0)
+  g.hide(true);g.tick(5000)
+  assert.equal(g.state().paused,true)
+  const age=d.age
+  g.resize(360,700);g.hide(false);g.tick(2000)
+  assert.equal(d.age,age)
+  g.click('resume');g.advance(360)
+  assert.equal(d.phase,'seek')
+  assert.equal(d.lit,1)
+  assert.equal(d.gold.filter(v=>v===2).length,1)
+  assert.equal(d.perfect,1)
+  assert.equal(g.nodes.score.textContent,'1/9')
+  assert.equal(g.nodes.time.textContent,'★ 1')
+  assert.equal(g.nodes.time.attrs.role,'status')
+})
+
+test('Star dragon can be finished by tapping each goal just once, without a timed input',()=>{
+  for(const [width,height,flags,reduced] of [
+    [811,524,[],false],[360,700,['scarf','aurora'],false],[1150,430,['sunset'],false],[256,480,[],true]
+  ]){
+    const g=game({width,height,flags,reduced}),messages=[]
+    g.env.parent.postMessage=data=>messages.push(data)
+    g.key('g')
+    const d=g.state().dragon
+    const steps=[]
+    for(let i=0;i<210&&g.state().playing;i++){
+      const {phase,lane}=d
+      if(steps.at(-1)!==phase){
+        steps.push(phase)
+        if(phase==='seek'||phase==='carry'){
+          assert.ok(lane>0&&lane<1)
+          g.pointer('sky','pointerdown',7,lane*width)
+          g.pointer('sky','pointerup',7,lane*width)
+        }
+      }
+      g.tick(i%2===0?180:340)
+      if(reduced)assert.equal(g.state().motes.length,0)
+    }
+    assert.equal(steps.filter(phase=>phase==='send').length,9)
+    assert.equal(steps.filter(phase=>phase==='spark').length,2)
+    assert.equal(steps.at(-1),'awake')
+    assert.equal(d.lit,9)
+    assert.ok(d.gold.every(v=>v===1))
+    assert.equal(g.state().dragon,null)
+    assert.equal(g.state().dragonBest,0)
+    assert.equal(g.state().rideUnlocked,false)
+    assert.deepEqual([...g.state().records],[0,0])
+    assert.equal(messages.length,0)
+    assert.match(g.nodes.sub.textContent,/Dragon awake/)
+    assert.equal(g.nodes.start.textContent,'PLAY AGAIN')
+    assert.equal(g.nodes.ride.hidden,true)
+  }
+})
+
+test('one-button play can earn all nine gold scales and never changes a meadow, rush or ride score',()=>{
+  const g=game({width:320,height:640}),messages=[]
+  g.env.parent.postMessage=data=>messages.push(data)
+  g.env.emit('message',{source:g.env.parent,data:{type:'kite-fox-record',meadow:43,rush:50,ride:16}})
+  g.click('routeName');g.click('dragonPlay');g.click('start')
+  const d=g.state().dragon
+  for(let i=0;i<220&&g.state().playing;i++){
+    g.pointer('pulse','pointerdown',1)
+    if(i===22){
+      g.motion(true)
+      g.resize(1150,430)
+      g.env.emit('message',{source:g.env.parent,data:{type:'kite-demo-prefs',flags:{sunset:true,scarf:true}}})
+      assert.equal(g.state().dragon,d)
+    }
+    g.tick(180)
+  }
+  assert.ok(d.gold.every(v=>v===2))
+  assert.equal(d.perfect,9)
+  assert.equal(g.state().dragonBest,9)
+  assert.equal(g.state().dragon,null)
+  assert.equal(g.state().dragonRoute,true)
+  assert.deepEqual([...g.state().records],[43,50])
+  assert.equal(g.state().rideBest,16)
+  assert.equal(g.state().motes.length,0)
+  assert.match(g.nodes.hint.textContent,/9 \/ 9/)
+  assert.equal(messages.length,0)
+  g.click('start')
+  g.click('pulse');g.advance(1200)
+  g.click('pause')
+  assert.match(g.nodes.guide.textContent,/no timer/)
+  g.click('restart')
+  assert.equal(g.state().dragon.lit,0)
+  assert.equal(g.state().dragon.perfect,0)
+  assert.equal(g.state().dragonBest,9)
+  g.click('pause');g.click('home')
+  g.click('prior')
+  assert.equal(g.nodes.routeName.textContent,'Meteor rush')
+  g.click('start')
+  assert.equal(g.state().clock,30)
+  assert.equal(g.nodes.time.attrs.role,'timer')
+  assert.equal(g.nodes.time.attrs['aria-label'],undefined)
+  assert.equal(g.nodes.pulse.textContent,'↑ Pulse')
+  assert.equal(g.nodes.progress.attrs['aria-live'],'off')
+  assert.equal(g.nodes.hud.classList.has('dragon'),false)
 })
 
 test('only trusted records unlock the shortcut and old positive ride scores still work',()=>{

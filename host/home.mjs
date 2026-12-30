@@ -9,7 +9,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {createStudio,revokeProfiles} from './studio.mjs';
 import {createArt} from './art.mjs';
 import {OpenCode} from './opencode.mjs';
-import {createProviderBridge} from './provider.mjs';
+import {createProviderBridge,reasoningPolicy} from './provider.mjs';
 import {relay,dataRoot} from './relay.mjs';
 import {ExampleAgent} from './example.mjs';
 import {seedFolder} from './remix.mjs';
@@ -95,8 +95,9 @@ async function startOpenCode(config){
   const options={KITE_VM_TOKEN:token,KITE_MODEL:model,KITE_PROVIDER:config.provider,KITE_PROVIDER_KEY:config.key,KITE_DAILY_CALLS:config.daily,KITE_MAX_TOKENS:8192};
   // Studio admits a single active build. Associate every tool turn with its
   // project for the duration of the run, never with a device or an account.
-  let conversation;
-  bridge=createProviderBridge(options,{usageDir:join(dataRoot,'usage','coding'),getSessionId:()=>conversation,onStatus:emit});
+  const reasoning=reasoningPolicy(config);
+  let conversation,effort;
+  bridge=createProviderBridge(options,{usageDir:join(dataRoot,'usage','coding'),getSessionId:()=>conversation,getEffort:()=>effort,onStatus:emit});
   const localPort=await listen(bridge);
   const env=profileEnv(folder,token,password,model,localPort);
   const reservation=createServer();
@@ -114,10 +115,11 @@ async function startOpenCode(config){
       await r.body?.cancel();
       if(r.status!==401)throw Error('Expected authentication');
       await agent.check();
-      return {remix:seedFolder(projectRoot),async run(task){
+      return {remix:seedFolder(projectRoot),reasoning,async run(task){
         if(conversation)throw Error('Another session is active');
         conversation=task.id;
-        try{return await agent.run(task)}finally{conversation=undefined}
+        effort=task.effort??reasoning.level;
+        try{return await agent.run(task)}finally{conversation=effort=undefined}
       }};
     }
     await delay(240);

@@ -66,6 +66,70 @@ p{color:#d3d6e9;font-size:13px;margin:6px 0 0;text-wrap:balance;line-height:1.4}
 @media (max-width:424px){#controls.unlocked #fly svg,#controls.unlocked h1 svg{display:none}#controls.unlocked #fly,#quickRace{padding:0 8px;font-size:12px}}
 @media (max-width:330px){#controls.unlocked h1 span{display:none}#controls.unlocked h1 svg{display:block}}
 #stage.flying{cursor:crosshair}
+#whales{width:auto;gap:7px;padding:0 13px;color:#9cf5ed;border-color:#84eadd65;font-size:13px;font-weight:600;white-space:nowrap}
+#whales svg{width:22px;height:22px}
+#whales:hover{background:#15435a}
+#tours{display:flex;gap:7px;pointer-events:auto}
+#shoal,#pod{position:absolute;bottom:clamp(12px,4.2vh,30px);left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:calc(100% - 20px)}
+#shoal{pointer-events:none;display:flex;align-items:center;flex-direction:column;gap:6px}
+#shoal>div{display:flex;align-items:center;padding:7px 14px;background:#101637ed;gap:5px;line-height:1.3}
+#shoal i{height:11px;width:11px;border-radius:50%;border:1px solid #ffda98}
+#shoal .lit{background:#ffda98;box-shadow:inset 2px 2px #fff8de}
+#shoal b{font-size:13px;font-weight:600;margin-right:8px}
+#steer{color:#fff;font-size:13px;margin:0;text-shadow:0 1px 2px #06142f,0 0 8px #03162e}
+#pod{background:#0b1735ed;border-radius:18px;border:1px solid #a7f0fa57;padding:14px 28px}
+#pod h2{color:#9af4f0}
+#pod div{display:flex;justify-content:center;gap:8px;margin-top:11px}
+#pod button{padding:0 14px;width:auto;font-size:13px;font-weight:600;border-radius:21px}
+#rescueAgain{background:var(--gold);color:#181433}
+#rescueAgain:hover{background:#fff9ec}
+#moonflight{border-color:#a7f0fa75;color:#9af4f0}
+@media(max-width:860px){
+ #controls.unlocked #fly span,#controls.unlocked #bestRace{display:none}
+ #whales{font-size:12px;gap:5px;padding:0 10px}
+}
+@media(max-width:755px){
+ #controls.unlocked #fly svg,#controls.unlocked #quickRace svg,#controls.unlocked h1 svg{display:none}
+ #fly span{display:none}
+}
+@media(max-width:675px){
+ #tours{position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 8px);justify-content:center;gap:5px}
+ #fly{margin-right:0}
+ #tours #fly{font-size:12px;padding:0 10px}
+ #controls.unlocked #fly{margin-right:-5px}
+ #controls.unlocked h1 span{display:block}
+ #controls.unlocked h1 svg{display:block}
+ #steer{font-size:12px}
+}
+@media(max-width:340px){
+ #whales svg,#tours #fly svg,#controls.unlocked h1 svg{display:none}
+ #whales,#tours #fly,#controls.unlocked #quickRace{padding:0 6px;font-size:11px}
+ #shoal b,#steer{font-size:11px}
+ #pod{padding:10px 12px}
+}
+@media(max-height:385px){
+ #shoal{gap:2px;bottom:6px}
+ #shoal>div{padding:4px 10px}
+ #pod{padding:7px 14px;bottom:6px}
+ #pod h2{font-size:20px}
+ #pod p{font-size:11px;margin-top:2px}
+ #pod div{margin-top:5px}
+ #pod button{height:28px}
+}
+@media(max-width:675px) and (max-height:385px){
+ #controls:has(#tours:not([hidden])) h1 span,#controls.unlocked #whales svg{display:none}
+ #tours{position:static;transform:none}
+ #tours button{height:30px}
+ #magnify{display:none}
+}
+@media(max-width:405px) and (max-height:385px){
+ #controls:has(#tours:not([hidden])) h1,#controls:has(#tours:not([hidden])) #reset,#whales svg,#tours #fly svg{display:none}
+ #whales,#tours #fly,#controls.unlocked #quickRace{padding:0 5px;font-size:11px}
+}
+@media(max-width:264px){
+ #controls.unlocked #whales{font-size:0;gap:0}
+ #controls.unlocked #whales svg{display:block}
+}
 #flight{position:absolute;bottom:clamp(10px,3vh,24px);left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;width:calc(100% - 16px)}
 #flight div{display:inline-flex;align-items:center;gap:10px;padding:7px 15px;font-size:13px;background:#11152aeb}
 #flight b,#clock{font-variant-numeric:tabular-nums;font-weight:600}
@@ -132,7 +196,7 @@ p{color:#d3d6e9;font-size:13px;margin:6px 0 0;text-wrap:balance;line-height:1.4}
 </head>
 <body>
 <main aria-label="Orbit Garden, a miniature planetary system">
-<div id="stage" tabindex="0" role="group" aria-label="Drag to turn, pinch or scroll to zoom. Choose a planet to explore. Use the arrow keys to visit worlds, Space to play or pause, and Escape to return.">
+<div id="stage" tabindex="0" role="group" aria-label="Drag to turn, pinch or scroll to zoom. Choose a planet to explore. Use arrow keys to visit worlds, L to rescue whales, F to fly a survey, Space to play or pause, and Escape to return.">
 <canvas id="sky" aria-hidden="true"></canvas>
 <canvas id="worlds" aria-hidden="true"></canvas>
 <canvas id="signals" aria-hidden="true" hidden></canvas>
@@ -145,9 +209,12 @@ p{color:#d3d6e9;font-size:13px;margin:6px 0 0;text-wrap:balance;line-height:1.4}
 </h1>
 <button id="back" class="round" hidden><svg viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M3 12h18"/></svg>All orbits</button>
 <button id="returnSurvey" class="round" hidden title="Return to your survey results (Esc)"><svg viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M3 12h18"/></svg><span id="returnLabel">Survey</span></button>
-<aside aria-label="View controls">
+<div id="tours">
+<button id="whales" class="round" title="Fly over Cove to rescue three sky whales (L)" aria-keyshortcuts="L" aria-label="Whale rescue"><svg viewBox="0 0 28 24" aria-hidden="true"><path d="M2 13q3-7 10-5c4 1 5 5 10 4q-3-3-1-7l3 3 3-2q0 8-8 11C12 20 4 19 2 13Z"/><path d="m10 15 3 5q3 1 4-1M12 5l-2-2m5 2 1-3"/><circle cx="7" cy="12" r=".6"/></svg>Whale rescue</button>
 <button id="fly" class="round" title="Fly a survey mission (F)" aria-label="Fly a survey mission"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 13c3-7 8-10 14-10 0 6-3 11-10 14zM9 9l-5 1-2 4 5-1m8 2-1 5-4 2 1-5m-5-1-3 4 5-2"/><circle cx="15.5" cy="8.5" r="1.5"/></svg><strong>Fly<span> mission</span></strong></button>
 <button id="quickRace" class="round" hidden aria-keyshortcuts="R"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="11" cy="12" rx="7" ry="10" transform="rotate(21 11 12)"/><path d="M1 14 23 9l-4 5m4-5-6-2"/></svg>Ring run<span id="bestRace"></span></button>
+</div>
+<aside aria-label="View controls">
 <div id="magnify" class="glass"><button id="minus" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
 <button id="plus" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div>
 <button id="reset" class="round" aria-label="Reset view" title="Reset view (Home)"><svg viewBox="0 0 24 24"><path d="M4 11a8.2 8.2 0 1 1 2.5 7M4 5v6h6"/></svg></button>
@@ -155,6 +222,14 @@ p{color:#d3d6e9;font-size:13px;margin:6px 0 0;text-wrap:balance;line-height:1.4}
 </aside>
 </header>
 <nav id="dock" class="glass" aria-label="Explore a world"></nav>
+<section id="shoal" hidden aria-label="Whale rescue">
+<div class="glass"><b id="rescued"></b><i id="sunPearl"></i><i id="moonPearl"></i><i id="seaPearl"></i></div>
+<p id="steer" role="status"></p>
+</section>
+<section id="pod" hidden aria-label="Whale rescue complete">
+<h2>Together again</h2><p id="catchReport" role="status"></p>
+<div><button id="rescueAgain">Fly again</button><button id="moonflight">Night flight</button></div>
+</section>
 <section id="flight" hidden aria-label="Flight progress">
 <div class="glass"><b id="progress">0 / 6 scanned</b><span id="readings" aria-hidden="true"></span><b id="bonus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0 15 8 24 12 15 16 12 24 9 16 0 12 9 8Z"/></svg><span id="gold">0 / 3</span></b><span id="clock">0:00</span></div>
 <p id="missionHint" role="status"></p>
@@ -785,6 +860,7 @@ function clockText(t){
 function guide(){
  if(!inFlight())return
  const m=mission
+ if(m.sea){seaGuide(m.sea);return}
  if(m.trial){trialStatus(m);return}
  const message=!playing?'Paused · Press Space or tap Play':
   m.noteTime>0?m.note:
@@ -816,6 +892,7 @@ function enterFlight(){
  zoom=.925;pitch=.49;turn=0;time=0
  el('reward').hidden=el('dock').hidden=el('brand').hidden=el('magnify').hidden=el('fly').hidden=el('quickRace').hidden=true
  el('controls').classList.remove('unlocked')
+ el('tours').hidden=true
  el('flight').hidden=signals.hidden=el('back').hidden=el('reset').hidden=false
  signals.width=sky.width;signals.height=sky.height;hud.setTransform(dpr,0,0,dpr,0,0)
  stage.classList.add('flying')
@@ -833,6 +910,7 @@ function startFlight(){
 }
 function endFlight(){
  const saved=mission.saved
+ el('shoal').hidden=el('pod').hidden=true
  mission=null;signals.hidden=el('flight').hidden=el('reward').hidden=true
  signals.width=signals.height=1
  stage.classList.remove('flying');stage.setAttribute('aria-label',originalHelp)
@@ -856,7 +934,7 @@ function finishFlight(){
  el('again').focus({preventScroll:true})
 }
 function showRecord(){
- if(mission?.done&&!mission.trial)el('record').textContent=(mission.gems.size===3?'Perfect survey! ':'')+'Best time '+clockText(record)
+ if(mission?.done&&!mission.trial&&!mission.sea)el('record').textContent=(mission.gems.size===3?'Perfect survey! ':'')+'Best time '+clockText(record)
 }
 
 // In a ring run the pilot controls the transverse plane. The next beacon is
@@ -1207,6 +1285,11 @@ function goTo(goal){
 }
 function aim(x,y){
  const point={x,y},m=mission
+ if(m.sea){
+  const s=m.sea,p=s.pearl
+  steerPearl(s,distance(point,p)<=max(26,shipSize()*1.8)?s.altitude:clamp(y/H,.24,.72))
+  return
+ }
  if(m.trial){
   m.trial.running=true;goTo(point);return
  }
@@ -1453,6 +1536,10 @@ function measure(){
   signals.width=sky.width;signals.height=sky.height;hud.setTransform(dpr,0,0,dpr,0,0)
   m.x*=W/oldW;m.y*=H/oldH;m.z*=max(W,H)/max(oldW,oldH);m.flashes=[];m.trail=[]
   if(m.goal?.x!=null){m.goal.x*=W/oldW;m.goal.y*=H/oldH}
+  if(m.sea){
+   m.sea.view=null;m.sea.lastPop=null
+   positionPearl(m.sea);seaGuide(m.sea)
+  }
   if(m.trial){
    const previous=m.trial.survey
    if(previous){
@@ -1467,7 +1554,7 @@ function measure(){
  transition=null;layout();wake()
 }
 function layout(){
- const top=H<361?36:58,bottom=H<361?49:68
+ const top=W<=675&&H>385&&!mission?101:H<361?36:58,bottom=H<361?49:68
  const avail=max(54,H-top-bottom),aspect=avail/W
  roll=-.14-1.08*clamp((aspect-.65)/1.4)
  const px=hypot(cos(roll),pitch*sin(roll)),py=hypot(sin(roll),pitch*cos(roll))
@@ -1605,6 +1692,7 @@ function launch(){
  }
 }
 function draw(dt){
+ if(mission?.sea){drawRescue(mission,dt);return}
  const trial=mission?.trial
  if(!trial)frame=makeFrame()
  fly(dt)
@@ -1672,7 +1760,8 @@ function step(now){
  if(transition)transition.t+=dt
  if(velocity){turn+=velocity*dt;velocity*=Math.exp(-4.8*dt);if(abs(velocity)<.01)velocity=0}
  draw(dt)
- if(playing||transition||velocity)wake()
+ const waitingForPilot=reduced.matches&&mission?.sea&&!mission.sea.running
+ if((playing&&!waitingForPilot)||transition||velocity)wake()
  else last=null
 }
 function mark(i){
@@ -1690,7 +1779,7 @@ function select(i){
  selected=i;velocity=0;focusZoom=1;dragSpin=0;dragTilt=0
  mark(-1)
  const focused=i>=0
- el('dock').hidden=el('brand').hidden=el('fly').hidden=focused
+ el('dock').hidden=el('brand').hidden=el('fly').hidden=el('tours').hidden=focused
  showQuickRace()
  el('detail').hidden=el('back').hidden=!focused
  if(focused){
@@ -1727,7 +1816,9 @@ function magnify(factor){
 }
 function cycle(step){select(selected<0?(step>0?0:bodies.length-1):(selected+step+bodies.length)%bodies.length)}
 el('play').onclick=()=>toggle(!playing)
-el('reset').onclick=()=>mission?.trial?startTrial(!!mission.trial.ghost):mission?rescue():reset()
+el('reset').onclick=()=>mission?.sea?startRescue():mission?.trial?startTrial(!!mission.trial.ghost):mission?rescue():reset()
+el('whales').onclick=el('rescueAgain').onclick=()=>startRescue()
+el('moonflight').onclick=()=>startRescue(!mission.sea.night)
 el('back').onclick=()=>mission?endFlight():select(-1)
 el('fly').onclick=el('again').onclick=startFlight
 el('explore').onclick=endFlight
@@ -1795,7 +1886,10 @@ stage.onpointermove=e=>{
 }
 function release(e,tap){
  if(mission){
-  if(mission.finger===e.pointerId){mission.finger=null;if(!tap)mission.goal=null}
+  if(mission.finger===e.pointerId){
+   mission.finger=null
+   if(!tap){mission.goal=null;if(mission.sea)mission.sea.target=null}
+  }
   return
  }
  const p=pointers.get(e.pointerId)
@@ -1820,6 +1914,18 @@ addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented)return
  if(e.key===' '&&e.target.tagName==='BUTTON')return
  const k=e.key.toLowerCase()
+ if(mission?.sea){
+  if(k==='escape')endFlight()
+  else if(k==='r'||k==='home'){if(!e.repeat)startRescue()}
+  else if(mission.done)return
+  else if(k===' '){if(!e.repeat)toggle(!playing)}
+  else if(/^(?:[ws]|arrow(?:up|down))$/.test(k)){
+   if(playing){
+    mission.keys.add(k);steerPearl(mission.sea,null)
+   }
+  }else return
+  e.preventDefault();return
+ }
  if(mission){
   if(k==='escape'){if(mission.trial)returnSurvey();else endFlight()}
   else if(mission.trial&&(k==='r'||k==='home')){if(!e.repeat)startTrial(!!mission.trial.ghost)}
@@ -1839,6 +1945,7 @@ addEventListener('keydown',e=>{
   e.preventDefault();return
  }
  if(k==='f'){e.preventDefault();if(!e.repeat)startFlight();return}
+ if(k==='l'){e.preventDefault();if(!e.repeat)startRescue();return}
  if(k==='r'&&!el('quickRace').hidden){e.preventDefault();if(!e.repeat)startTrial();return}
  switch(e.key){
   case 'ArrowRight':case 'ArrowDown':cycle(1);break
@@ -1855,11 +1962,19 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>mission?.keys.delete(e.key.toLowerCase()))
 function cancelGesture(){
  releaseControls();pointers.clear();stage.classList.remove('dragging');velocity=0;mark(-1)
+ if(mission?.sea){mission.sea.v=0;mission.sea.target=null}
  if(mission){mission.vx=mission.vy=0;mission.goal=null}
 }
 addEventListener('blur',cancelGesture)
 addEventListener('resize',measure)
-reduced.addEventListener('change',e=>{if(e.matches){transition=null;toggle(false)}})
+reduced.addEventListener('change',e=>{
+ if(mission?.sea){
+  mission.trail=[];mission.bank=mission.angle=0
+  mission.sea.phase=0;mission.sea.lastPop=null
+  positionPearl(mission.sea);wake()
+ }
+ if(e.matches){transition=null;toggle(false)}
+})
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){cancelGesture();sleep()}else wake()
 })
@@ -1914,9 +2029,15 @@ addEventListener('message',e=>{
  if(e.data?.type!=='kite-demo-prefs')return
  const f=e.data.flags
  if(!f||typeof f!=='object')return
- if(typeof f.rings==='boolean')rings=f.rings
+ if(typeof f.rings==='boolean'){
+  if(mission?.sea&&f.rings!==rings)mission.sea.view=null
+  rings=f.rings
+ }
  if(typeof f.comets==='boolean')comets=f.comets
- if(typeof f.binary==='boolean')binary=f.binary
+ if(typeof f.binary==='boolean'){
+  if(mission?.sea&&f.binary!==binary)mission.sea.view=null
+  binary=f.binary
+ }
  buttons[4].children[0].className=rings?'belt':''
  bodies[0].type=binary?'Twin stars':'Golden star'
  bodies[0].note=binary?'A hot blue companion skips around Aster in a tiny stellar waltz.':'Golden loops of glowing gas curl above a sea of fire.'
@@ -1927,6 +2048,481 @@ addEventListener('message',e=>{
  }
  wake()
 })
+// Above Cove, align with a floating pearl to lead a calf back to its family.
+// Normalize the course and controls so rotating a phone never loses a pearl.
+const pearlPath=[.45,.60,.35,.55,.31,.64,.43,.62,.32]
+const nightPath=[.34,.57,.43,.64,.36,.52,.31,.59,.39]
+const pearlLights=['sunPearl','moonPearl','seaPearl'].map(el)
+function steerPearl(s,target){
+ if(!s.running){s.message='';wake()}
+ s.running=true;s.target=target
+}
+function pearlHeight(s,u){return H*(s.altitude+s.bend*sin(PI*u))}
+function positionPearl(s){
+ const phase=reduced.matches?0:clamp(s.phase)
+ s.altitude=(s.night?nightPath:pearlPath)[min(s.count,8)]
+ s.bend=s.night&&!reduced.matches?(s.altitude>.49?-.099:.099):0
+ s.pearl={x:mix(W*.508,W*.218,phase),y:pearlHeight(s,phase)}
+}
+function startRescue(night=mission?.sea?.night??false){
+ const view=mission?.sea?.night===night?mission.sea.view:null
+ const saved=mission?.saved||enterFlight()
+ releaseControls();time=0
+ const sea={night,running:false,count:0,missed:0,height:.61,v:0,target:null,phase:0,lastPop:null,view,message:''}
+ mission={saved,sea,keys:new Set(),finger:null,done:false,elapsed:0,victory:0,flashes:[],trail:[],
+  x:W*.218,y:H*sea.height,z:focal()*.33,vx:0,vy:0,bank:0,angle:0,speed:140}
+ positionPearl(sea)
+ el('flight').hidden=el('pod').hidden=true
+ el('shoal').hidden=el('reset').hidden=el('play').hidden=false
+ el('reset').title='Restart whale rescue (R)';el('reset').setAttribute('aria-label','Restart whale rescue')
+ stage.setAttribute('aria-label',(night?'Night flight':'Whale rescue')+' on Cove. Collect three pearls for each whale. Tap a pearl or steer up and down with W and S or the arrow keys. R restarts. Escape returns to all orbits.')
+ stage.focus({preventScroll:true});toggle(true);window.kiteFX?.('thrust')
+}
+function seaGuide(s){
+ const calves=floor(s.count/3),step=s.count%3
+ if(s.displayed!==s.count){
+  el('rescued').textContent=calves+' / 3 whales home'
+  el('rescued').setAttribute('aria-label',calves+' out of 3 whales home. '+step+' out of 3 pearls.')
+  pearlLights.forEach((node,i)=>node.classList.toggle('lit',i<step))
+  s.displayed=s.count
+ }
+ let help=s.message
+ if(!playing)help='Paused · Press Space or tap Play'
+ else if(!help){
+  if(s.bend)help=W<440?'Tap a pearl or follow its dotted path.':'Tap a pearl or steer to the end of its dotted path with ↑ ↓.'
+  else if(!s.running)help=W<440?'Tap a gold pearl to fly. Get 3 per whale.':'Tap the gold pearl or steer with ↑ ↓. Collect 3 for each whale.'
+  else help=W<440?'Tap the next pearl or drag up and down.':'Match the height of the next pearl. Tap, drag or use ↑ ↓.'
+ }
+ if(el('steer').textContent!==help)el('steer').textContent=help
+}
+function pearlReached(m,caught){
+ const s=m.sea
+ s.phase=0
+ if(!caught){
+  // Hold this pearl at the start of the lane until the pilot steers again.
+  s.running=false;s.missed++;s.message='Try again · Tap the pearl to line up.'
+  return
+ }
+ s.count++
+ s.lastPop={x:m.x,y:s.altitude*H,age:0}
+ const remain=3-s.count%3
+ s.message=remain===3?'Calf rescued! Tap the next pearl.':remain===1?'One more pearl for this calf!':'Two more pearls for this calf.'
+ window.kiteFX?.(s.count===9?'clear':remain===3?'gate':'lantern')
+ if(s.count!==9)return
+ releaseControls();m.done=true
+ el('shoal').hidden=el('reset').hidden=el('play').hidden=true
+ el('pod').hidden=false
+ el('moonflight').textContent=s.night?'Day flight':'Night flight'
+ el('catchReport').textContent=s.missed?'All three whales are home.':'All three home · 9 perfect catches'
+ el('rescueAgain').focus({preventScroll:true})
+ if(reduced.matches){m.x=-W;toggle(false)}
+}
+function glide(m,dt){
+ if(!playing||dt<=0)return
+ const s=m.sea
+ if(s.lastPop)s.lastPop.age+=dt
+ if(m.done){
+  m.victory+=dt
+  m.x+=dt*W*.37;m.y-=dt*H*.45
+  m.angle=-.68;m.bank=-.42
+  if(m.victory>4.2)toggle(false)
+ }else if(s.running){
+  m.elapsed+=dt
+  const held=(key,letter)=>Number(m.keys.has(key)||m.keys.has(letter))
+  const input=held('arrowdown','s')-held('arrowup','w')
+  const speed=s.target==null?input*.51:clamp((s.target-s.height)*7,-.68,.68)
+  s.v=mix(s.v,speed,1-Math.exp(-dt*17))
+  s.height=clamp(s.height+s.v*dt,.24,.72)
+  m.y=s.height*H
+  m.angle=reduced.matches?0:s.v*.64;m.bank=m.angle*1.5
+  const lined=alignedWithPearl(s)
+  if(reduced.matches){
+   // A stationary target waits for alignment. No reflex check or scrolling.
+   s.phase=lined?s.phase+dt*2.5:0
+  }else s.phase+=dt/(1.86-.105*floor(s.count/3))
+  if(s.phase>=1)pearlReached(m,lined)
+  positionPearl(s)
+  if(!m.done)seaGuide(s)
+ }
+ if(!reduced.matches){
+  for(const p of m.trail){p.x-=dt*W*.41;p.life-=dt*1.84}
+  if(!m.trail.length||m.trail[m.trail.length-1].life<.978){
+   m.trail.push({x:m.x-wingSpan(m)*.8,y:m.y,sx:0,sy:1,life:1})
+  }
+  while(m.trail.length&&(m.trail.length>50||m.trail[0].life<=0))m.trail.shift()
+ }
+}
+function drawRescue(m,dt){
+ glide(m,dt)
+ const s=m.sea,t=reduced.matches?0:time
+ if(!s.view)s.view=paintCove(s.night)
+ pen.save();pen.globalAlpha=1
+ coveScene(s.view,t)
+ whalePod(m,t)
+ if(!m.done)haze(pen,m.x,m.y,wingSpan(m)*1.9,[[0,'#042558b0'],[1,'#17165500']])
+ pen.restore()
+ frame=makeFrame()
+ for(const p of frame)p.alpha=0
+ frame[0].x=W*.66;frame[0].y=H*.12
+ if(engine)engine.draw(frame)
+ hud.clearRect(0,0,W,H)
+ if(!m.done)drawPearl(m,t)
+ drawShip()
+ if(s.lastPop&&s.lastPop.age<.54&&!reduced.matches){
+  const {age,x,y}=s.lastPop
+  for(let i=0;i<12;i++){
+   const a=i*TAU/12,r=age*(46+42*(i%3))
+   star(hud,x+r*cos(a),y+r*sin(a)+78*age*age,3+i%4,1-age/.54,i%2?'#ffdf6f':'#fffde6')
+  }
+ }
+}
+function alignedWithPearl(s){
+ return abs(s.height-s.altitude)<=clamp(shipSize()*1.45/H,.049,.084)
+}
+function drawPearl(m,t){
+ const s=m.sea,{x,y}=s.pearl,aligned=alignedWithPearl(s)
+ const r=clamp(min(W,H)*.035,10,20),a=.38+.11*sin(t*5)
+ hud.save()
+ // The short dashed lead marks the exact altitude the glider needs to reach.
+ const n=max(1,floor((x-m.x)/r*.8))
+ for(let i=0;i<n;i++){
+  const u=(i+t*1.7%1)/n,v=mix(x,m.x,u),b=pearlHeight(s,mix(reduced.matches?0:s.phase,1,u))
+  hud.fillStyle='#17356783';circle(hud,v,b,2.2+r*.056);hud.fill()
+  hud.fillStyle=aligned?'#8affee':'#fffad8';circle(hud,v,b,1.4+r*.034);hud.fill()
+ }
+ if(!aligned){
+  const end=H*s.altitude
+  path(hud,m.x,end,r*.5,0,TAU,'#243261ce',3.7)
+  path(hud,m.x,end,r*.5,0,TAU,'#fffada',1.8)
+ }
+ haze(hud,x,y,r*2.38,[[0,'#fffbca'],[.42,'#ffcc32b2'],[1,'#ffbe2200']])
+ path(hud,x,y,r*1.24,0,TAU,'#572642bb',2.7)
+ path(hud,x,y,r*1.24,0,TAU,'#fff6a3',1.58)
+ const pearl=hud.createRadialGradient(x-.25*r,y-.4*r,r*.05,x,y,r)
+ pearl.addColorStop(0,'#fff');pearl.addColorStop(.28,'#ffffa2');pearl.addColorStop(.68,'#ffb92a');pearl.addColorStop(1,'#f37230')
+ hud.fillStyle=pearl;circle(hud,x,y,r);hud.fill()
+ star(hud,x-.24*r,y-.3*r,.75*r,.93)
+ star(hud,x+r,y-r,r*.8,.5+a)
+ hud.restore()
+}
+// The broad washes, billowing clouds and glittering water are painted once
+// per viewport. Keep a separate seed so flights never alter the star atlas.
+function wash(g,y1,y2,...colors){
+ const p=g.createLinearGradient(0,y1,0,y2)
+ colors.forEach((c,i)=>p.addColorStop(i/(colors.length-1),c))
+ return p
+}
+function oval(g,x,y,w,h,color,a=0){
+ g.fillStyle=color;g.beginPath();g.ellipse(x,y,w,h,a,0,TAU);g.fill()
+}
+function paintCove(night){
+ const layer=makeCanvas(sky.width,sky.height),g=layer.getContext('2d')
+ g.setTransform(dpr,0,0,dpr,0,0)
+ let k=521094
+ const rnd=()=>((k=Math.imul(1664525,k)+1013904223>>>0)/4294967296)
+ const u=min(W,H),water=.684*H,sun=W*.627,sy=water-.062*u
+ g.fillStyle=night?wash(g,0,water,'#0d0d35','#15195e','#3a4ea1','#bd80bc'):
+  wash(g,0,water,'#242664','#305fa3','#54b7d4','#a6e5dd','#ffcd91')
+ g.fillRect(0,0,W,H)
+ if(night){
+  // A curtain of light with a long, ragged fringe above the mountains.
+  for(let i=0;i<W;i+=1.7){
+   const x=i/u,y=H*(.34+.069*sin(4*x)+.04*sin(10*x)+.028*noise(21*x,3))
+   const l=u*(.16+.25*noise(x*3,2)+.13*rnd())
+   g.strokeStyle=wash(g,y-l,y,'#754cff00','#6769f733','#47e6fa58','#57ffca81','#33efa700')
+   g.lineWidth=1.81;g.beginPath();g.moveTo(i,y);g.lineTo(i+l*.3,y-l);g.stroke()
+  }
+ }else haze(g,W*.135,H*.16,.59*H,[[0,'#b38deb9a'],[1,'#aa90dd00']])
+ for(let i=0;i<(night?460:240);i++){
+  const x=W*rnd(),y=water*rnd()*.72
+  if(i%12===0)star(g,x,y,2+3*rnd(),.7)
+  else oval(g,x,y,.88,.8,'#fffbee83')
+ }
+ // A ringed neighbour seen through the haze. Warm light skims its south pole.
+ g.save();g.translate(.265*W,.22*H);g.rotate(-.37)
+ const r=min(H*.16,W*.163)
+ const belt=a=>{
+  for(let i=0;i<14;i++){
+   if(i===3||i===9||i===10)continue
+   const v=r*(1.33+i*.052)
+   g.beginPath();g.ellipse(0,0,v,v*.173,0,a,a+PI)
+   g.lineWidth=r*(i<11?.049:.018);g.strokeStyle=i%4?'#ffe6ae90':'#fff5d4cf';g.stroke()
+  }
+ }
+ if(rings)belt(PI)
+ g.save();circle(g,0,0,r);g.clip()
+ g.fillStyle=night?wash(g,-r,r,'#4664af','#32d3de','#9cfff1'):wash(g,-r,r,'#ffb596','#ffcf9f','#fff9da')
+ g.fillRect(-r,-r,2*r,2*r)
+ for(let i=0;i<88;i++){
+  const y=r*(2*rnd()-1)
+  g.strokeStyle=i%3?'#df7c9236':'#fff3c74f';g.lineWidth=rnd()*r*.07+.25
+  g.beginPath();g.moveTo(-r,y);g.bezierCurveTo(-.45*r,y+.087*r,.61*r,y+.064*r,r,y-.04*r);g.stroke()
+ }
+ const tint=g.createRadialGradient(-r*.49,-r*.55,0,-r*.49,-r*.55,r*1.73)
+ for(const [stop,color] of [[0,'#665aada8'],[.69,'#9876b579'],[1,'#ffb78e17']])tint.addColorStop(stop,color)
+ g.fillStyle=tint;g.fillRect(-r,-r,r*2,r*2)
+ g.restore();path(g,0,0,r,.06,2.48,'#ffead7c2',1.4)
+ if(rings)belt(0)
+ oval(g,r*1.73,-r*.43,r*.135,r*.135,'#ffcdab')
+ oval(g,r*1.68,-r*.46,r*.116,r*.116,'#c695b2')
+ g.restore()
+ if(!night)haze(g,sun,sy,.42*H,[[0,'#fff9c3'],[.34,'#ffda9677'],[1,'#ff9a7500']])
+ // Layered bands of small strokes soften the edges of the clouds.
+ g.save();if(night)g.globalAlpha=.19
+ for(let i=0;i<36;i++){
+  const x=W*rnd(),y=water*(.4+rnd()*.58)
+  oval(g,x,y,u*(.012+.14*rnd()),u*(.001+.004*rnd()),'#fff2d756',-.04)
+ }
+ function cloudBank(x,y,v){
+  g.save();g.translate(x*W,y*H);g.scale(v*u,v*u)
+  for(let i=0;i<22;i++){
+   const f=rnd()*2-1,d=.09+.36*rnd()*(1-abs(f)),h=(f*f-1)*.21
+   oval(g,f,h,d*1.33,d,'#ffe5b5a0')
+   oval(g,f*.96,h+.044,d*1.5,d,'#fff1d5a0')
+   oval(g,f*.94,h+.126,d*1.67,d,'#e7b9cbb8')
+   oval(g,f,h+.19,d*1.7,d,'#abacda8e')
+  }
+  g.fillStyle=wash(g,-.19,.68,'#b0b2d300','#96d9dd','#f8dec8')
+  oval(g,0,.3,1.33,.53,g.fillStyle)
+  g.restore()
+ }
+ cloudBank(.91,.47,.25);cloudBank(.05,.51,.213)
+ cloudBank(.395,.598,.116);cloudBank(.755,.602,.124)
+ g.fillStyle=wash(g,water-.18*u,water,'#ffd7b300','#ffcbaca6')
+ g.fillRect(0,water-.18*u,W,.18*u)
+ g.restore()
+ haze(g,sun,sy,.22*u,night?[[0,'#96faff'],[.32,'#6498ffaf'],[1,'#9478fc00']]:[[0,'#fffde0'],[.26,'#ffde92c8'],[1,'#ffc88a00']])
+ oval(g,sun,sy,.043*u,.043*u,night?'#ebfffd':'#ffffdf')
+ if(night)oval(g,sun-.014*u,sy-.011*u,.037*u,.037*u,'#6974cd')
+ if(binary){
+  const x=sun+.072*u,y=sy-.055*u
+  haze(g,x,y,.089*u,[[0,'#82f1ffd8'],[1,'#7dfdff00']])
+  oval(g,x,y,.022*u,.022*u,'#d2fffb')
+ }
+ // A low volcanic coast, washed into the distance in three passes.
+ for(let row=0;row<3;row++){
+  const h=u*(.18-row*.034)
+  g.beginPath();g.moveTo(0,water+1)
+  for(let x=0;x<W+3;x+=2){
+   const n=x/u*3.3
+   const ridge=pow(clamp(clouds(n,row*9)*1.48-.1),3)+noise(n*22,3)*.041
+   const gap=clamp(abs(x-sun)/(.17*u),.086,1)
+   g.lineTo(x,water-h*ridge*gap)
+  }
+  g.lineTo(W,water+1)
+  g.fillStyle=night?wash(g,water-h,water,'#19205d',['#8965bb','#414799','#2a387f'][row]):
+   wash(g,water-h,water,['#8f7bb5','#5576a2','#2a759a'][row],['#f7c7b5','#c9c1c7','#82adb6'][row])
+  g.fill()
+ }
+ g.fillStyle=night?wash(g,water,H,'#36c1c5','#285ab6','#262b79','#161943'):
+  wash(g,water,H,'#79d9d9','#2fadc4','#1579a7','#183f7e')
+ g.fillRect(0,water,W,H-water)
+ g.save();g.translate(sun,water);g.scale(.54,1.5)
+ haze(g,0,0,u*.368,night?[[0,'#edfffd'],[.35,'#32f5fcbe'],[1,'#61fcff00']]:[[0,'#fffcca'],[.33,'#ffcda074'],[1,'#ffdec200']])
+ g.restore()
+ for(let i=0;i<1800;i++){
+  const t=rnd(),x=i%4?W*rnd():sun+(rnd()-.5)*u*(.056+t*.25)
+  const y=water+t*t*(H-water),size=.25+t*u*.002
+  const lit=abs(x-sun)<u*(.033+t*.14*rnd())
+  oval(g,x,y,size*(2+14*rnd()),size*.63,lit?night?'#adffff7a':i%3?'#fff4be98':'#ffad8b74':i%2?'#c5ffec52':'#1a6c9d4d',rnd()*.05-.025)
+ }
+ return {layer,water,sun,u,night,rock:[0,1,2].map(type=>paintRock(u,rnd,type,night))}
+}
+
+// Columnar basalt, wind-shaped trees and a fall of luminous mist.
+function paintRock(u,rnd,type,night){
+ const w=clamp(u*.57*dpr,180,640)
+ const island=makeCanvas(w,w),g=island.getContext('2d')
+ g.scale(w/300,w/300)
+ oval(g,150,258,142,8,'#e0fffbab')
+ oval(g,150,261,125,6,'#10347295')
+ for(let i=0;i<10;i++){
+  const ridge=type===0?177-abs(i-5)*29:type===1?116-i*10+sin(i*1.6)*20:150-128*sin(i*PI/9)**4
+  const x=31+28*i,y=244-(.69+.31*rnd())*ridge
+  const j=y+rnd()*8
+  g.fillStyle=wash(g,y,260,'#145472','#21395d','#304d72')
+  g.beginPath();g.moveTo(x-22,256);g.lineTo(x-2,y+15);g.lineTo(x+23,j)
+  g.lineTo(x+39,257);g.fill()
+  g.fillStyle='#258894'
+  g.beginPath();g.moveTo(x-22,256);g.lineTo(x-2,y+12);g.lineTo(x+8,j+5);g.lineTo(x-5,min(256,y+114));g.fill()
+  for(let q=0;q<13;q++){
+   const b=x+rnd()*33-5,a=j+rnd()*13-5
+   oval(g,b,a+6,6+rnd()*11,6+rnd()*9,night?'#163b67':'#126472')
+   oval(g,b,a,6+rnd()*10,4+rnd()*7,night?'#2679ab':q%2?'#309e85':'#5fbd87')
+   oval(g,b-4,a-4,6,2,night?'#5dfffa':q%3?'#ade48a':'#eaff98')
+  }
+  if(i%3===1){
+   g.fillStyle=wash(g,j,248,'#f7fff0','#76f5ffbb','#8bcdff80')
+   g.beginPath();g.moveTo(x,j);g.lineTo(x+7,j);g.lineTo(x+6,252);g.lineTo(x-16,252);g.fill()
+   for(let q=0;q<14;q++)oval(g,x+rnd()*48-30,255-rnd()*12,13,8,'#cdffff72')
+  }
+  if(type===2||i<2||i>7||i===3)continue
+  const h=24+rnd()*41
+  g.strokeStyle='#193e5d';g.lineWidth=4
+  g.beginPath();g.moveTo(x+12,y+3);g.bezierCurveTo(x+2,y-h*.42,x+13,y-h*.81,x+9,y-h);g.stroke()
+  for(let q=0;q<7;q++){
+   const b=x+12+rnd()*27-11,a=y-h+rnd()*8
+   oval(g,b,a,15,7,'#186d70',-.13)
+   oval(g,b-2,a-4,15,6,night?'#32a2c2':'#2eb18f',-.13)
+   oval(g,b-3,a-8,12,3,night?'#aafbf2':'#b1ec81',-.13)
+  }
+ }
+ for(let i=0;i<45;i++){
+  const x=20+260*rnd(),y=260+24*rnd()
+  oval(g,x,y,rnd()*21,1,i%4?'#acfff5a0':'#ffe69daf')
+ }
+ return island
+}
+function coveScene(view,t){
+ const {layer,u,water,sun,rock,night}=view,g=pen
+ g.drawImage(layer,0,0,W,H)
+ if(comets){g.save();g.scale(1,.72);launch();g.restore()}
+ for(let i=0;i<14;i++){
+  const v=(i*.517+t*.067)%1
+  const x=sun+u*.097*sin(i*7+t*1.19),y=water+v*(H-water)*.96
+  star(g,x,y,2+v*4,.28+.52*sin(i*13+t*2)**2)
+ }
+ // The near shore passes quickly while distant stacks drift at the horizon.
+ for(const [at,size,depth,speed,type] of [[.52,.19,.045,.021,2],[.79,.13,.021,.018,1],[.39,.118,.058,.022,0],[.976,.56,.164,.082,0],[.04,.435,.253,.12,1]]){
+  const w=size*u,span=W+w,x=((at*W+w*.5-speed*u*t)%span+span)%span-w*.5
+  const y=water+depth*(H-water)*2.32
+  g.save();g.translate(x,y)
+  if(at>.8)g.scale(-1,1)
+  g.globalAlpha=clamp(1.9*size+.28)
+  g.drawImage(rock[type],-w*.5,-w*.85,w,w)
+  if(size>.25){
+   for(let i=0;i<6;i++){
+    const f=(i*.43+t*1.85)%1
+    oval(g,w*(-.344+i%3*.284+f*.027),-w*(.053+.048*sin(PI*f)),w*.008,w*.011,night?'#8afffc':'#ffffffbf')
+   }
+  }
+  g.restore()
+ }
+ g.fillStyle=wash(g,H-min(126,H*.3),H,'#08164600','#0a1e48b0','#06133abc')
+ g.fillRect(0,H-min(126,H*.3),W,min(126,H*.3))
+ if(night){
+  for(let i=0;i<36;i++){
+   const x=W*((i*.383+t*.07)%1),y=H*(.13+.6*abs(sin(i*7+t*.113)))
+   star(g,x,y,1.7+(i%5),.4+.4*sin(i*1.7+t*2),'#a4f8ff')
+  }
+  return
+ }
+ for(let i=0;i<9;i++){
+  const f=t*1.9+i*1.12,v=2.9+u*.0028,d=v*(.5+sin(f*2))
+  const x=W-((.33*W+i*v*3.7+t*u*.061)%(W+v*6)),y=H*.18+sin(i*.68+t*.25)*v*4
+  g.beginPath();g.moveTo(x-v*2,y-d)
+  g.bezierCurveTo(x-v*1.3,y-d,x-.34*v,y-v,x,y)
+  g.bezierCurveTo(x+.67*v,y-v,x+v*1.1,y-d,x+v*2,y-d)
+  g.strokeStyle='#273972ab';g.lineWidth=v*.33;g.stroke()
+ }
+}
+
+// Sky whales swim in a 320-unit local frame. Anchor the body to the
+// moving tail joint: the flukes and pectoral fins follow on a delay.
+const podColors=[
+ ['#8bfff0','#27b9da','#157cc6','#233e99','#1c2860'],
+ ['#ffe0fe','#c992ff','#8458cf','#5b339e','#312166'],
+ ['#fff19b','#ffae6e','#ed617e','#a6316b','#551955'],
+ ['#9feffd','#5a9fef','#3f60c0','#2b3486','#111d50']
+]
+function skyWhale(x,y,width,t,index,facing=1){
+ const g=pen
+ const [rim,light,mid,low,deep]=podColors[index]
+ const tail=-27+19*sin(t*2.85),flap=13*sin(t*2.85-.45)
+ g.save();g.translate(x,y);g.scale(width*facing/320,width/320)
+ g.rotate(.047*sin(t*2.85-1)-.04)
+ function shape(color,x,y,...points){
+  g.beginPath();g.moveTo(x,y)
+  for(let i=0;i<points.length;i+=6)g.bezierCurveTo(...points.slice(i,i+6))
+  if(color){g.fillStyle=color;g.fill()}
+ }
+ // Far flipper, small dorsal and the two tapered lobes of the tail.
+ shape(deep,-79,38,-87,74,-48,105,-28,103,-40,82,-30,52,-51,39)
+ shape(wash(g,-66,-24,light,deep),-24,-48,2,-61,16,-67,29,-65,12,-56,27,-36,42,-30)
+ g.save();g.translate(108,tail);g.rotate(.27*sin(t*2.85-.8))
+ shape(wash(g,-54,4,rim,light,mid,low),0,9,-24,-3,-34,-18,-30,-58,-17,-46,11,-45,9,-15,21,-33,55,-31,64,-41,61,-14,40,3,0,9)
+ shape(low,-30,-58,-25,-27,-6,-13,0,9,-27,-6,-32,-24,-30,-58)
+ shape(rim,64,-41,59,-22,40,-7,15,1,41,-1,61,-13,64,-41)
+ g.restore()
+ // Rounded silhouette and cold reflected light from the water below.
+ shape(wash(g,-69,60,rim,light,mid,low,deep),-148,7,
+  -159,-63,-78,-93,-9,-59,36,-39,69,8,104,tail-11,
+  111,tail-17,121,tail-8,116,tail+4,82,28,39,19,14,42,
+  -32,82,-135,79,-148,7)
+ shape(wash(g,-74,2,'#ffffffa6','#bafaff0a'),-146,-14,-131,-76,-55,-88,-1,-54,-58,-76,-135,-44,-146,-14)
+ shape(light,4,34,60,1,76,39,116,tail,90,28,57,22,14,42)
+ shape(wash(g,5,66,'#fff9dd','#d9feff','#8bd4ed'),-147,7,-91,23,-59,60,32,30,9,57,-44,76,-91,63,-120,55,-142,38,-147,7)
+ g.lineCap='round'
+ for(let j=0;j<6;j++){
+  const a=-134+j*12,b=-104+j*21
+  shape(null,a,12+j*4,a+2,34+j*3,b-17,46+j*3,b,54+11*sin(j*.53))
+  g.strokeStyle='#549ac292';g.lineWidth=1.52;g.stroke()
+ }
+ // Frosted spots along the back, with a thread of luminous scales.
+ for(let j=0;j<36;j++){
+  const f=(j+.5)/36,x=-108+201*f,y=-34+31*f+15*sin(f*4.6-1.53)+sin(15*j)*8
+  oval(g,x,y,1.3+2.1*sin(13*j)**2,1+1.71*sin(13*j)**2,j%4?rim:'#fff7b1',.45)
+ }
+ for(let j=0;j<6;j++)star(g,-120+j*41,-36+8*j+6*cos(j),2+j%4,.83)
+ // Near fin reaches over the belly. Its leading edge catches the sun.
+ g.save();g.translate(-28,24);g.rotate(-.09*sin(t*2.85))
+ shape(wash(g,-6,62,mid,low,deep),0,1,19,-17,50,17,82,49+flap,57,59+flap,-1,44,0,1)
+ shape(light,0,1,16,-21,60,13+flap,82,49+flap,59,24+flap,12,-8,0,1)
+ shape(rim,8,24,23,41,45,50+flap,82,49+flap,62,57+flap,23,50,8,24)
+ g.restore()
+ // Smile, a glossy eye and the glow reflected in the cheek.
+ shape(deep,-147,4,-130,12,-111,15,-99,6,-102,20,-140,14,-147,4)
+ oval(g,-101,6,3,1.6,deep,.58)
+ oval(g,-61,13,13,4.5,'#ffc2d282')
+ for(let j=0;j<3;j++)oval(g,-70+j*6,13,1.8,1.2,'#ffdfbf')
+ g.save();g.translate(-73,-6);g.scale(1,1-.88*pow(max(0,cos(t*1.4+2)),112))
+ oval(g,0,0,14,15,deep)
+ oval(g,-1,.7,11.5,12.5,wash(g,-8,14,'#151138','#28194b','#ffbb72'))
+ oval(g,-3,-1,7.4,9,'#0d1431')
+ oval(g,-6,-5,4.2,4.2,'#fff')
+ oval(g,4,2,2,2,'#ccf9ff')
+ g.restore()
+ g.restore()
+}
+function whalePod(m,t){
+ const n=floor(m.sea.count/3)
+ const size=min(.448*W,.788*H)
+ const bob=sin(t*2.85-.63)*size*.031
+ const ease=v=>{v=clamp(v);return v*v*(3-2*v)}
+ if(m.done){
+  const arrive=reduced.matches?1:ease(m.victory/.85)
+  skyWhale(W*mix(-.28,.333,arrive),H*.399+bob,min(.587*W,.955*H),t,3,-1)
+  for(let i=0;i<3;i++){
+   const x=W*(i===1?.812:.687),y=H*(.248+.142*i)
+   const start=i===2?.745:1.15
+   skyWhale(mix(W*start,x,arrive),mix(H*.386,y,arrive)+bob*.65,size*mix(i===2?1:.25,.49,arrive),t+.5*i,i)
+  }
+  return
+ }
+ const age=!reduced.matches&&m.sea.count%3===0?m.sea.lastPop?.age:undefined
+ const arrive=age===undefined?1:ease(age/.88)
+ if(arrive<1){
+  // The last calf arcs out of the lane, then falls in behind the glider.
+  const rise=ease(age/.65)
+  skyWhale(W*mix(.745,.18,rise),H*mix(.386,-.19,rise),size*(1-rise*.58),t,n-1)
+ }
+ // Rescued calves tuck in behind the ship, one per three catches.
+ for(let i=0;i<n;i++){
+  const y=H*(.245+i*.125)
+  skyWhale((i===n-1?mix(-.09,.091,arrive):.091)*W,y+bob*.5,size*.306,t+i,i,-1)
+ }
+ const x=mix(1.25,.745,arrive)*W,y=H*.386+bob
+ for(let i=0;i<12;i++){
+  const f=(i*.271+t*.23)%1
+  const a=x+(i%2?-.26:-.17)*size+size*f*.137*sin(i),b=y-size*(.196+f*.21)
+  pen.save();pen.globalAlpha=1-f
+  const r=size*(.005+.009*sin(i)**2)
+  path(pen,a,b,r,0,TAU,'#e4fffc',1)
+  oval(pen,a-r*.33,b-r*.33,r*.33,r*.33,'#fffef9')
+  pen.restore()
+ }
+ skyWhale(x,y,size,t,n)
+}
 showQuickRace();measure();toggle(playing)
 </script>
 </body>

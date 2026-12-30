@@ -39,10 +39,10 @@ final class StudioWebClient extends WebViewClient {
             case "index.html": case "starcatcher.html": case "orbit.html": case "ink.html":
                 return "text/html";
             case "app.js": case "syntax.js": case "editor.js": case "studio.js":
-            case "workbench.js": case "photos.js": case "three.min.js":
+            case "workbench.js": case "ideas.js": case "photos.js": case "three.min.js":
                 return "text/javascript";
             case "style.css": case "studio.css": case "editor.css": case "workbench.css":
-            case "photos.css":
+            case "ideas.css": case "photos.css":
                 return "text/css";
             case "kite.svg": case "covers.svg": case "skies.svg": return "image/svg+xml";
             case "aurora.png": case "dawn.png": case "dusk.png": return "image/png";

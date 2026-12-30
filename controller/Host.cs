@@ -20,6 +20,8 @@ using System.Threading;
 internal class Settings {
     public string provider = "openai";
     public string model = "gpt-5.4-mini";
+    public string effort = "default";
+    public bool allowEffort = false;
     public string key = "";
     public string artKey = "";
     public int daily = 30;
@@ -491,6 +493,9 @@ internal class HostWindow : Form {
     NumericUpDown calls;
     CheckBox remote,remember;
     Button begin,demo,revoke,pair,copy,folder,showClient,forget,restore,openKey;
+    Button reasoning;
+    string level="default";
+    bool deviceChoice;
     Label status,code,count,sign,package,caption;
     string client="",pin="",localAddress="";
     Label clientHeading;
@@ -605,7 +610,7 @@ internal class HostWindow : Form {
             hints.SetToolTip(console,keyPages[index]);
         }
         sessionHeading.Text=live&&index>=0?providerLabels[index]:"Demo session";
-        Explain(hints,sessionModel,live?"Model  ·  "+Clean(current.model):"Sample workspace");
+        Explain(hints,sessionModel,live?Clean(current.model)+"  ·  "+ReasonName(current.effort)+(current.allowEffort?"  ·  Device choice":""):"Sample workspace");
         sessionState.ForeColor=!live?ink:modelState=="accepted"?green:
             modelState=="idle"||modelState=="canceled"?ink:modelState=="contacting"?orange:warning;
         var state=stateText[modelState];
@@ -735,7 +740,14 @@ internal class HostWindow : Form {
         Hr(options,pad,compact?53:63,inner);
         int y=compact?59:75;
         Txt(options,"Provider",pad,y,half,22,14,muted,true);
-        Txt(options,"Model ID",split,y,half,22,14,muted,true);
+        Txt(options,"Model",split,y,64,22,14,muted,true);
+        reasoning=Link(options,"Reasoning",split+64,y-1,half-64,delegate{
+            while(true){
+                var original=model.Text;
+                using(var dialog=ReasoningDialog())dialog.ShowDialog(this);
+                if(original==model.Text)break;
+            }
+        });
         y+=compact?24:27;
         var providerField=Field(options,pad,y,half);
         var dropdown=Put(providerField,new Panel{BackColor=input},10,8,half-20,21);
@@ -867,6 +879,7 @@ internal class HostWindow : Form {
         hints.SetToolTip(begin,ScopeNote);
         provider.SelectedIndexChanged+=delegate{
             int index=provider.SelectedIndex;
+            ResetEffort();
             secret.Clear();secret.ClearUndo();
             openKey.Enabled=index>=0;
             if(index<0){model.Clear();return;}
@@ -880,7 +893,7 @@ internal class HostWindow : Form {
             hints.SetToolTip(billing,billing.Text);
             if(!starting&&child==null)SetStatus(ScopeNote);
         };
-        model.TextChanged+=delegate{if(!starting&&child==null&&model.Focused)SetStatus(ScopeNote);};
+        model.TextChanged+=delegate{ResetEffort();if(!starting&&child==null&&model.Focused)SetStatus(ScopeNote);};
         model.AccessibleDescription=provider.AccessibleDescription=ScopeNote;
         provider.SelectedIndex=0;
         FormClosing+=delegate(object s,FormClosingEventArgs e) {
@@ -932,12 +945,102 @@ internal class HostWindow : Form {
         try{
             provider.SelectedIndex=index;
             model.Text=String.IsNullOrWhiteSpace(saved.model)?defaultModels[index]:saved.model;
+            SetEffort(saved.effort,saved.allowEffort);
             secret.Text=saved.key??"";art.Text=saved.artKey??"";secret.ClearUndo();art.ClearUndo();
             calls.Value=saved.daily;remote.Checked=!profile.LocalOnly&&saved.remote;
         }finally{starting=false;}
     }
+    static Dictionary<string,Dictionary<string,string[]>> ReadCatalog(){
+        using(var reader=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("Kite.efforts.json")))
+            return new JavaScriptSerializer().Deserialize<Dictionary<string,Dictionary<string,string[]>>>(reader.ReadToEnd());
+    }
+    static readonly Dictionary<string,Dictionary<string,string[]>> efforts=ReadCatalog();
+    static string ReasonName(string value){
+        switch(value){
+            case "none":return "Off";
+            case "minimal":return "Minimal";
+            case "low":return "Low";
+            case "medium":return "Medium";
+            case "high":return "High";
+            case "xhigh":return "Extra high";
+            case "max":return "Maximum";
+            default:return "Auto";
+        }
+    }
+    static string ReasonHelp(string value,bool budget){
+        switch(value){
+            case "none":return "Skip extra thinking for simple changes like renaming a button.";
+            case "minimal":return "Use very little time for quick edits like changing text.";
+            case "low":return "Quick changes like making the player jump higher.";
+            case "medium":return "Everyday builds like adding a new level or a score.";
+            case "high":return "Think longer about tricky bugs or rules that work together.";
+            case "xhigh":return "Spend more time planning a big change across many files.";
+            case "max":return "Use the most thinking time for especially difficult problems.";
+            default:return budget?"Leave extra thinking off unless you choose a level.":"Use the model’s usual setting. A good place to start.";
+        }
+    }
+    string[] Levels(){
+        string[] choices;
+        return provider.SelectedIndex>=0 && efforts[providerIds[provider.SelectedIndex]].TryGetValue(model.Text.Trim(),out choices)
+            ?choices:new string[0];
+    }
+    void ResetEffort(){SetEffort("default",false);}
+    void SetEffort(string value,bool personal){
+        var choices=Levels();
+        bool valid=value=="default" || Array.IndexOf(choices,value)>=0;
+        level=valid?value:"default";
+        deviceChoice=valid&&personal&&choices.Length>0;
+        reasoning.Text="Reasoning · "+ReasonName(level);
+        hints.SetToolTip(reasoning,deviceChoice?"Paired users can choose a level per message.":"Choose how much time the model spends thinking.");
+    }
+    Form ReasoningDialog(){
+        var levels=Levels();
+        bool fixedMode=levels.Length==0,go=fixedMode && provider.SelectedIndex==2 && model.Text.Trim()=="kimi-k3";
+        int h=fixedMode?(go?285:224):233+39*(1+levels.Length);
+        var picker=new Form{Text="Kite Host",BackColor=panel,ForeColor=ink,AutoScaleMode=AutoScaleMode.None,
+            ClientSize=new Size(Px(596),Px(h)),FormBorderStyle=FormBorderStyle.FixedDialog,
+            StartPosition=FormStartPosition.CenterParent,MinimizeBox=false,MaximizeBox=false,ShowInTaskbar=false};
+        DarkTitle(picker);
+        Txt(picker,"Reasoning",24,15,520,36,24,ink,true);
+        var name=Txt(picker,"",24,52,548,24,14,orange,true);
+        var selectedModel=model.Text.Trim();
+        name.Text=selectedModel.Length>48?selectedModel.Substring(0,46)+"…":selectedModel;
+        if(fixedMode){
+            Txt(picker,go?"Kimi K3 handles its own thinking. For a choice of Low, High or Maximum on Go, try Kimi K3.2 Flash.":
+                "Kite uses the model’s usual thinking setting here. It has no verified level controls for this model.",24,84,548,60,16,ink);
+            if(go){
+                Txt(picker,"Switching models opens a separate project list. Pair devices again after switching. Return to Kimi K3 to see your current projects.",24,148,548,54,14,muted);
+                picker.AcceptButton=Action(picker,"Use Kimi K3.2 Flash",386,h-58,186,38,delegate{
+                    model.Text="kimi-k3.2-flash";picker.DialogResult=DialogResult.OK;
+                },true);
+            }
+            picker.CancelButton=Action(picker,go?"Keep Kimi K3":"Close",go?218:414,h-58,158,38,delegate{picker.Close();},!go);
+            return picker;
+        }
+        Txt(picker,"More thinking can take longer and use more credits. Applies to coding only.",24,79,552,26,14,muted);
+        string selected=level;
+        int y=114;
+        var choices=new List<string>{"default"};choices.AddRange(levels);
+        foreach(string item in choices){
+            string value=item;
+            string help=ReasonHelp(value,provider.SelectedIndex==1);
+            var pick=Put(picker,new RadioButton{Text=ReasonName(value),Font=Face(15,true),ForeColor=ink,
+                Cursor=Cursors.Hand,AccessibleDescription=help,Checked=selected==value},24,y,118,36);
+            var info=Txt(picker,help,144,y,432,36,14,muted);
+            info.Cursor=Cursors.Hand;
+            info.Click+=delegate{pick.Checked=true;pick.Focus();};
+            pick.CheckedChanged+=delegate{if(pick.Checked)selected=value;};
+            y+=39;
+        }
+        Hr(picker,24,y+2,548);
+        var allow=Put(picker,new Switch{Unit=d,Text="Let paired users choose for each message",Checked=deviceChoice,Font=Face(14)},24,y+12,548,31);
+        picker.CancelButton=Action(picker,"Cancel",316,h-58,118,38,delegate{picker.Close();});
+        picker.AcceptButton=Action(picker,"Apply",444,h-58,128,38,delegate{SetEffort(selected,allow.Checked);picker.DialogResult=DialogResult.OK;},true);
+        return picker;
+    }
     Settings ReadInputs(bool simulate){
         return new Settings{provider=providerIds[provider.SelectedIndex],model=model.Text.Trim(),
+            effort=simulate?"default":level,allowEffort=!simulate&&deviceChoice,
             key=simulate?"":secret.Text.Trim(),artKey=simulate?"":art.Text.Trim(),daily=(int)calls.Value,remote=!profile.LocalOnly&&remote.Checked};
     }
     void ResetFeedback(){
@@ -1331,6 +1434,30 @@ internal class HostWindow : Form {
             w.ShowInTaskbar=false;w.Opacity=0;w.Show();Application.DoEvents();
             Require(!w.VerticalScroll.Visible&&!w.HorizontalScroll.Visible,"Scrolling required at "+suffix);
             Require(w.ClientSize.Width+24*scale<=width+1&&w.ClientSize.Height+49*scale<=height+1,"Screen overflow at "+suffix);
+            using(var edit=w.ReasoningDialog()){
+                edit.Opacity=0;edit.Show(w);Application.DoEvents();
+                CheckBounds(edit);Snapshot(edit,"Host-reasoning-"+suffix);
+                foreach(Control c in edit.Controls){
+                    if(c is RadioButton && c.Text=="Extra high")((RadioButton)c).Checked=true;
+                    if(c is Switch)((Switch)c).Checked=true;
+                }
+                edit.AcceptButton.PerformClick();edit.Close();
+            }
+            var selected=w.ReadInputs(false);
+            Require(selected.effort=="xhigh" && selected.allowEffort && w.ReadInputs(true).effort=="default" && !w.ReadInputs(true).allowEffort,"Reasoning inputs");
+            w.model.Text="unknown";Require(w.level=="default" && !w.deviceChoice,"Unknown model reset");
+            w.ApplySaved(selected);Require(w.level=="xhigh" && w.deviceChoice,"Reasoning restore");
+            CheckBounds(w);
+            w.provider.SelectedIndex=2;
+            using(var edit=w.ReasoningDialog()){
+                edit.Opacity=0;edit.Show(w);Application.DoEvents();
+                CheckBounds(edit);Snapshot(edit,"Host-automatic-"+suffix);
+                edit.AcceptButton.PerformClick();edit.Close();
+            }
+            Require(w.model.Text=="kimi-k3.2-flash" && w.Levels().Length==3 && w.level=="default" && !w.deviceChoice,"Go thinking choices");
+            w.SetEffort("max",true);
+            Require(w.ReadInputs(false).effort=="max" && w.ReadInputs(false).allowEffort,"Go reasoning");
+            w.provider.SelectedIndex=1;
             w.provider.SelectedIndex=2;
             Require(w.model.Text=="kimi-k3"&&w.ReadInputs(false).provider=="opencode-go"&&
                 w.openKey.Text=="Go console  ↗"&&w.billing.Text.Contains("Use balance"),"Go selection");

@@ -378,7 +378,7 @@ function libraryView(){
   const search=node('input');search.type='search';search.placeholder='Find a project';search.setAttribute('aria-label',search.placeholder);
   const filter=node('div','filter');filter.innerHTML=icon('search');filter.append(search);
   const actions=node('div','libraryTools');
-  const add=button(connected()?'New project':'Connect to create','primary',newProject,connected()?'add':'link');
+  const add=button(connected()?'New project':'Plan a project','primary',newProject,'add');
   const sort=toolButton('undo','Sort by name',()=>{
     alphabetical=!alphabetical;
     sort.setAttribute('aria-pressed',alphabetical);sort.title=alphabetical?'Sort by recent activity':'Sort by name';

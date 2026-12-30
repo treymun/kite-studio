@@ -17,7 +17,7 @@ if (-not $IsWindows) { throw 'This build script uses Windows executables.' }
 $web = Join-Path (Split-Path $PSScriptRoot -Parent) 'web'
 $cache = Join-Path $PSScriptRoot '.cache'
 $assets = @(
-    'index.html','style.css','studio.css','editor.css','workbench.css','photos.css',
+    'index.html','style.css','studio.css','editor.css','workbench.css','photos.css','ideas.css','ideas.js',
     'app.js','studio.js','editor.js','workbench.js','photos.js','syntax.js',
     'starcatcher.html','ink.html','orbit.html','kite.svg','dusk.png','aurora.png',
     'dawn.png','covers.svg','skies.svg','app.webmanifest','three.min.js','three-license.txt'

@@ -103,8 +103,8 @@ test('unrecognized, very long or dense source falls back to one plain text node'
     ['x'.repeat(900000),'cpp'],
     ['\n'.repeat(3000),'html'],
     ['x'.repeat(12289),'html'],
-    [('int '.repeat(1100)+'\n').repeat(16),'cpp'],
-    [('<a>'.repeat(1000)+'\n').repeat(9),'html'],
+    [('int '.repeat(1100)+'\n').repeat(21),'cpp'],
+    [('<a>'.repeat(1000)+'\n').repeat(12),'html'],
   ]){
     render(pre,source,language)
     assert.equal(pre.textContent,source)

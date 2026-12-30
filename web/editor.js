@@ -129,8 +129,8 @@
     // Project only visible rows and a small scroll buffer into the editor.
     function colorize(now=false){
       clearTimeout(colorTimer);firstRow=-1
-      if(disposed||composing||!window.KiteSyntax?.render||!value||value.length>100000||
-         starts.length>2400||longest>8192||/[\u0590-\u08ff\u202a-\u202e\u2066-\u2069]/.test(value)){
+      if(disposed||composing||!window.KiteSyntax?.render||!value||value.length>131072||
+         starts.length>3000||longest>8192||/[\u0590-\u08ff\u202a-\u202e\u2066-\u2069]/.test(value)){
         plain();return
       }
       if(!now){colorTimer=setTimeout(()=>colorize(true),160);return}

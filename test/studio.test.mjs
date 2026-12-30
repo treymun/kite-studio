@@ -137,6 +137,7 @@ test('the local studio serves appearance assets and the API-only route keeps the
   const token = await relay.pair()
   const files = [
     ['app.js', 'application/javascript'], ['style.css', 'text/css'],
+    ['ideas.js', 'application/javascript'], ['ideas.css', 'text/css'],
     ['aurora.png', 'image/png'], ['dawn.png', 'image/png'], ['dusk.png', 'image/png'],
   ]
   for (const [name, mime] of files) {

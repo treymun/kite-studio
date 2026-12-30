@@ -84,21 +84,31 @@ nav button#mirror[aria-pressed=true]{background:#f7cb76;color:#2f2342}
 #hue::-webkit-slider-thumb{appearance:none;border:3px solid white;box-shadow:0 1px 4px #13142c66;background:transparent;width:18px;height:18px;border-radius:50%}
 #toast{position:absolute;top:calc(var(--space) + var(--size) + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;max-width:92%;padding:7px 14px;border-radius:20px;background:var(--glass);font-size:12px;font-weight:600;pointer-events:none;box-shadow:0 2px 20px var(--cast);backdrop-filter:blur(12px)}
 #guide{position:absolute;pointer-events:none;left:50%;top:0;bottom:0;border-left:1px dashed var(--face);opacity:.42}
+#emptyTip{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;white-space:nowrap;font:clamp(17px,min(4.5vw,5vh),24px)/1.2 Georgia,serif}
+#emptyTip svg{display:block;width:clamp(128px,min(37vw,46vh),196px);margin:0 auto 9px;overflow:visible;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.5}
+#emptyTip [data-for]{display:none}
+#emptyTip[data-tool=vine] [data-for=vine],#emptyTip[data-tool=flower] [data-for=flower],#emptyTip[data-tool=stars] [data-for=stars]{display:inline}
+#emptyTip[data-tool=eraser] svg{display:none}
+.awaiting #guide,.awaiting #spokes{opacity:.18}
 #spokes,#echoes{pointer-events:none;position:absolute;left:0;top:0}
 #spokes i{position:absolute;bottom:0;left:0;height:120vmax;transform-origin:50% 100%;border-left:1px dashed var(--face);opacity:.28}
 #spokes:after{content:'';position:absolute;left:-5px;top:-5px;width:9px;height:9px;border:1px solid var(--face);border-radius:100%;opacity:.75}
 #echoes i{position:absolute;border-radius:50%;transform:translate(-50%,-50%);background:var(--ink);box-shadow:0 0 0 1px #fff8,0 0 6px var(--ink);opacity:.62}
 #cursor{position:absolute;pointer-events:none;border:1.5px solid white;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #1b12399e,inset 0 0 0 1px #1b123970}
-#mode,#advance{pointer-events:auto;display:flex;align-items:center;justify-content:center;white-space:nowrap;gap:7px;width:auto;height:calc(var(--size) * .9 + 6px);font:650 clamp(12px,1.85vw,15px)/1 "Segoe UI",sans-serif;padding:0 16px;border-radius:30px;background:linear-gradient(120deg,#ffebae,#ffb583);color:#472543;box-shadow:inset 0 1px 2px #fff9dd,0 3px 16px var(--cast)}
-#mode{position:absolute;left:50%;transform:translateX(-50%);border:1px solid #ffedb1}
-#mode:active{transform:translateX(-50%) scale(.95)}
-#mode svg{width:1.36em;height:1.36em}
-#mode:hover,#advance:hover{filter:brightness(1.08)}
-.playing #undo,.playing #redo,.playing .top i,.playing #clear,.playing #playicon,body:not(.playing) #drawicon{display:none}
-.playing #art{cursor:pointer}
-#bloom{gap:clamp(8px,2vw,20px);padding:7px 10px 8px 20px;white-space:nowrap}
-#bloom strong{font:600 clamp(16px,2.6vw,21px)/1.15 Georgia,serif;letter-spacing:-.4px}
-#stage{display:block;font-size:clamp(11px,1.6vw,13px);color:#715772;font-weight:500}
+#adventures{display:flex;align-items:center;pointer-events:auto;white-space:nowrap;border-radius:30px;background:#ffdda1;color:#472543;box-shadow:0 3px 16px var(--cast)}
+#adventures button,#advance,#keepWings{display:flex;align-items:center;justify-content:center;gap:6px;width:auto;height:calc(var(--size)*.9 + 6px);font:650 clamp(12px,1.85vw,15px)/1 "Segoe UI",sans-serif;padding:0 15px;border-radius:30px}
+#adventures svg{width:1.36em;height:1.36em}
+#adventures #fly svg{width:1.68em;height:1.68em;stroke:none}
+#adventures button:hover{background:#fff5}
+#adventures .sep{margin:0;opacity:.23}
+body:is(.playing,.flying) :is(#undo,#redo,.top i,#clear,#watch,#playicon,#fly,#adventures .sep),body:not(.playing,.flying) #drawicon,.flying :is(#guide,#spokes,#cursor,#echoes){display:none}
+body:is(.playing,.flying) #art{cursor:pointer}
+#bloom,#flightDock{gap:clamp(8px,2vw,20px);padding:7px 10px 8px 20px;white-space:nowrap}
+#bloom strong,#nectarCount{font:600 clamp(16px,2.6vw,21px)/1.15 Georgia,serif;letter-spacing:-.4px}
+#stage,#flightHint{display:block;font-size:clamp(11px,1.6vw,13px);color:#715772;font-weight:500}
+#flightDock{min-height:calc(var(--size) + 16px)}
+#nectar{display:flex;gap:4px;margin:0 6px}
+#nectar i{width:clamp(12px,2vw,21px);aspect-ratio:1;border-radius:60% 10%;transform:rotate(-9deg);box-shadow:inset 0 0 0 1.5px #5e31552b;background:var(--petal,#eee4d4)}
 #pageMenu{display:flex;align-items:center;gap:7px;width:auto;height:auto;min-height:var(--size);border-radius:10px;opacity:1;text-align:left;font:inherit;background:none;color:inherit;box-shadow:none}
 #pageMenu:enabled:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(-45deg);margin-top:4px}
 #pageMenu[aria-expanded=true]:after{transform:rotate(135deg);margin-top:-4px}
@@ -112,7 +122,8 @@ nav button#mirror[aria-pressed=true]{background:#f7cb76;color:#2f2342}
 #tints button{width:calc(var(--size) * .92)}
 #tints i{width:71%;background:linear-gradient(138deg,var(--glint),var(--ink) 70%)}
 #tints button[aria-pressed=true]{background:#362e54}
-#advance{background:#352749;color:#fff5d9;box-shadow:inset 0 2px 2px #796a93}
+#advance,#keepWings{background:#352749;color:#fff5d9;box-shadow:inset 0 2px 2px #796a93}
+#advance:hover,#keepWings:hover{background:#54386f}
 #replay{width:32px}
 #beacon,#burst,#filament{position:absolute;pointer-events:none}
 #filament{height:2px;border-radius:3px;transform-origin:0 50%;background:linear-gradient(90deg,var(--pick),#fffacd);box-shadow:0 0 7px var(--pick)}
@@ -121,11 +132,13 @@ nav button#mirror[aria-pressed=true]{background:#f7cb76;color:#2f2342}
 #burst i{position:absolute;width:12px;height:16px;background:var(--ink);clip-path:polygon(50% 0,66% 37%,100% 50%,66% 63%,50% 100%,34% 63%,0 50%,34% 37%);animation:bloom 1.25s cubic-bezier(.09,.65,.3,1) both}
 @keyframes pulse{0%{opacity:1;scale:.95}90%,100%{opacity:0;scale:1.65}}
 @keyframes bloom{0%{opacity:0;transform:scale(.15)}23%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(150deg) scale(1.35)}}
-@media(max-width:625px){#mode{position:relative;left:auto;transform:none;padding:0 11px;gap:4px}#mode:active{transform:scale(.95)}}
-@media(max-width:477px){.brand span{display:none}}
-@media(max-width:350px){body:not(.playing) .brand{display:none}}
+@media(min-width:970px){#adventures{position:absolute;left:50%;transform:translateX(-50%)}}
+@media(max-width:670px){#adventures button{padding:0 10px;gap:4px}}
+@media(max-width:555px){.brand span{display:none}}
+@media(max-width:396px){body:not(.playing,.flying) .brand{display:none}#adventures button{padding:0 7px}}
+@media(max-width:359px){#playicon{display:none}#adventures button{padding:0 5px;gap:2px}#keepWings{padding:0 9px}}
 @media(max-width:539px){.sep{margin:0 3px}nav{padding:4px}#colors button:nth-child(n+6){display:none}#palette{margin-left:1px}}
-@media(max-width:430px){.brand{gap:5px;font-size:18px}.brand span{display:none}#colors button:nth-child(n+4){display:none}#bloom{gap:8px;padding:6px 7px 6px 14px}}
+@media(max-width:430px){.brand{gap:5px;font-size:18px}.brand span{display:none}#colors button:nth-child(n+4){display:none}#bloom,#flightDock{gap:8px;padding:6px 7px 6px 14px}}
 @media(max-width:389px){:root{--size:29px}#colors button:nth-child(n+4){display:none}.top{padding:2px}.top button{width:28px;height:28px}.sep{margin:0 2px}#colors button{width:23px}.swatch i{width:77%}#palette{width:26px}#advance{padding:0 10px}}
 @media(max-height:314px){:root{--size:29px;--space:7px}#inks{gap:2px;padding:8px 12px}.overlay{bottom:calc(100% + 5px)}}
 @media(max-width:360px){#colors button:nth-child(n+3){display:none}}
@@ -137,6 +150,16 @@ nav button#mirror[aria-pressed=true]{background:#f7cb76;color:#2f2342}
 <canvas id="art" tabindex="0" aria-label="Ink Garden drawing canvas"></canvas>
 <div id="guide" hidden></div><div id="cursor" hidden></div>
 <div id="spokes" aria-hidden="true" hidden></div><div id="echoes" aria-hidden="true" hidden></div>
+<div id="emptyTip" role="status" hidden>
+  <svg viewBox="0 0 182 70" aria-hidden="true">
+    <path d="M10 49C45 64 72 17 54 17C34 17 47 68 94 53Q120 44 131 31" stroke="var(--pick)" stroke-width="3.8"/>
+    <path data-for="vine" d="M31 50Q7 45 11 26Q32 29 31 50M82 55Q68 41 83 29Q95 43 82 55M98 52Q115 46 124 59Q109 68 98 52" fill="var(--pick)" stroke="none"/>
+    <path data-for="flower" d="M28 40C10 41 17 20 28 34C25 16 45 27 33 36C49 36 39 54 30 41C29 55 15 46 28 40M95 36C79 38 84 19 96 32C93 17 111 25 100 33C117 33 105 50 98 38C97 52 83 44 95 36" fill="var(--pick)" stroke="none"/>
+    <g data-for="stars" fill="var(--pick)" stroke="none"><circle cx="12" cy="33" r="3.5"/><circle cx="29" cy="63" r="3"/><circle cx="77" cy="32" r="5"/><circle cx="98" cy="21" r="2.5"/><circle cx="123" cy="56" r="4"/></g>
+    <path d="M139 31L144 20L168 2Q174 -2 177 3Q181 7 176 11L151 29ZM144 20L151 29M162 7L170 15"/>
+  </svg>
+  <span id="emptyAction"></span>
+</div>
 <div id="filament" hidden></div><div id="beacon" hidden></div><div id="burst" hidden></div>
 <header>
   <div class="brand">
@@ -147,11 +170,18 @@ nav button#mirror[aria-pressed=true]{background:#f7cb76;color:#2f2342}
     </svg>
     <span>Ink <em>Garden</em></span>
   </div>
+  <div id="adventures">
   <button id="mode" title="Play Star Bloom or return to free drawing (G)" aria-keyshortcuts="G">
     <svg id="playicon" viewBox="0 0 24 24"><path d="M6 7 11 4l7 5-3 9-10 1" stroke-width="1.4"/><path d="m6 1 1.6 4.3L12 7 7.6 8.6 6 13 4.4 8.6 0 7l4.4-1.7Zm12.5 2 1.4 4.5L24 9l-4.1 1.5L18.5 15 17 10.5 13 9l4-1.5ZM15 14l1.3 3.6L20 19l-3.7 1.3L15 24l-1.3-3.7L10 19l3.7-1.4Z" stroke="none" fill="currentColor"/><circle cx="5" cy="19" r="1.5"/></svg>
     <svg id="drawicon" viewBox="0 0 24 24"><path d="M9 13C10 9 16 4 20 3c1 4-5 10-9 12M9 13c-5-1-3 5-6 6 5 2 10-1 8-4Z"/></svg>
     <span id="modeText">Star Bloom</span>
   </button>
+  <i class="sep"></i>
+  <button id="fly" title="Turn your drawing into butterfly wings (J)" aria-keyshortcuts="J">
+    <svg viewBox="0 0 32 28" aria-hidden="true"><path fill="#472543" d="M16 11Q-3-9 1 7Q2 16 8 15C-1 20 8 34 16 18C24 34 33 20 24 15Q30 16 31 7Q35-9 16 11"/><path fill="#ff9974" d="M14 14Q3-1 4 7Q5 14 14 14M18 14Q29-1 28 7Q27 14 18 14"/><path fill="#f9b3d4" d="M14 16C4 16 7 28 14 16M18 16C28 16 25 28 18 16"/><path stroke="#472543" d="M13 4Q16 7 16 11Q16 7 19 4"/></svg>
+    Fly
+  </button>
+  </div>
   <div class="top">
     <button id="watch" title="Watch it grow (P)" aria-label="Watch it grow" aria-keyshortcuts="P" aria-pressed="false">
       <svg viewBox="0 0 30 30" aria-hidden="true">
@@ -198,6 +228,12 @@ nav button#mirror[aria-pressed=true]{background:#f7cb76;color:#2f2342}
     <div id="colors" role="group" aria-label="Ink colors"></div>
     <button id="palette" title="Color palettes and custom hue" aria-label="Color palettes" aria-expanded="false" aria-controls="inks"><i></i></button>
   </nav>
+  <nav id="flightDock" aria-label="Butterfly flight" hidden>
+    <div role="status"><strong id="nectarCount"></strong><span id="flightHint"></span></div>
+    <div id="nectar" aria-hidden="true"></div>
+    <button id="flyAgain" title="Try a different flower order (R)" aria-keyshortcuts="R" aria-label="Fly again" hidden><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 .5 6"/></svg></button>
+    <button id="keepWings" title="Bring this butterfly into your drawing (Enter)" hidden>Draw on it</button>
+  </nav>
   <nav id="bloom" aria-label="Star Bloom" hidden>
     <div role="status">
       <button id="pageMenu" aria-expanded="false" aria-controls="pages" disabled>
@@ -221,7 +257,7 @@ const ink=layer(), ground=layer();
 const sky=ground.getContext('2d');
 let ctx=ink.getContext('2d');
 const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)')??{matches:false};
-let growth=null, fireflies=null;
+let growth=null, fireflies=null, flight=null;
 const PI=Math.PI, turn=2*PI;
 let scale=1, centerX=0, centerY=0, ratio=1, layout=0;
 const tools=['brush','flower','vine','stars','eraser'];
@@ -573,6 +609,476 @@ function garden(page,progress,picks){
   drawings[page](tints[picks[page]],progress);
 }
 
+// Butterfly flight. Copy the visible drawing into the wings while it is
+// still intact. A tiny alpha map keeps a single pencil stroke legible.
+const nectarColors=[corals,lilacs,golds,aquas,['#172c92','#347ad5','#58caff','#e0faff','#839cff']];
+const pollenNames=['coral','violet','gold','mint','sky blue'];
+const silk=['#313364','#7672a7','#cabcde','#fff5dc','#eae1f1'];
+function wingPrint(source){
+  const print=layer(),p=print.getContext('2d');
+  const w=128,h=80;
+  print.width=w;print.height=h;
+  p.drawImage(source,0,0,w,h);
+  const pixels=p.getImageData(0,0,w,h).data;
+  let x0=w,x1=0,y0=h,y1=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    if(!pixels[4*(w*y+x)+3])continue;
+    x0=Math.min(x0,x);x1=Math.max(x1,x+1);y0=Math.min(y0,y);y1=Math.max(y1,y+1);
+  }
+  if(x0>=x1)return null;
+  const sx=x0*source.width/w,sy=y0*source.height/h;
+  const sw=(x1-x0)*source.width/w,sh=(y1-y0)*source.height/h;
+  print.width=512;print.height=304;
+  const zoom=Math.min(print.width/sw,print.height/sh);
+  p.drawImage(source,sx,sy,sw,sh,(print.width-sw*zoom)/2,(print.height-sh*zoom)/2,sw*zoom,sh*zoom);
+  return print;
+}
+const fore='M6 -16C52 -70 115 -119 182 -117Q195 -116 187 -99C179 -83 195 -71 174 -57Q182 -37 162 -31Q158 -13 138 -13Q131 -1 112 1C67 5 19 -3 6 -3Z';
+const hind='M5 -4C49 -20 132 -25 141 9Q148 21 131 29Q140 48 119 53Q123 70 108 73C86 84 76 136 60 126C54 119 77 92 75 76Q61 90 49 75Q34 83 27 62Q10 62 5 22Z';
+// Each flower dyes a different part, in the order the player visits it.
+function wingHalf(print,order,part='both'){
+  const [upper,lower,rim,eye,trim]=pollenNames.map((_,i)=>nectarColors[order[i]]??silk);
+  const dark='#281d4c',gold='#ffe293';
+  function membrane(shape,fill,x,y,w,h,opacity){
+    path(shape,gold,3.5);path(shape,dark);
+    ctx.save();ctx.clip(new Path2D(shape));
+    ctx.translate(6,0);ctx.scale(.89,.88);
+    path(shape,fill);
+    if(print){
+      ctx.globalAlpha=opacity;ctx.drawImage(print,x,y,w,h);ctx.globalAlpha=1;
+    }
+    path(shape,dark,3);
+    ctx.restore();
+  }
+  if(part!=='fore'){
+    membrane(hind,fade(12,6,107,53,lower[1],lower[2],lower[3],rim[1]),4,-11,135,80,.63);
+    path('M6 0Q85 21 132 6M6 0Q58 33 124 27M6 0Q63 39 105 53M6 0Q42 28 76 70M6 0Q38 39 46 73M6 0Q11 33 27 57','#281d4c8a',1.5);
+    path('M16 41Q24 61 34 56Q45 70 54 65Q66 73 76 60Q87 74 97 59Q108 58 110 44Q125 40 123 29Q130 25 126 16',dark,5);
+    path('M15 39Q25 58 34 53Q45 67 54 62Q65 70 76 57Q88 71 97 56Q105 54 108 42Q120 39 120 28',gold,1.7);
+    path('M89 72C73 89 75 107 63 122C75 115 82 88 94 73Z',rim[2]);
+    for(const [x,y,r] of [[23,55,2],[39,67,3],[59,74,3],[86,71,2],[108,63,3],[123,45,3.5],[136,20,3]])dot(x,y,r,trim[2]);
+    dot(76,38,19,dark);dot(76,38,16,eye[2]);dot(75,37,12,eye[0]);dot(75,37,9,dark);
+    path('M64 46Q74 56 86 45Q74 51 64 46Z',eye[3]);
+    sparkle(72,34,6,'#fff7cb');dot(81,41,2,eye[3]);
+    for(const [x,y,r] of [[44,44,4],[104,26,5],[115,17,3]]){dot(x,y,r+2,dark);dot(x,y,r,trim[2])}
+  }
+  if(part==='hind')return;
+  membrane(fore,fade(5,-9,150,-94,upper[0],upper[1],upper[2],upper[3],rim[2]),26,-94,157,93,.96);
+  if(!print){
+    // Even a blank sketch gets a small botanical print.
+    path('M22 -14Q98 -39 120 -73M60 -31Q105 -47 131 -38','#fff2c6',1.85);
+    leaf(70,-35,.27,22,[lower[1],lower[3]]);
+    leaf(51,-27,1.76,24,[lower[1],lower[3]]);
+    leaf(104,-41,1.8,19,[lower[0],lower[2]]);
+    daisy(102,-53,18,upper[3],.35);
+    daisy(119,-68,8,trim[3],.1);
+    daisy(123,-36,10,rim[2],1.4);
+  }
+  path('M6 -13Q86 -68 153 -103M6 -9Q81 -51 168 -77M6 -7Q66 -30 161 -43M6 -6Q51 -14 131 -12M85 -52Q88 -46 85 -41Q92 -33 90 -28Q98 -24 97 -13','#281d4c63',1.4);
+  path('M109 -91Q130 -77 141 -66Q147 -50 146 -37Q149 -25 131 -16Q149 -11 160 -31Q180 -40 173 -56Q186 -63 184 -78L190 -114Q162 -126 109 -91Z',dark);
+  path('M102 -87Q119 -89 135 -71Q144 -61 144 -47Q145 -28 129 -18',upper[3],2.3);
+  path('M152 -107Q171 -115 184 -110Q168 -88 150 -87Q158 -97 152 -107ZM124 -91Q153 -112 143 -85Q140 -78 124 -91Z',rim[2]);
+  for(const [x,y,r,a] of [[148,-70,8,-.92],[157,-54,7,-.35],[154,-39,5,-.3],[142,-24,4,-.2]]){
+    at(x,y,a,r,()=>path('M-1 0Q0 -1.8 1.8 0Q0 1.6 -1 0Z',trim[2]));
+  }
+  for(const [x,y,r] of [[127,-99,2],[140,-105,1.9],[153,-111,1.6],[178,-88,2.4],[177,-76,2],[173,-65,3],[169,-47,2],[165,-39,2.5],[152,-24,2.3],[125,-10,2.7],[110,-6,2.8],[96,-6,2],[83,-6,1.7]])dot(x,y,r,gold);
+  path('M9 -12Q77 -82 127 -99Q61 -63 9 -12M11 -5Q38 -1 75 -4Q42 3 11 -5',upper[3]);
+  path('M7 -3Q30 -8 45 -29Q26 -21 7 -3M6 0Q19 10 23 37Q12 24 6 0',trim[2]);
+}
+function wingBody(order){
+  const trim=nectarColors[order[4]]??silk;
+  for(const side of [-1,1]){
+    ctx.save();ctx.scale(side,1);
+    path('M3 -19C4 -42 24 -53 22 -65','#fff4cd',3.4);
+    path('M3 -19C4 -42 24 -53 22 -65','#2e224a',1.9);
+    dot(22,-65,3.4,'#241c41');dot(22,-66,2,trim[3]);
+    ctx.restore();
+  }
+  path('M0 53Q-11 38 -8 -1Q-13 -20 0 -22Q13 -20 8 -1Q11 38 0 53Z','#211735');
+  path('M0 45Q-7 22 -5 -2Q-8 -18 0 -18Q8 -18 5 -2Q7 22 0 45Z',fade(-6,0,6,0,trim[0],trim[2],'#4a264e'));
+  for(let i=0;i<5;i++)dot(0,6+i*7,2.4-i*.28,'#ffe491');
+  dot(0,-23,8,'#251a3d');dot(-3,-26,1.8,trim[3]);dot(3,-26,1.8,trim[3]);
+}
+function streamer(){
+  path('M72 65C105 108 128 59 181 92C137 71 90 128 72 65Z','#ffc663');
+  path('M70 65C112 129 144 61 178 106M76 68C100 102 156 51 189 82','#fff1b9',1.7);
+  for(const [x,y,s] of [[157,96,3],[174,113,2],[144,68,2.5],[126,76,2],[190,82,3.6],[166,80,2]])dot(x,y,s,'#ffc663');
+  sparkle(139,102,11,'#ffd369');sparkle(182,108,8,'#fff2ad');
+}
+function wingPortrait(print,order,ribbon,span=1){
+  for(const side of [-1,1]){
+    ctx.save();ctx.scale(side*span,1);if(ribbon)streamer();wingHalf(print,order);ctx.restore();
+  }
+  wingBody(order);
+}
+// Store the pattern as a transformation of earlier marks, never a bitmap.
+// Undo recovers the sketch and Grow can repeat the transformation.
+function wingStamp(order,zoom,ribbon){
+  const stamp=()=>{
+    const print=wingPrint(ctx.canvas);
+    wipe();
+    at(0,0,0,zoom,()=>wingPortrait(print,order,ribbon));
+  };
+  stamp.wings=[-1,[...order],zoom,ribbon];
+  stamp.bounds={x:194*zoom,top:122*zoom,bottom:130*zoom};
+  return stamp;
+}
+
+const nectarSlots=nectarColors.map(()=>{
+  const slot=document.createElement('i');byId('nectar').append(slot);return slot;
+});
+function syncFlight(){
+  const f=flight,n=f.order.length;
+  const name=['Coral','Lilac','Honey','Mint','Sky'][f.order[0]]+' '+['dart','dancer','comet','kite','sail'][f.order[1]];
+  const prompts=['Tap the flowers to dye your wings','Pick the lower wing color','Choose a color for the edges',
+    'Pick a color for the spots','Tap the last flower'];
+  byId('nectarCount').textContent=f.done?name:n+' / 5 flowers';
+  byId('flightHint').textContent=f.done?(f.ribbon?'Ribbon wings earned!':'Try all five in one drag')
+    :n===5?'Opening your wings…':n+f.queue.length===5?'Collecting the last colors…'
+    :f.keys?'Space for '+pollenNames[f.focus]+' · ← → to choose'
+    :n===1&&tracing&&f.ribbon?'Keep dragging for ribbon wings':prompts[n];
+  byId('nectar').hidden=f.done;
+  byId('flyAgain').hidden=byId('keepWings').hidden=!f.done;
+  nectarSlots.forEach((slot,i)=>slot.style.setProperty('--petal',nectarColors[f.order[i]]?.[1]??'#eee4d4'));
+  art.setAttribute('aria-label',f.done?name+'. Enter to draw on your butterfly. R to try again. Escape to return to your drawing.':
+    'Butterfly flight. Tap flowers or drag across all five for ribbon wings. Use left and right to choose, Space to fly, or numbers 1 to 5. Escape to return to your drawing.');
+}
+function startFlight(){
+  if(pending)return;
+  if(playing)switchMode();
+  closeMenus();releaseTrace();stopGrowth();fireflies=null;
+  byId('toast').hidden=byId('burst').hidden=true;
+  hideCursor();
+  flight={field:flight?.field??layer(),wing:flight?.wing??layer(),tail:flight?.tail??layer(),
+    beat:0,order:[],queue:[],trail:[],focus:0,keys:false,ribbon:true,
+    x:null,y:null,tilt:0,move:null,roam:null,began:null,time:0,portrait:0,done:false};
+  layoutFlight();
+  sync();refresh();art.focus({preventScroll:true});
+}
+function leaveFlight(keep=false){
+  if(!flight)return;
+  const f=flight;flight=null;
+  releaseTrace();
+  if(keep && f.done){
+    const wings=wingStamp(f.order,f.zoom,f.ribbon);
+    wings.view=[ink.width,ink.height,scale];
+    past.push(wings);future.length=0;
+    replay();notice('Butterfly added · Undo to restore');
+  }else{sync();refresh()}
+  art.focus({preventScroll:true});
+}
+function layoutFlight(){
+  const f=flight,w=art.width/ratio,h=art.height/ratio;
+  const top=Math.min(h*.24,Math.max(39,Math.min(72,h*.109)));
+  const space=Math.max(1,2*(centerY/ratio-top));
+  const tall=space>w*1.12;
+  const r=Math.max(14,Math.min(w*(tall?.115:.084),space*.168,88));
+  const field=tall?[[.24,.16],[.76,.21],[.5,.5],[.22,.78],[.77,.84]]
+    :[[.135,.62],[.31,.245],[.5,.76],[.69,.245],[.865,.62]];
+  f.flowers=field.map(([a,b],i)=>({x:w*a,y:top+space*b,r:r*[1,.93,1.04,.93,1][i]}));
+  f.zoom=Math.min(8,Math.max(.1,Math.min(w/444,space/290)*ratio/scale));
+  f.y=f.y==null?top+space*(tall?.304:.347):Math.min(h-r,Math.max(r,f.y*(h/f.h)));
+  f.x=f.x==null?w*.5:f.x*(w/f.w);
+  f.w=w;f.h=h;f.r=r;
+  f.move=f.roam=null;f.trail.length=0;
+  f.print=wingPrint(ink);
+  f.field.width=art.width;f.field.height=art.height;
+  paintField();paintWing();
+}
+// Cache stems, seed heads, foliage and the dye print. Only the traveler,
+// its wake, and the uncollected flower centers need to move every frame.
+function paintField(){
+  const f=flight,{field,w,h,r}=f;
+  onLayer(field.getContext('2d'),()=>{
+    ctx.resetTransform();ctx.drawImage(ground,0,0);
+    ctx.globalAlpha=paper?.11:.13;ctx.drawImage(ink,0,0);
+    ctx.globalAlpha=1;
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    const horizon=fade(0,h*.36,0,h,...(paper?['#ffeed500','#ffd89a5c','#80b18b']:['#2e4e7300','#14607f77','#163658']));
+    ctx.fillStyle=horizon;ctx.fillRect(0,0,w,h);
+    const mint=['#176578','#199d98','#99e9a7'],teal=['#214571','#267d92','#4dcac4'];
+    const curve=paper?'#15857a':'#65d4ae';
+    for(let i=0;i<53;i++){
+      const x=((i*1.618)%1)*w,y=(.08+((i*1.31)%1)*.85)*h;
+      dot(x,y,r*(.017+.014*Math.cos(i*4)),paper?'#b06c597d':'#ffedb493');
+    }
+    for(let i=0;i<36;i++){
+      const x=w*i/35,y=h+r*(i%4)*.13,a=Math.sin(i*1.63);
+      ctx.globalAlpha=.38+Math.cos(i)*.13;
+      leaf(x,y,a*.7,r*(1.3+Math.cos(i*4.81)),i%2?teal:mint);
+    }
+    ctx.globalAlpha=1;
+    for(const [i,flower] of f.flowers.entries()){
+      const {x,y,r}=flower,side=i%2===0?-1:1;
+      const length=(h-y)/r;
+      at(x,y,0,r,()=>{
+        ctx.scale(side,1);
+        path('M0 0Q-.16 .51 -.04 1.18C.07 1.76 .34 2.58 .42 3.05Q.55 3.78 .2 '+Math.max(4,length+1),curve,.075);
+        path('M-.05 1.14Q-.5 1.55 -1.3 1.19M-.84 1.36l-.35 -.52M-.69 1.39l-.11 -.66',paper?'#bd7538':'#ffc572',.036);
+        for(const [a,b] of [[-1.3,1.19],[-1.19,.84],[-.8,.73]]){
+          dot(a,b,.102,'#fc8666');dot(a-.02,b-.03,.054,'#ffdf96');
+        }
+        leaf(-.04,1.18,1.18,1.5,mint);leaf(.08,1.7,-1.26,1.34,teal);
+        leaf(.24,2.2,.84,1.34,teal);leaf(.35,2.7,-.86,1.69,mint);
+        if(length>3)leaf(.42,3.05,1.22,1.53,mint);
+      });
+    }
+    for(const [i,{x,y,r}] of f.flowers.entries()){
+      const picked=f.order.includes(i),colors=nectarColors[i];
+      const aura=ctx.createRadialGradient(x,y,0,x,y,r*1.56);
+      aura.addColorStop(0,colors[2]+(picked?'22':'da'));aura.addColorStop(1,colors[2]+'00');
+      dot(x,y,r*1.56,aura);
+      if(picked)ctx.globalAlpha=.61;
+      blossom(x,y,r*(picked?.69:1),[8,11,10,8,9][i],colors,i*.21);
+      ctx.globalAlpha=1;
+      if(picked){
+        dot(x,y,r*.3,'#342646');
+        at(x,y,0,r*.19,()=>path('M-.83 -.05L-.22 .58L.84 -.6','#ffe099',.35));
+      }
+    }
+  });
+}
+function paintWing(){
+  const {wing,tail,print,order,zoom,ribbon}=flight;
+  const z=Math.max(1,Math.min(4,zoom*scale));
+  wing.width=tail.width=Math.ceil(198*z);
+  wing.height=Math.ceil(166*z);tail.height=Math.ceil(164*z);
+  onLayer(wing.getContext('2d'),()=>{
+    ctx.setTransform(z,0,0,z,0,126*z);
+    wingHalf(print,order,'fore');
+  });
+  onLayer(tail.getContext('2d'),()=>{
+    ctx.setTransform(z,0,0,z,0,30*z);
+    if(order.length===5&&ribbon)streamer();
+    wingHalf(print,order,'hind');
+  });
+}
+function waitingFor(index){
+  const {order,queue}=flight;
+  return !order.includes(index)&&!queue.includes(index);
+}
+function chooseFlower(dir){
+  const f=flight;
+  for(let i=0;i<5;i++){
+    f.focus=(f.focus+dir+5)%5;
+    if(waitingFor(f.focus))break;
+  }
+}
+function visitFlower(i){
+  if(!waitingFor(i))return;
+  const f=flight;
+  f.queue.push(i);f.roam=null;
+  if(f.focus===i)chooseFlower(1);
+  refresh();
+}
+// Intersect each pointer segment with the whole flower, including centers
+// skipped by sparse touch events. Only five targets can ever be queued.
+function guideFlight(e){
+  const f=flight;
+  if(!f || f.order.length+f.queue.length===5)return;
+  const rect=art.getBoundingClientRect();
+  if(!rect.width||!rect.height)return;
+  const x=Math.min(f.w,Math.max(0,e.clientX-rect.left));
+  const y=Math.min(f.h,Math.max(0,e.clientY-rect.top));
+  const {x:a,y:b}=tracing.last??{x,y};
+  const dx=x-a,dy=y-b,hits=[];
+  tracing.last={x,y};
+  for(const [i,p] of f.flowers.entries()){
+    if(!waitingFor(i))continue;
+    const t=Math.max(0,Math.min(1,((p.x-a)*dx+(p.y-b)*dy)/(dx*dx+dy*dy||1)));
+    if(Math.hypot(p.x-a-t*dx,p.y-b-t*dy)<=Math.max(23,p.r*1.06))hits.push({i,t});
+  }
+  hits.sort((u,v)=>u.t-v.t).forEach(hit=>visitFlower(hit.i));
+  if(!f.queue.length&&!f.flowers.some(p=>Math.hypot(p.x-x,p.y-y)<p.r))f.roam={x,y};
+  refresh();
+}
+function arrive(i){
+  const f=flight,{x,y}=f.flowers[i];
+  f.order.push(i);f.queue.shift();f.move=null;f.x=x;f.y=y;
+  f.began=f.time;
+  paintField();paintWing();syncFlight();
+  window.kiteFX?.(f.order.length===5?'leaf':'trace');
+}
+function stepFlight(now){
+  const f=flight,still=motion.matches;
+  const dt=Math.min(.062,(now-(f.last??now))/1000);
+  f.last=now;f.time+=dt;f.beat+=dt*(f.queue.length?22:12);
+  if(still)while(f.queue.length)arrive(f.queue[0]);
+  if(f.queue.length){
+    const i=f.queue[0],to=f.flowers[i];
+    const d=Math.hypot(to.x-f.x,to.y-f.y);
+    f.move??={x:f.x,y:f.y,start:f.time,duration:.22+.29*Math.min(1,d/Math.hypot(f.w,f.h)*1.5),
+      arc:Math.min(d*.24,f.r*1.25,Math.min(f.y,to.y)*.45)};
+    const m=f.move,t=Math.min(1,(f.time-m.start)/m.duration),u=t*t*(3-2*t);
+    f.x=m.x+(to.x-m.x)*u;f.y=m.y+(to.y-m.y)*u-m.arc*Math.sin(PI*t);
+    f.tilt=.64*Math.tanh((to.x-m.x)/f.r)*Math.sin(PI*t);
+    f.trail.push({x:f.x,y:f.y,time:f.time,i});
+    if(t>=1)arrive(i);
+  }else if(f.roam){
+    const n=still?1:1-Math.exp(-dt*19),dx=f.roam.x-f.x;
+    f.x+=dx*n;f.y+=(f.roam.y-f.y)*n;f.tilt=still?0:.53*Math.tanh(dx/f.r);
+  }else{
+    f.tilt=0;
+    const perch=f.flowers[f.order.at(-1)];
+    if(perch){
+      const n=still?1:1-Math.exp(-dt*10);
+      f.x+=(perch.x-f.x)*n;f.y+=(perch.y-perch.r*.61-f.y)*n;
+    }
+  }
+  while(f.trail.length && (still || f.time-f.trail[0].time>.48 || f.trail.length>42))f.trail.shift();
+  if(!f.done && f.order.length===5){
+    f.portrait=still?1:Math.max(0,Math.min(1,(f.time-f.began-.12)/1.08));
+    if(f.portrait===1){f.done=true;syncFlight()}
+  }
+}
+
+function nectarLights(f,t,photo){
+  if(!photo&&f.queue.length){
+    // Echo a fast swipe while the butterfly catches up with the finger.
+    let x=f.x,y=f.y;
+    ctx.save();ctx.setLineDash([1.5,8]);ctx.lineDashOffset=-t*15;ctx.lineWidth=2;
+    ctx.strokeStyle=paper?'#6633569c':'#fff7c4bf';ctx.beginPath();ctx.moveTo(x,y);
+    for(const i of f.queue){
+      const p=f.flowers[i],arc=Math.min(Math.hypot(p.x-x,p.y-y)*.38,f.r*1.4,Math.min(p.y,y)*.6);
+      ctx.quadraticCurveTo((x+p.x)/2,(y+p.y)/2-arc,p.x,p.y);
+      x=p.x;y=p.y;
+    }
+    ctx.stroke();ctx.restore();
+  }
+  for(const [i,{x,y,r}] of f.flowers.entries()){
+    if(f.order.includes(i))continue;
+    const focus=f.keys&&f.focus===i,chosen=f.queue.includes(i),c=nectarColors[i];
+    const pulse=.5+.5*Math.sin(t*3-i*1.63);
+    if(!photo&&(focus||chosen)){
+      ctx.save();ctx.strokeStyle=paper?'#51274d':'#fff4bf';ctx.lineWidth=focus?2.5:1.6;
+      ctx.setLineDash(focus?[]:[4,6]);ctx.beginPath();ctx.arc(x,y,r*1.16,0,turn);ctx.stroke();ctx.restore();
+    }
+    const a=t*1.3+i;
+    dot(x,y,r*.32,'#2a1744');
+    dot(x,y,r*(.19+.05*pulse),c[2]);
+    dot(x-r*.04,y-r*.06,r*.122,'#ffffcc');
+    for(let j=0;j<3;j++){
+      const angle=a+turn*j/3;
+      dot(x+r*Math.cos(angle)*.43,y+r*Math.sin(angle)*.43,r*.046,'#fff7c9');
+    }
+  }
+}
+// Return the dye from each bloom to its part of the wing as it unfurls.
+function dyePetals(f,x,y,z){
+  const parts=[[104,-53],[44,30],[157,-96],[76,38],[148,-66]];
+  for(const [n,index] of f.order.entries()){
+    const p=f.flowers[index],c=nectarColors[index];
+    const side=p.x<f.w/2?-1:1;
+    for(let k=0;k<5;k++){
+      const u=(f.portrait-k*.035)/.84;
+      if(u<=0||u>=1)continue;
+      const wave=Math.sin(PI*u),spread=(k-2)*p.r*.2;
+      const px=p.x+u*(x+side*z*parts[n][0]-p.x)+(spread+p.r*.59)*wave*side;
+      const py=p.y+u*(y+z*parts[n][1]-p.y)+(spread-p.r*1.62)*wave;
+      at(px,py,turn*u+k,p.r*.21*wave,()=>{
+        path('M0 0C-1 -.6 -.5 -1.6 0 -1.9C.6 -1.5 1 -.5 0 0Z',c[k%3+1]);
+        path('M0 0L.1 -1.2',c[3],.11);
+      });
+    }
+  }
+}
+function pollenTrail(f,t){
+  for(const [i,p] of f.trail.entries()){
+    const age=t-p.time,alpha=Math.max(0,1-age/.48);
+    const y=p.y+age*f.r*Math.sin(i*1.63),x=p.x+age*f.r*Math.cos(i*2);
+    ctx.globalAlpha=alpha;
+    dot(x,y,alpha*f.r*.061+1,nectarColors[p.i][3]);
+    if(i%4===2)dot(x,y+alpha*8,alpha*2,'#fff8cb');
+  }
+  ctx.globalAlpha=1;
+  const age=f.began==null?1:t-f.began;
+  if(age<.85){
+    const i=f.order.at(-1),{x,y,r}=f.flowers[i],color=nectarColors[i];
+    for(let k=0;k<20;k++){
+      const a=turn*k/20,d=r*(.18+(1-(1-age)**3)*(1+.42*Math.sin(k*4.2)));
+      ctx.globalAlpha=1-age/.85;
+      at(x+d*Math.cos(a),y+d*Math.sin(a)+r*age*.62,a+t*3,r*.1,()=>{
+        path('M0 0Q0 -1.1 1.25 -1.3Q1.5 -.1 0 0Z',k%2?color[2]:'#ffe9a1');
+      });
+    }
+    ctx.globalAlpha=1;
+  }
+}
+function renderFlight(photo){
+  const f=flight,still=motion.matches,t=still?0:f.time;
+  const u=f.portrait*f.portrait*(3-2*f.portrait);
+  const age=f.began==null?4:f.time-f.began;
+  const resting=f.done&&(photo||still||age>=4);
+  onLayer(display,()=>{
+    ctx.resetTransform();
+    if(u>0)ctx.drawImage(ground,0,0);
+    if(!f.done){
+      ctx.globalAlpha=1-u;ctx.drawImage(f.field,0,0);ctx.globalAlpha=1;
+    }
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    if(!f.done){
+      nectarLights(f,t,photo);
+      if(!still)pollenTrail(f,t);
+    }
+    const hero=f.zoom*scale/ratio;
+    const travel=Math.min(f.r/145,f.w/1260);
+    const bob=still?0:Math.sin(t*3)*.08;
+    const x=f.x*(1-u)+centerX/ratio*u;
+    const y=(f.y+f.r*bob)*(1-u)+centerY/ratio*u;
+    const z=travel+(hero-travel)*u;
+    if(!still&&!f.done&&f.portrait>0)dyePetals(f,x,y,z);
+    const beat=still?0:(1-u)*(f.move?.61:.33);
+    const flutter=beat*Math.sin(f.beat);
+    const fold=beat*(.5+.5*Math.cos(f.beat))+u*Math.max(0,1-age/4)*(.04+.04*Math.cos(7*t));
+    const tailFold=beat*(.47+.47*Math.cos(f.beat-.31))*(1-u)+u*fold;
+    if(!resting&&!still){
+      const fadeAway=f.done?Math.max(0,1-age/4):1;
+      ctx.globalAlpha=fadeAway*.74;
+      for(let i=0;i<17;i++){
+        const a=i*2.4+.2*t;
+        const d=1+.12*Math.sin(i*3+t*2.5);
+        const px=x+d*z*213*Math.cos(a),py=y+d*z*153*Math.sin(a);
+        if(i%3)dot(px,py,z*(1.8+1.2*Math.cos(i+t*3)),paper?'#d88641':'#ffeea8');
+        else sparkle(px,py,z*(5+2*Math.sin(i+t*4)),paper?'#e9a349':'#fff8d0',i+t*.29);
+      }
+      ctx.globalAlpha=1;
+    }
+    if(neon){
+      ctx.shadowColor=paper?'#db7397':'#ffc7a9';
+      ctx.shadowBlur=Math.max(4,z*ratio*10);
+    }
+    at(x,y,resting?0:f.tilt*(1-u),z,()=>{
+      if(resting){wingPortrait(f.print,f.order,f.ribbon);return}
+      for(const side of [-1,1]){
+        ctx.save();ctx.scale(side*(1-tailFold),1);ctx.rotate(-.056*flutter);
+        ctx.drawImage(f.tail,0,-30,198,164);ctx.restore();
+        ctx.save();ctx.scale(side*(1-fold),1);ctx.rotate(.088*flutter);
+        ctx.drawImage(f.wing,0,-126,198,166);ctx.restore();
+      }
+      wingBody(f.order);
+    });
+  });
+}
+function flightKey(e,key){
+  if(key==='l'||key==='n'){byId(key==='l'?'paper':'glow').click();return}
+  if(key==='r'){e.preventDefault();if(!e.repeat)startFlight();return}
+  if(e.target!==art && e.target!==document.body && e.target!==window)return;
+  if(!['arrowleft','arrowright',' ','enter'].includes(key)&&!/^[1-5]$/.test(key))return;
+  e.preventDefault();
+  if(e.repeat)return;
+  const f=flight;
+  if(f.done){if(key==='enter'||key===' ')leaveFlight(true);return}
+  if(f.order.length+f.queue.length===5)return;
+  if(!f.keys&&(f.order.length||f.queue.length))f.ribbon=false;
+  f.keys=true;
+  if(key==='arrowleft'||key==='arrowright')chooseFlower(key==='arrowleft'?-1:1);
+  else{
+    const index=Number(key)>0?Number(key)-1:f.focus;
+    visitFlower(index);
+  }
+  syncFlight();refresh();
+}
+
 // Coordinates stay in drawing space. On an aspect ratio change the camera
 // widens to include any marks made outside the original bouquet.
 const past=[...starter], future=[];
@@ -634,6 +1140,7 @@ function guideStars(){
   display.restore();
 }
 function compose(exporting=false,photo=false){
+  if(flight){renderFlight(exporting||photo);return}
   const paint=!exporting && growth?.surface || ink;
   display.drawImage(ground,0,0);
   if(neon){
@@ -650,6 +1157,7 @@ function compose(exporting=false,photo=false){
 function refresh(){
   if(!frame)frame=requestAnimationFrame(now=>{
     frame=0;
+    if(flight)stepFlight(now);
     if(growth)advanceGrowth(now);
     if(fireflies){
       fireflies.start??=now;
@@ -657,7 +1165,7 @@ function refresh(){
       if(fireflies.time>3800 || motion.matches)fireflies=null;
     }
     compose();
-    if(growth || fireflies)refresh();
+    if(growth || fireflies || flight&&!motion.matches&&(!flight.done||flight.time-flight.began<4))refresh();
   });
 }
 function resize(view){
@@ -681,6 +1189,7 @@ function resize(view){
     if(!item?.bounds)continue;
     const b=item.bounds;
     scale=Math.min(scale,centerX/b.x,centerY/b.top,(ink.height-centerY)/b.bottom);
+    if(item.wings)scale=Math.min(scale,(centerY-top)/b.top,(ink.height-centerY-bottom)/b.bottom);
   }
   ctx.setTransform(scale,0,0,scale,centerX,centerY);
   ctx.lineCap=ctx.lineJoin='round';
@@ -799,11 +1308,11 @@ function stopGrowth(){
 function resetSurface(){
   if(!growth)return;
   growth.surface.width=ink.width;growth.surface.height=ink.height;
-  growth.index=growth.count=0;
+  growth.index=growth.count=0;growth.print=undefined;
 }
 function watch(){
   if(growth){stopGrowth();return}
-  if(playing || pending)return;
+  if(playing || pending || flight)return;
   window.kiteFX?.('leaf');
   hideCursor();
   byId('toast').hidden=true;
@@ -812,6 +1321,7 @@ function watch(){
     const from=duration;
     if(motion.matches)duration+=650;
     else if(item.garden)duration+=2400;
+    else if(item.wings)duration+=1480;
     else if(typeof item==='function')duration+=item===stems?1050:650;
     else duration+=Math.min(3900,200+Math.sqrt(item.points.length)*115);
     return {item,from,until:duration};
@@ -840,11 +1350,21 @@ function advanceGrowth(now){
         while(run.count<amount)dab(item,run.count++);
       }
       if(run.fraction<1)return;
-      run.index++;run.count=0;
+      run.index++;run.count=0;run.print=undefined;
     }
   });
 }
 function unfold(item,t){
+  if(item.wings){
+    const [,order,zoom,ribbon]=item.wings;
+    if(growth.print===undefined)growth.print=wingPrint(growth.surface);
+    ctx.save();ctx.resetTransform();ctx.globalAlpha=Math.min(1,t*2);ctx.drawImage(ground,0,0);ctx.restore();
+    const unfold=1-(1-t)**3;
+    at(0,0,0,zoom*(.18+.82*unfold),()=>{
+      wingPortrait(growth.print,order,ribbon,.1+.9*unfold);
+    });
+    return;
+  }
   if(item.garden){item.garden(t);return}
   const index=starter.indexOf(item);
   const [x,y]=[[0,0],[0,146],[116,-74],[-191,20],[91,47],[-52,-21],[0,0]][index];
@@ -939,14 +1459,16 @@ function replay(){
     if(typeof item==='function')item();
     else for(let i=0;i<item.points.length;i++)dab(item,i);
   }
+  if(flight)layoutFlight();
   sync();refresh();
 }
 function moveHistory(from,to){
-  if(playing || !from.length || pending)return;
+  if(playing || flight || !from.length || pending)return;
   stopGrowth();
   const item=from.pop();
   to.push(item);
   if(item.photo)applyBrush(from===past?item.before:item.after);
+  else if(item.wings)resize(item.view);
   else if(item==='clear'||item.garden||from===future&&item.undoneAt!==layout)resize();
   else{
     if(from===past&&item.points)item.undoneAt=layout;
@@ -954,7 +1476,7 @@ function moveHistory(from,to){
   }
 }
 function clearArt(){
-  if(playing || pending || !past.length || past.at(-1)==='clear')return;
+  if(playing || flight || pending || !past.length || past.at(-1)==='clear')return;
   stopGrowth();
   future.length=0;past.push('clear');replay();notice('Canvas cleared · Undo to restore');
 }
@@ -972,6 +1494,7 @@ function point(e){
 // Star Bloom has separate state from the sketchbook. Bringing the finished
 // garden into the sketchbook is one undoable edit, including its colors.
 function switchMode(){
+  if(flight){leaveFlight();return}
   stopGrowth();fireflies=null;
   finish();releaseTrace();
   byId('toast').hidden=true;
@@ -985,6 +1508,7 @@ function releaseTrace(){
   if(!tracing)return;
   const id=tracing.id;tracing=null;
   if(art.hasPointerCapture(id))art.releasePointerCapture(id);
+  if(flight)syncFlight();
 }
 function gardenStamp(page,count,picks){
   const stamp=()=>{wipe();garden(page,count,picks)};
@@ -1132,6 +1656,13 @@ function finish(cancel=false){
   else{past.push(item);future.length=0;sync()}
 }
 art.addEventListener('pointerdown',e=>{
+  if(flight){
+    if(tracing||e.button!==0||flight.order.length+flight.queue.length===5)return;
+    e.preventDefault();art.focus({preventScroll:true});art.setPointerCapture(e.pointerId);
+    tracing={id:e.pointerId};flight.keys=false;
+    if(flight.order.length||flight.queue.length)flight.ribbon=false;
+    guideFlight(e);syncFlight();return;
+  }
   if(playing&&!byId('pages').hidden){
     closeMenus();art.focus({preventScroll:true});return;
   }
@@ -1143,9 +1674,14 @@ art.addEventListener('pointerdown',e=>{
   window.kiteFX?.(tool==='stars'?'trace':'leaf');
   pending={pointer:e.pointerId,tool:penRubber?'eraser':tool,copies:currentCopies,style:strokeStyle(),
     width:penRubber?sizes[size]*3:brushWidth(),points:[],travel:0,count:0,bounds:{x:0,top:0,bottom:0}};
-  mark(e);cursor(e);
+  emptyPrompt();mark(e);cursor(e);
 });
 art.addEventListener('pointermove',e=>{
+  if(flight){
+    if(tracing?.id!==e.pointerId)return;
+    for(const sample of e.getCoalescedEvents?.()??[])guideFlight(sample);
+    guideFlight(e);return;
+  }
   if(playing){
     if(tracing?.id!==e.pointerId)return;
     for(const sample of e.getCoalescedEvents?.()??[])trace(sample);
@@ -1160,6 +1696,7 @@ art.addEventListener('pointermove',e=>{
   }
 });
 art.addEventListener('pointerup',e=>{
+  if(flight){if(tracing?.id===e.pointerId){guideFlight(e);releaseTrace()}return}
   if(playing){if(tracing?.id===e.pointerId){trace(e);releaseTrace()}return}
   if(pending?.pointer!==e.pointerId)return;
   mark(e);finish();
@@ -1187,13 +1724,31 @@ function pop(id,name){
   byId(id).hidden=!open;byId(name).setAttribute('aria-expanded',String(open));
 }
 function pressed(button,on){button.setAttribute('aria-pressed',String(on))}
+function emptyPrompt(){
+  const tip=byId('emptyTip');
+  const blank=!playing&&!flight&&!pending&&(!past.length||past.at(-1)==='clear'
+    ||past.at(-1).tool==='eraser'&&visibleItems().every(mark=>mark.tool==='eraser'));
+  tip.hidden=!blank;
+  document.body.classList.toggle('awaiting',blank);
+  if(!blank)return;
+  tip.dataset.tool=tool;
+  const action={
+    brush:symmetry?'Drag to draw a mirror image':'Drag to draw',
+    flower:symmetry?'Drag to plant matching flowers':'Drag to plant flowers',
+    vine:symmetry?'Drag to grow twin vines':'Drag to grow a vine',
+    stars:symmetry?'Drag to make twin star trails':'Drag to make a star trail',
+    eraser:'Choose a brush to start'
+  };
+  byId('emptyAction').textContent=radial&&tool!=='eraser'?'Drag to make a kaleidoscope':action[tool];
+}
 function syncFolds(){
+  emptyPrompt();
   currentCopies=reflections();
   pressed(byId('mirror'),symmetry && !radial);
   pressed(byId('fold'),radial);
-  byId('guide').hidden=playing || !symmetry || radial;
+  byId('guide').hidden=playing || !!flight || !symmetry || radial;
   const lines=byId('spokes');
-  lines.hidden=playing || !radial;
+  lines.hidden=playing || !!flight || !radial;
   if(lines.hidden){byId('echoes').hidden=true;return}
   lines.style.left=centerX/ratio+'px';lines.style.top=centerY/ratio+'px';
   byId('degrees').textContent=Math.round(rotation*360/turn)+'°';
@@ -1258,10 +1813,13 @@ function syncGarden(){
 }
 function sync(){
   document.body.classList.toggle('playing',playing);
+  document.body.classList.toggle('flying',!!flight);
   watchState();
-  art.setAttribute('aria-label',playing?'Star Bloom. Tap or trace the shining stars, or press Space to visit the next one. Press G to return to free drawing.':'Ink Garden. Draw with mouse, pen or touch. Press B for brush, F for flowers, V for vines, S for sparkles, E to erase, M to mirror or K for kaleidoscope.');
-  byId('modeText').textContent=playing?'Free draw':'Star Bloom';
-  byId('tools').hidden=playing;byId('bloom').hidden=!playing;
+  if(flight)syncFlight();
+  else art.setAttribute('aria-label',playing?'Star Bloom. Tap or trace the shining stars, or press Space to visit the next one. Press G to return to free drawing.':'Ink Garden. Draw with mouse, pen or touch. Press B for brush, F for flowers, V for vines, S for sparkles, E to erase, M to mirror, K for kaleidoscope or J to turn the drawing into butterfly wings.');
+  byId('modeText').textContent=playing||flight?'Free draw':'Star Bloom';
+  byId('tools').hidden=playing||!!flight;byId('bloom').hidden=!playing;
+  byId('flightDock').hidden=!flight;
   byId('beacon').hidden=true;
   if(playing)syncGarden();
   byId('undo').disabled=!past.length;
@@ -1353,7 +1911,7 @@ function readSketch(text){
   if(!tuple(data,3)||data[0]!==1||!validBrush(data[1]))return null;
   const marks=data[2],photo=[];
   if(!Array.isArray(marks)||!marks.length||marks.length>strokeLimit)return null;
-  let remaining=pointLimit,work=120000,painted=false;
+  let remaining=pointLimit,work=120000,painted=false,butterflies=0;
   for(const [i,mark] of marks.entries()){
     if(integer(mark,0,starter.length-1)){
       if(mark!==i||i>0&&photo[i-1]!==starter[i-1])return null;
@@ -1363,6 +1921,12 @@ function readSketch(text){
       if(!integer(page,0,species.length-1)||!integer(count,0,species[page].stars.length)
         ||!picks.every(tint=>integer(tint,0,tints.length-1)))return null;
       photo.push(gardenStamp(page,count,picks));painted=true;
+    }else if(tuple(mark,4)&&mark[0]===-1){
+      const [,order,zoom,ribbon]=mark;
+      if(++butterflies>6||!tuple(order,5)||new Set(order).size!==5
+        ||!order.every(id=>integer(id,0,4))||!Number.isFinite(zoom)||zoom<.1||zoom>8
+        ||typeof ribbon!=='boolean')return null;
+      photo.push(wingStamp(order,zoom,ribbon));painted=true;
     }else{
       if(!tuple(mark,6))return null;
       const [index,tone,n,degrees,light,points]=mark;
@@ -1392,13 +1956,14 @@ function readSketch(text){
   return painted?{photo,after:data[1]}:null;
 }
 function saveSketch(){
-  if(pending||growth)return null;
+  if(pending||growth||flight&&!flight.done)return null;
   const items=playing?[gardenStamp(stage,linked,choices)]:visibleItems();
+  if(flight)items.push(wingStamp(flight.order,flight.zoom,flight.ribbon));
   if(!items.length||items.length>strokeLimit)return null;
   const marks=[];
   let remaining=pointLimit;
   for(const item of items){
-    if(typeof item==='function')marks.push(item.bloom??starter.indexOf(item));
+    if(typeof item==='function')marks.push(item.wings??item.bloom??starter.indexOf(item));
     else{
       remaining-=item.points.length;
       if(remaining<0)return null;
@@ -1412,7 +1977,7 @@ function openSketch(text){
   if(pending||tracing)return false;
   const item=readSketch(text);
   if(!item)return false;
-  stopGrowth();fireflies=null;playing=false;
+  stopGrowth();fireflies=null;playing=false;flight=null;
   byId('burst').hidden=byId('toast').hidden=true;
   // Keep the previous two opened pages available without retaining the
   // entire album in memory as the user opens one drawing after another.
@@ -1443,6 +2008,9 @@ bind('redo',()=>moveHistory(future,past));
 bind('watch',watch);
 bind('clear',clearArt);
 bind('mode',switchMode);
+bind('fly',startFlight);
+bind('flyAgain',startFlight);
+bind('keepWings',()=>leaveFlight(true));
 bind('advance',nextPage);
 byId('pageMenu').addEventListener('click',()=>{
   if(!playing||!blooms)return;
@@ -1530,9 +2098,9 @@ window.addEventListener('keydown',e=>{
   if(playing&&key==='escape'&&!byId('pages').hidden){
     closeMenus();byId('pageMenu').focus?.({preventScroll:true});return;
   }
-  if(key==='escape'){closeMenus();stopGrowth();finish(true);if(playing)switchMode();return}
+  if(key==='escape'){closeMenus();stopGrowth();finish(true);if(playing||flight)switchMode();return}
   if(e.target===byId('hue') || e.altKey || pending)return;
-  if(playing && (e.ctrlKey || e.metaKey))return;
+  if((playing||flight) && (e.ctrlKey || e.metaKey))return;
   if(e.metaKey || e.ctrlKey){
     if(key==='z' || key==='y'){
       e.preventDefault();byId(key==='y'||e.shiftKey?'redo':'undo').click();
@@ -1540,6 +2108,8 @@ window.addEventListener('keydown',e=>{
     return;
   }
   if(key==='g'){e.preventDefault();if(!e.repeat)byId('mode').click();return}
+  if(key==='j'){e.preventDefault();if(!e.repeat){if(flight)leaveFlight();else startFlight()}return}
+  if(flight){flightKey(e,key);return}
   if(playing){
     if(blooms&&(key==='pageup'||key==='pagedown')){
       e.preventDefault();
@@ -1600,12 +2170,12 @@ window.addEventListener('message',e=>{
     const id=e.data.id,sketch=saveSketch();
     compose(false,true);
     snapshotPNG(blob=>parent.postMessage({type:'kite-photo',id,blob,...(sketch?{sketch}:{})},'*'));
-    if(playing && !complete())compose();
+    if(playing && !complete() || flight)compose();
   }
   if(e.data.type==='kite-ink-export'){
     compose(true);
     const dataUrl=art.toDataURL('image/png');
-    if(playing || growth)refresh();
+    if(playing || growth || flight)refresh();
     if(dataUrl.length<=10000000 && dataUrl.startsWith('data:image/png;base64,')){
       parent.postMessage({type:'kite-ink-png',dataUrl},'*');
     }

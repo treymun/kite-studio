@@ -143,13 +143,52 @@ internal static class Smoke
         string path=Path.Combine(Path.GetDirectoryName(args[2]),name+".png");
         using(var output=File.Create(path)) await view.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,output);
     }
-    private static async Task FrameReady(CoreWebView2Frame frame, string test) {
+    private static async Task FrameReady(CoreWebView2Frame frame, string test,int attempts=65) {
         if(frame==null)throw new Exception("Expected a new preview frame.");
-        for(int n=0; n<65; n++){
+        for(int n=0; n<attempts; n++){
             if(await frame.ExecuteScriptAsync("Boolean("+test+")")=="true")return;
             await Task.Delay(100);
         }
         throw new Exception("Demo integration failed: "+test);
+    }
+    private static async Task TestIdeas(CoreWebView2 view,string[] args){
+        await view.ExecuteScriptAsync("KiteIdeas.policy({model:'gpt-5.4-mini',mode:'effort',level:'medium',choices:['default','none','low','medium','high','xhigh']});setDraft('Make a tiny ice world.');$('options').click()");
+        await Require(view,"$('ideaDraft')?.value==='Make a tiny ice world.' && !$('addView').disabled");
+        foreach(var key in new[]{"side","maze","walk","race","chase"}){
+            await view.ExecuteScriptAsync("document.querySelector('[data-style="+key+"]').click()");
+            await Snapshot(view,args,"idea-"+key);
+            // Complete each one-button sample with the visible controls.
+            int finish=key=="maze"?7:3;
+            if(key=="maze")await view.ExecuteScriptAsync("$('tryStyle').click()");
+            for(int step=1;step<=finish;step++){
+                await view.ExecuteScriptAsync("$('tryStyle').dispatchEvent(new KeyboardEvent('keydown',{key:' ',code:'Space',bubbles:true}))");
+                string expected=step==finish?"Play again":step+" / "+finish;
+                await Require(view,"document.querySelector('.tryCue').textContent==='"+expected+"' && $('ideaDraft').value==='Make a tiny ice world.'");
+            }
+            await view.ExecuteScriptAsync("document.querySelector('[data-style="+key+"]').click()");
+        }
+        await view.ExecuteScriptAsync("$('addView').click();document.querySelector('[data-tab=\"2\"]').click();document.querySelector('[data-choice=phone]').click()");
+        await Snapshot(view,args,"idea-extras");
+        await Require(view,"$('ideaDraft').value.includes('touch controls') && $('ideaDraft').value.includes('Three.js') && !project.busy");
+        await view.ExecuteScriptAsync("$('ideaApply').click();$('thinking').click()");
+        await Require(view,"$('prompt').value.includes('ice world') && document.querySelector('[data-effort=medium]')?.getAttribute('aria-pressed')==='true'");
+        await Snapshot(view,args,"thinking");
+        await view.ExecuteScriptAsync("document.querySelector('[data-effort=high]').click()");
+        await Require(view,"KiteIdeas.override()==='high' && !$('dialog').open");
+        await Snapshot(view,args,"idea-composed");
+        await view.ExecuteScriptAsync("$('options').click();document.querySelector('[data-style=maze]').click();$('addView').click()");
+        await Require(view,"!$('ideaDraft').value.includes('Three.js') && $('ideaDraft').value.includes('touch controls') && $('ideaDraft').value.includes('ice world')");
+        await view.ExecuteScriptAsync("$('close').click();$('theme').click();$('options').click();document.querySelector('[data-tab=\"1\"]').click()");
+        await Snapshot(view,args,"idea-apps");
+        await view.ExecuteScriptAsync("$('close').click();$('theme').click();setDraft('Make a game in C++');$('options').click();document.querySelector('[data-tab=\"0\"]').click();document.querySelector('[data-style=walk]').click()");
+        await Require(view,"$('addView').disabled && $('threeQuick').hidden");
+        await view.ExecuteScriptAsync("$('close').click();setDraft('A'.repeat(4989));$('threeQuick').click()");
+        await Require(view,"$('prompt').value.length===4989 && !project.busy");
+        await view.ExecuteScriptAsync("$('toast').hidden=true;setDraft('Make a castle.');$('threeQuick').click();$('options').click();document.querySelector('[data-style=race]').click();$('addView').click();$('ideaApply').click()");
+        await Require(view,"$('prompt').value.match(/Three.js/g).length===1 && $('prompt').value.includes('castle')");
+        await view.ExecuteScriptAsync("KiteIdeas.policy({model:'kimi-k3',level:'default',choices:[],mode:'automatic'});$('thinking').click()");
+        await Require(view,"!KiteIdeas.override() && document.querySelector('[data-effort=default]')?.disabled");
+        await view.ExecuteScriptAsync("$('close').click();setDraft('');KiteIdeas.policy(null);paint()");
     }
     private static async Task TestClient(StudioWindow window, CoreWebView2 view, string[] args) {
         // Keep the automated input target focused inside the invisible
@@ -193,6 +232,22 @@ internal static class Smoke
         else await fox.ExecuteScriptAsync("document.dispatchEvent(new KeyboardEvent('keydown',{key:'p',code:'KeyP',bubbles:true}));document.getElementById('home').click()");
         await FrameReady(fox,"!document.getElementById('start').hidden");
         await fox.ExecuteScriptAsync("document.getElementById('prior').click()");
+        await fox.ExecuteScriptAsync("el('routeName').click()");
+        await FrameReady(fox,"!el('routes').hidden");
+        await Snapshot(view,args,"routes");
+        await fox.ExecuteScriptAsync("el('dragonPlay').click();el('start').click()");
+        await FrameReady(fox,"dragon && playing");
+        await fox.ExecuteScriptAsync(@"window.dragonTest=setInterval(()=>{
+            if(!dragon||dragon.lit>=5&&dragon.phase==='carry'){clearInterval(window.dragonTest);return}
+            if(paused)el('resume').click();el('pulse').click()
+        },180)");
+        await FrameReady(fox,"dragon.lit>=5 && dragon.phase==='carry'",350);
+        await Snapshot(view,args,"dragon");
+        await fox.ExecuteScriptAsync("window.lastStars=setInterval(()=>{if(!dragon||dragon.lit===9){clearInterval(window.lastStars);return}if(paused)el('resume').click();el('pulse').click()},180)");
+        await FrameReady(fox,"dragon?.phase==='awake'",300);
+        await Snapshot(view,args,"dragon-awake");
+        await FrameReady(fox,"!playing && !el('start').hidden");
+        await fox.ExecuteScriptAsync("chooseRoute(0)");
         await view.ExecuteScriptAsync("$('appearance').click();document.querySelector('.sceneChoices button:nth-child(2)').click()");
         await Snapshot(view,args,"appearance");
         await view.ExecuteScriptAsync("$('close').click();$('home').click()");
@@ -205,6 +260,18 @@ internal static class Smoke
         await TakePhoto(view);
         var solar=latestFrame;
         await FrameReady(solar,"document.getElementById('fly')");
+        await solar.ExecuteScriptAsync("el('whales').click()");
+        await FrameReady(solar,"mission?.sea && !el('shoal').hidden");
+        await Snapshot(view,args,"whale");
+        await solar.ExecuteScriptAsync("window.lastPearl=-1;window.whaleTest=setInterval(()=>{if(!mission?.sea||mission.done){clearInterval(window.whaleTest);return} if(mission.sea.count!==window.lastPearl){window.lastPearl=mission.sea.count;const {x,y}=mission.sea.pearl;aim(x,y)}},65)");
+        await FrameReady(solar,"mission.sea.count>=4",170);
+        await Snapshot(view,args,"whale-swim");
+        await FrameReady(solar,"mission.done && !el('pod').hidden && (mission.victory>1 || reduced.matches)",240);
+        await Snapshot(view,args,"whale-pod");
+        await solar.ExecuteScriptAsync("el('moonflight').click()");
+        await FrameReady(solar,"mission?.sea?.night && !el('shoal').hidden");
+        await Snapshot(view,args,"whale-night");
+        await solar.ExecuteScriptAsync("el('back').click()");
         await solar.ExecuteScriptAsync("document.getElementById('fly').click()");
         await FrameReady(solar,"!document.getElementById('flight').hidden");
         await solar.ExecuteScriptAsync("document.getElementById('stage').dispatchEvent(new KeyboardEvent('keydown',{key:'5',code:'Digit5',bubbles:true}))");
@@ -276,6 +343,18 @@ internal static class Smoke
         await Snapshot(view,args,"ink");
         var garden=latestFrame;
         await FrameReady(garden,"document.getElementById('mode')");
+        await garden.ExecuteScriptAsync("byId('fly').click()");
+        await FrameReady(garden,"flight && !byId('flightDock').hidden");
+        await Snapshot(view,args,"butterfly");
+        for(int n=0;n<5;n++){
+            await garden.ExecuteScriptAsync("byId('art').dispatchEvent(new KeyboardEvent('keydown',{key:' ',code:'Space',bubbles:true}))");
+            await Task.Delay(165);
+        }
+        await FrameReady(garden,"flight?.done && !byId('keepWings').hidden",120);
+        await Snapshot(view,args,"butterfly-finish");
+        await garden.ExecuteScriptAsync("byId('keepWings').click()");
+        await Snapshot(view,args,"wings");
+        await garden.ExecuteScriptAsync("byId('undo').click()");
         await garden.ExecuteScriptAsync("document.getElementById('watch').click()");
         await FrameReady(garden,"document.body.classList.contains('watching')");
         await Task.Delay(2900);
@@ -394,15 +473,40 @@ internal static class Smoke
         window.ClientSize=new System.Drawing.Size((int)(390*scale),(int)(615*scale));
         await Require(view,"innerWidth<420 && $('mobile').offsetWidth && !$('conversation').offsetWidth");
         await Snapshot(view,args,"narrow");
+        await fox.ExecuteScriptAsync("el('routeName').click()");
+        await Snapshot(view,args,"narrow-routes");
+        await fox.ExecuteScriptAsync("el('dragonPlay').click();el('start').click();el('pulse').click()");
+        await FrameReady(fox,"dragon && playing");
+        await Snapshot(view,args,"narrow-dragon");
+        await fox.ExecuteScriptAsync("if(!paused)el('pause').click();el('home').click();chooseRoute(0)");
         await view.ExecuteScriptAsync("show(orbit)");
         await Task.Delay(650);
         await Snapshot(view,args,"narrow-orbit");
+        await solar.ExecuteScriptAsync("el('whales').click()");
+        await FrameReady(solar,"mission?.sea && !el('shoal').hidden");
+        await Snapshot(view,args,"narrow-whale");
+        await solar.ExecuteScriptAsync("el('back').click()");
         await view.ExecuteScriptAsync("show(ink)");
         await Snapshot(view,args,"narrow-ink");
+        await garden.ExecuteScriptAsync("byId('fly').click()");
+        await FrameReady(garden,"flight && !byId('flightDock').hidden");
+        await Snapshot(view,args,"narrow-butterfly");
+        await garden.ExecuteScriptAsync("byId('mode').click()");
         await view.ExecuteScriptAsync("show(sample)");
         await view.ExecuteScriptAsync("$('mobileChat').click()");
         await Require(view,"$('conversation').offsetWidth && !$('stage').offsetWidth && document.body.scrollWidth===innerWidth");
         await Snapshot(view,args,"narrow-chat");
+        await view.ExecuteScriptAsync("setDraft('Build a game on the moon');$('options').click();document.querySelector('[data-tab=\"0\"]').click();document.querySelector('[data-style=chase]').click();$('addView').click()");
+        await Require(view,"$('ideaDraft').value.includes('Three.js') && $('dialog').scrollWidth<=$('dialog').clientWidth+1");
+        await Snapshot(view,args,"narrow-plan");
+        await view.ExecuteScriptAsync("document.querySelector('[data-style=side]').click()");
+        string center=await view.ExecuteScriptAsync("(()=>{const r=$('tryStyle').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
+        await view.CallDevToolsProtocolMethodAsync("Input.dispatchTouchEvent","{\"type\":\"touchStart\",\"touchPoints\":["+center+"]}");
+        await view.CallDevToolsProtocolMethodAsync("Input.dispatchTouchEvent","{\"type\":\"touchEnd\",\"touchPoints\":[]}");
+        await Require(view,"document.querySelector('.tryCue').textContent==='1 / 3'");
+        await view.ExecuteScriptAsync("$('ideaApply').click();$('options').click()");
+        await Require(view,"$('ideaDraft').value.includes('moon') && !connected()");
+        await view.ExecuteScriptAsync("$('close').click();KiteIdeas.usedPlan();setDraft('');$('toast').hidden=true");
         await view.ExecuteScriptAsync("$('mobilePreview').click();pair()");
         await Snapshot(view,args,"narrow-pairing");
         window.MinimumSize=originalMin;
@@ -440,6 +544,7 @@ internal static class Smoke
         await view.ExecuteScriptAsync("document.querySelector('.welcome .row:nth-of-type(2)').click()");
         await Require(view,"isTest && $('prompt').value.includes('stars')");
         await view.ExecuteScriptAsync("isTest=false;$('prompt').value='';paint();preview()");
+        await TestIdeas(view,args);
         await Snapshot(view,args,"empty");
         await view.ExecuteScriptAsync("const beforeJob=project;project={...project,title:'Sky Islands',busy:true,buildId:'fixture',messages:[{role:'user',text:'Build a floating island with a lighthouse in Three.js.'}],status:'Working in OpenCode'};paint();preview();project.status='Editing project files';updateStatus();document.querySelector('.buildLog summary').click()");
         await Require(view,"document.querySelectorAll('.buildLog li').length===2 && document.querySelector('.buildScene span')?.textContent==='Editing project files'");
@@ -595,7 +700,7 @@ internal static class Smoke
         Application.EnableVisualStyles();
         int code = 1;
         using (var window = new StudioWindow())
-        using (var deadline = new Timer { Interval = args.Length > 1 ? (Extended ? 245000 : 150000) : 45000 })
+        using (var deadline = new Timer { Interval = args.Length > 1 ? (Extended ? 320000 : 210000) : 45000 })
         {
             window.ShowInTaskbar = false;
             window.Opacity = 0;

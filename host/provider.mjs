@@ -1,5 +1,6 @@
 // Run on the trusted PC, either inside Kite Host or as a separate process outside the build VM.
 import { randomUUID, timingSafeEqual } from 'node:crypto'
+import catalog from './efforts.json' with { type: 'json' }
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { homedir } from 'node:os'
@@ -150,7 +151,17 @@ function conversation(messages) {
 
 // Build a fresh request. The caller cannot supply a URL, credentials, routing flags,
 // provider-hosted tools, multiple completions, attachments, or arbitrary extra fields.
-function prepare(body, settings) {
+// Only the host selects the model. Synthetic or unrecognized model IDs get
+// provider defaults. Never forward a caller's raw inference options.
+export function reasoningPolicy({provider, model, effort = 'default', allowEffort = false}) {
+  const family = Object.hasOwn(catalog, provider) ? catalog[provider] : {}
+  const levels = Object.hasOwn(family, model) ? family[model] : []
+  if (effort !== 'default' && !levels.includes(effort)) throw new Error('Unsupported reasoning level for this model.')
+  const choices = allowEffort === true && levels.length ? ['default', ...levels] : []
+  return {model, level: effort, choices, mode: !levels.length ? 'automatic' : provider === 'anthropic' ? 'budget' : 'effort'}
+}
+
+function prepare(body, settings, effort) {
   check(body?.model === settings.model, 'The configured model is required.')
   check(Array.isArray(body.messages) && body.messages.length > 0)
   check(body.n == null || body.n === 1)
@@ -170,6 +181,14 @@ function prepare(body, settings) {
     out.max_completion_tokens = limit
     out.store = false
   } else out.max_tokens = limit
+  if (effort !== undefined && effort !== 'default') {
+    reasoningPolicy({...settings, effort})
+    if (settings.provider === 'anthropic') {
+      const budget = {low: 1024, medium: 2048, high: 4096}[effort]
+      check(limit > budget, 'This reasoning level needs more output space. Choose a lower level.')
+      out.thinking = {type: 'enabled', budget_tokens: budget}
+    } else out.reasoning_effort = effort
+  }
   if (settings.textOnly) return out
   if (out.stream && body.stream_options?.include_usage === true) out.stream_options = { include_usage: true }
   if (body.tools != null) {
@@ -258,6 +277,7 @@ function providerHeaders(settings, getSessionId) {
 export function createProviderBridge(env = process.env, {
   request = fetch,
   getSessionId,
+  getEffort,
   onStatus,
   utcDay = () => new Date().toISOString().slice(0, 10),
   usageDir = join(homedir(), '.kite-studio', 'provider-usage'),
@@ -300,7 +320,7 @@ export function createProviderBridge(env = process.env, {
     req.setTimeout(15_000, () => req.destroy())
     try {
       const body = await readJSON(req)
-      const data = prepare(body, settings)
+      const data = prepare(body, settings, getEffort?.())
       req.setTimeout(0)
       abort.signal.throwIfAborted()
       const headers = providerHeaders(settings, getSessionId)

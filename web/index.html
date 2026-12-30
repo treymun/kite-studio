@@ -10,10 +10,12 @@
 <link rel="stylesheet" href="editor.css">
 <link rel="stylesheet" href="workbench.css">
 <link rel="stylesheet" href="photos.css">
+<link rel="stylesheet" href="ideas.css">
 <link rel="preload" as="image" href="dusk.png">
 <title>Kite Studio</title>
 <script src="syntax.js" defer></script>
 <script src="app.js" defer></script>
+<script src="ideas.js" defer></script>
 <script src="editor.js" defer></script>
 <script src="workbench.js" defer></script>
 <script src="studio.js" defer></script>
@@ -24,7 +26,7 @@
   <button id="home" class="brand" title="Projects (Ctrl+K)" aria-label="Projects"><img src="kite.svg" alt=""><span>Kite Studio</span></button>
   <span class="slash"></span>
   <button id="switch" class="bare" aria-label="Switch project"><span id="title">Starcatcher</span><i data-icon="down"></i></button>
-  <button id="add" class="bare icon" title="New project" aria-label="New project"><i data-icon="add"></i></button>
+  <button id="add" class="bare" title="New project" aria-label="New project"><i data-icon="add"></i><span>New project</span></button>
   <div class="grow"></div>
   <button id="appearance" class="bare icon" title="Appearance" aria-label="Appearance"><i data-icon="palette"></i></button>
   <button id="theme" class="bare icon" aria-label="Light theme" title="Light theme"><i data-icon="sun"></i></button>
@@ -41,7 +43,12 @@
       <div id="ideas"></div>
       <form id="chat">
         <textarea id="prompt" rows="2" maxlength="5000" aria-label="Message" placeholder="Describe a change…"></textarea>
-        <div class="chatFoot"><i data-icon="model"></i><span id="model">Sample replies</span><button id="send" class="send icon" aria-label="Send" title="Send"><i data-icon="arrow"></i></button></div>
+        <div class="chatFoot">
+          <button type="button" id="options" class="bare" hidden></button>
+          <span id="model">Sample replies</span>
+          <button type="button" id="thinking" class="bare" hidden></button>
+          <button id="send" class="send icon" aria-label="Send" title="Send"><i data-icon="arrow"></i></button>
+        </div>
       </form>
     </div>
   </section>

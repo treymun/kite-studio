@@ -14,7 +14,7 @@ const uuid=new RegExp('^'+uuidPattern+'$');
 const projectRoute=new RegExp('^/api/projects/('+uuidPattern+')(?:/(send|stop|status|draw|rename|archive|restore|versions(?:/('+uuidPattern+'))?))?$');
 const web = new URL('../web/',import.meta.url);
 const publicFiles = new Map([
-  'index.html','style.css','studio.css','editor.css','workbench.css','photos.css','app.js','studio.js','editor.js','workbench.js','photos.js','syntax.js','starcatcher.html','ink.html','orbit.html',
+  'index.html','style.css','studio.css','editor.css','workbench.css','photos.css','ideas.css','ideas.js','app.js','studio.js','editor.js','workbench.js','photos.js','syntax.js','starcatcher.html','ink.html','orbit.html',
   'kite.svg','dusk.png','aurora.png','dawn.png','covers.svg','skies.svg','app.webmanifest','three.min.js','three-license.txt'
 ].map(name => ['/'+name, name]));
 const types = {html:'text/html',css:'text/css',js:'application/javascript',svg:'image/svg+xml',png:'image/png',webmanifest:'application/manifest+json',txt:'text/plain'};
@@ -247,7 +247,7 @@ export function createStudio({dir,agent,art,publicOrigin,now=Date.now,onDevices=
     }
     Object.assign(p,next);
   }
-  async function run(p,prompt,abort,draw){
+  async function run(p,prompt,abort,draw,effort){
     const signal=abort.signal;
     let changes;
     try {
@@ -259,6 +259,7 @@ export function createStudio({dir,agent,art,publicOrigin,now=Date.now,onDevices=
           messages:history(p,message('art','Your picture is ready. Save it before making another one.'))};
       }else{
         const result=await agent.run({id:p.id,prompt,sessionId:p.sessionId,signal,
+          ...(effort && {effort}),
           ...(p.images?.[0]?.dataUrl && {hasArtwork:true}),
           ...(agent.test && {previousHtml:p.html}),
           onUpdate(update){
@@ -339,7 +340,8 @@ export function createStudio({dir,agent,art,publicOrigin,now=Date.now,onDevices=
       if(path==='/api/disconnect' && req.method==='POST'){devices.delete(digest(token));saveDevices();return reply(200,{});}
       if(req.method==='GET' && (path==='/api/projects' || path==='/api/projects/archived')){
         const projects=library(path==='/api/projects/archived').sort((a,b)=>b.modified-a.modified).map(summary);
-        return reply(200,{projects,...(canRemix && path==='/api/projects' && {canRemix:true})});
+        return reply(200,{projects,...(canRemix && path==='/api/projects' && {canRemix:true}),
+          ...(agent.reasoning && path==='/api/projects' && {reasoning:agent.reasoning})});
       }
       if(req.method==='POST' && (path==='/api/projects' || (path==='/api/remix' && canRemix))){
         const remix=path==='/api/remix';
@@ -401,6 +403,10 @@ export function createStudio({dir,agent,art,publicOrigin,now=Date.now,onDevices=
         const body=await input(req);checkDevice();requireActive(p);
         checkRevision(p,body);
         const draw=pathMatch[2]==='draw';
+        if(Object.hasOwn(body,'effort') && (draw || typeof body.effort!=='string' ||
+            !agent.reasoning?.choices.includes(body.effort))){
+          throw new Fault(400,'This thinking level is unavailable. Refresh projects or use the host setting.');
+        }
         if(draw && !art)throw new Fault(403,'Image generation is off on this host.');
         const prompt=validText(body.prompt,draw?1000:5000);
         if(active)throw new Fault(409,'A build is already running. Finish or stop it first.');
@@ -414,7 +420,7 @@ export function createStudio({dir,agent,art,publicOrigin,now=Date.now,onDevices=
         const accepted=body.compact===true && Object.hasOwn(body,'expectedRevision')
           ? {...summary(p),compact:true,status:p.status,message:p.messages.at(-1)}
           : view(p);
-        reply(202,accepted);void run(p,prompt,active.abort,draw);return;
+        reply(202,accepted);void run(p,prompt,active.abort,draw,body.effort);return;
       }
       throw new Fault(405,'Unknown action.');
     }catch(e){if(!res.headersSent)reply(e instanceof Fault ? e.code : 500,{error:e instanceof Fault?e.message:'Host unavailable. Check storage and settings.'});}
