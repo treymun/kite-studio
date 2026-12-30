@@ -9,6 +9,10 @@ const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
 const sessionID = /^ses[a-zA-Z0-9_-]{1,100}$/
 const maxHTML = 900_000
 const maxCpp = 900_000
+// Windows stores projects under the signed-in user's local profile. Preserve
+// accented, decomposed and non-Latin names verbatim in paths and permissions.
+const windowsFolder = /^\.?[\p{L}\p{N}_-][\p{L}\p{N}\p{M}_. -]*$/u
+const linuxFolder = /^\.?[a-zA-Z0-9_-][a-zA-Z0-9_. -]*$/
 const projectFormats = [
   'For a C++ project, respond with one complete .cpp source file in a single fenced cpp block, including on revisions. List the required compiler, language standard and libraries outside the block. Source only. Do not compile, run or claim to have tested it.',
   engineGuide,
@@ -195,7 +199,8 @@ export class OpenCode {
     this.#approve=approve
     this.#paths = /^[a-zA-Z]:[\\/]/.test(root) ? win32 : posix
     const parts = root.replaceAll('\\', '/').replace(/\/$/, '').split('/')
-    if ((this.#paths === posix && !root.startsWith('/')) || !parts.slice(1).every(part => /^\.?[a-zA-Z0-9_-][a-zA-Z0-9_. -]*$/.test(part)) || !parts[1]) {
+    const folder = this.#paths === win32 ? windowsFolder : linuxFolder
+    if ((this.#paths === posix && !root.startsWith('/')) || !parts.slice(1).every(part => folder.test(part)) || !parts[1]) {
       throw failed('Use an absolute Linux or Windows projects path without special characters.')
     }
     this.#url = endpoint.origin + '/api/'

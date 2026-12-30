@@ -27,6 +27,15 @@
   font:12px/16px var(--mono);white-space:nowrap;
 }
 .kite-editor .ke-spacer {flex:1}
+.kite-editor .editLesson {
+  flex:none;display:flex;align-items:center;gap:5px;padding:6px 10px;
+  border-bottom:1px solid var(--line);background:var(--stage);
+}
+.kite-editor .editLesson select {height:31px;flex:1;max-width:300px}
+.kite-editor .editLesson button {
+  flex:none;height:31px;padding:0 9px;font-size:12.5px;white-space:nowrap;color:var(--sub);
+}
+.kite-editor .editLesson button:last-child {color:var(--tint)}
 .kite-editor .ke-search {padding:6px 10px 6px 13px;background:var(--field)}
 .kite-editor #editQuery {
   height:30px;min-width:0;max-width:430px;flex:1;background:var(--code);
@@ -101,14 +110,36 @@
   .kite-editor :is(.ke-tools,.ke-search) {padding:6px;gap:2px}
   .kite-editor .ke-foot {gap:6px;padding:0 8px}
   .kite-editor .ke-body {font-size:13px}
+  .kite-editor .editLesson {gap:2px;padding:5px 6px}
+  .kite-editor .editLesson button {padding:0 5px;font-size:12px}
 }
 @container kiteedit (max-width:400px) {
   .kite-editor .ke-action {padding:0 4px;height:32px}
-  .kite-editor #editSave span,.kite-editor #editDone span {display:none}
+  .kite-editor #editDone span {display:none}
   .kite-editor #editRun {padding:0 9px}
   .kite-editor .ke-results {padding:0 3px;font-size:11px}
+}
+@container kiteedit (max-width:354px) {
+  .kite-editor #editSave span {display:none}
 }
 @container kiteedit (max-width:284px) {
   .kite-editor #editUndo,.kite-editor #editRedo,.kite-editor .ke-local svg {display:none}
   .kite-editor .ke-position {font-size:10.5px}
+}
+@media(pointer:coarse), (max-width:760px) {
+  .kite-editor :is(.ke-action,.editLesson button,.editLesson select,#editQuery) {height:40px}
+  .kite-editor .ke-action {min-width:38px}
+  .kite-editor #editSource,.kite-editor #editQuery {touch-action:manipulation}
+  .kite-editor :is(.ke-tools,.ke-search,.editLesson) {padding-block:3px}
+}
+@media(max-width:355px) {
+  .kite-editor .ke-action {min-width:34px}
+  .kite-editor .ke-results {max-width:64px;text-overflow:ellipsis;overflow:hidden}
+}
+@media(max-height:420px) {
+  .kite-editor .ke-foot {height:25px}
+  .kite-editor :is(.ke-tools,.ke-search,.editLesson) {padding-block:2px}
+}
+@media(max-height:330px) {
+  .kite-editor .editLesson {display:none}
 }

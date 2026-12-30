@@ -85,30 +85,51 @@ window.KiteIdeas=(()=>{
     else form.append(button('Got it','primary',()=>$('dialog').close()));
   }
   const three='Use Three.js for real 3D in Kite Preview. Keep it playable offline.';
-  // Only replace lines inserted by this picker. Never rewrite a person's idea.
+  // The last field links each tool to a playable example in the library.
   const tools=[
-    ['three','Three.js','cube','Build a 3D world you can walk through, like Cinder Vault.',three],
-    ['babylon','Babylon.js','cube','Drive on a 3D track with a moving camera, like Sunset Ridge.','Use Babylon.js for 3D in Kite Preview.'],
-    ['canvas','Canvas 2D','image','Paint or animate pixels, like Starcatcher and Ink Garden.','Draw this with JavaScript and Canvas 2D.'],
-    ['phaser','Phaser','game','Build a 2D game with enemies and pickups, like Ember Hollow.','Use Phaser 3 for this 2D game in Kite Preview.'],
-    ['matter','Matter.js','game','Drop, stack and smash objects, like Breakwater.','Use Matter.js physics and draw the result with Canvas 2D.'],
-    ['rot','ROT.js','code','Find paths through a maze, like the diver in Dead Signal.','Use ROT.js for grid navigation with a Canvas 2D view.'],
-    ['svg','SVG.js','image','Make shapes you can tap and rearrange, like Clover Cove.','Use SVG.js to draw interactive vector shapes.']
+    ['three','Three.js','cube','Explore a 3D world like Cinder Vault.',three,vault],
+    ['babylon','Babylon.js','cube','Race in 3D with a chase camera like Sunset Ridge.','Use Babylon.js for 3D in Kite Preview.',ridge],
+    ['canvas','Canvas 2D','image','Draw pixel art or animate a hero like Starcatcher.','Draw this with JavaScript and Canvas 2D.',sample],
+    ['phaser','Phaser','game','Fight enemies and grab loot like Ember Hollow.','Use Phaser 3 for this 2D game in Kite Preview.',ember],
+    ['matter','Matter.js','game','Stack and topple blocks like Breakwater.','Use Matter.js physics and draw the result with Canvas 2D.',wreck],
+    ['rot','ROT.js','code','Find paths through a maze like Dead Signal.','Use ROT.js for grid navigation with a Canvas 2D view.',signal],
+    ['svg','SVG.js','image','Tap and move shapes like the crops in Clover Cove.','Use SVG.js to draw interactive vector shapes.',farm]
   ];
+  // Keep the subject and mechanics when changing an example's tool. Match
+  // only known, unedited phrases from the starter or the lesson. Handwritten
+  // instructions still need an explicit edit before they can be replaced.
+  const examples=[
+    [starters[1].prompt,'Use Three.js to make','Make'],
+    [vault.lesson.prompt,'first-person Three.js adventure','first-person adventure'],
+    [ridge.lesson.prompt,'3D snow race with Babylon.js','snow race'],
+    [signal.lesson.prompt,'Use ROT.js for navigation and Canvas 2D to draw it. ',''],
+    [sample.lesson.prompt,'JavaScript and Canvas 2D platformer','platformer'],
+    [ember.lesson.prompt,'Use Phaser 3 to make','Make'],
+    [wreck.lesson.prompt,' with Matter.js and Canvas 2D',''],
+    [ink.lesson.prompt,'Canvas 2D game','game'],
+    [farm.lesson.prompt,'Use SVG.js to make','Make'],
+    [orbit.lesson.prompt,'Use Three.js and Canvas 2D to build','Build']
+  ];
+  function withoutTool(text){
+    const keep=remove(text,tools.map(r=>r[4]));
+    return keep.split('\n').map(line=>{
+      const example=examples.find(([prompt])=>line.startsWith(prompt));
+      return example?line.replace(example[1],example[2]):line;
+    }).join('\n');
+  }
   const engineIn=text=>{
     const match=/\b(three|babylon|matter|rot|svg)[ .]?js\b|\bphaser\b/i.exec(text);
     return match?(match[1]||'phaser').toLowerCase():/\bcanvas 2d\b/i.test(text)?'canvas':'';
   };
   const isTool3D=id=>id==='three'||id==='babylon';
+  const supports=(tool,style)=>isTool3D(tool)===(style[2]==='3D')||tool==='rot'&&style[0]==='walk';
   function toolChange(text,item){
-    const old=tools.find(r=>contains(text,r));
-    const keep=remove(text,[...tools.map(r=>r[4]),...(item[0]!=='three'?[starters[1].prompt]:[])]);
-    if(item===old)return keep;
+    const keep=withoutTool(text);
     const specified=engineIn(keep);
-    if(specified&&specified!==item[0])return null;
-    if(specified===item[0])return keep;
-    const compatible=types.filter(r=>isTool3D(item[0])?r[2]!=='3D':r[2]==='3D'&&!(item[0]==='rot'&&r[0]==='walk'));
-    return [remove(keep,compatible.map(r=>r[4])),item[4]].filter(Boolean).join('\n');
+    if(specified)return null;
+    if(!item||engineIn(text)===item[0])return keep;
+    const incompatible=types.filter(r=>!supports(item[0],r));
+    return [remove(keep,incompatible.map(r=>r[4])),item[4]].filter(Boolean).join('\n');
   }
   const hasThree=text=>/\bthree[ .]?js\b/i.test(text);
   const native=text=>!!project.cpp&&!isDemo(project)&&!isTest||/c\+\+|\bwin32\b/i.test(text);
@@ -163,7 +184,7 @@ window.KiteIdeas=(()=>{
     const avoid=exclusive?[...types.map(row=>row[4])]:[item[4]];
     if(exclusive){
       for(const r of tools){
-        if(r[0]==='three'||!added&&isTool3D(r[0])!==(item[2]==='3D')&&!(r[0]==='rot'&&item[0]==='walk'))avoid.push(r[4]);
+        if(r[0]==='three'||!added&&!supports(r[0],item))avoid.push(r[4]);
       }
     }
     if(exclusive&&!added){
@@ -176,7 +197,7 @@ window.KiteIdeas=(()=>{
     const result=remove(text,avoid);
     if(added)return result;
     const specified=engineIn(result);
-    if(exclusive&&specified&&isTool3D(specified)!==(item[2]==='3D')&&!(specified==='rot'&&item[0]==='walk'))return null;
+    if(exclusive&&specified&&!supports(specified,item))return null;
     const lines=[item[4]];
     if(item[2]==='3D'&&!engineIn(result))lines.push(three);
     lines.unshift(result);
@@ -184,7 +205,9 @@ window.KiteIdeas=(()=>{
   }
   function chooseStarter(i){
     const text=$('prompt').value;
-    const keep=remove(text,[...starters.map(s=>s.prompt),...types.map(item=>item[4]),...tools.map(item=>item[4])]);
+    const avoid=[...starters.map(s=>s.prompt),...types.map(item=>item[4]),...tools.map(item=>item[4])];
+    if(i===3)avoid.push(extras.find(item=>item[0]==='phone')[4]);
+    const keep=remove(text,avoid);
     const specified=engineIn(keep);
     if(specified&&(i===3||i===1&&specified!=='three'||i!==1&&isTool3D(specified))){
       toast('Your message already names a different tool. Edit that name first.');return;
@@ -211,14 +234,24 @@ window.KiteIdeas=(()=>{
     const footer=node('div','ideaFoot'),warning=node('p','error'),title=node('label','draftTitle','Your message');
     warning.setAttribute('role','alert');
     title.htmlFor=draft.id;
-    const write=node('div','ideaWrite');write.append(title,draft);
+    const write=node('div','ideaWrite'),bar=node('div','draftBar'),remaining=node('span','characters');
+    const history=[];
+    const undo=button('Undo','bare',event=>{
+      if(!history.length)return;
+      const previous=history.pop();
+      draft.value=previous.text;draft.scrollTop=previous.scroll;
+      warning.textContent='';copy.textContent='Copy';update();
+      if(undo.disabled&&event?.detail===0)draft.focus({preventScroll:true});
+    },'undo');
+    undo.id='undoIdea';undo.title='Undo the last choice in this message';
+    bar.append(title,remaining,undo);write.append(bar,draft);
     form.append(tabs,body,write,warning,footer);
-    const guide=node('span','ideaNote',planning?(connected()&&isTest?'Test mode only changes the sample. Keep or copy your idea for a live host.':
-      seed&&plan&&seed!==plan?'You already have a draft. Keeping this one will replace it.':'Keep a draft until you close Kite, or bring it to a new project.'):'You can edit it again before sending.');
+    const guide=node('span','ideaNote',planning?(connected()&&isTest?'Test mode only changes the sample. Keep or copy this idea for later.':
+      seed&&plan&&seed!==plan?'Keeping this idea will replace your draft.':'Drafts stay here until you close Kite.'):'You can edit this before sending.');
     const apply=button(planning?'Keep draft':'Use message','primary',()=>{
       if(!valid())return;
       if(planning){
-        plan=draft.value;$('dialog').close();refresh();
+        plan=draft.value.trim()?draft.value:'';$('dialog').close();refresh();
         toast(plan.trim()?'Draft kept until you close Kite. Open draft to continue.':'Draft cleared.');
       }else{
         if(owner!==project.id||project.busy||original!==$('prompt').value){
@@ -234,7 +267,7 @@ window.KiteIdeas=(()=>{
     },'copy');
     const connect=button(connected()?'New project':'Connect','primary',()=>{
       if(!valid())return;
-      plan=draft.value;refresh();
+      plan=draft.value.trim()?draft.value:'';refresh();
       if(connected())newProject();else pair();
     },connected()?'next':'link');
     connect.id='ideaContinue';
@@ -258,30 +291,79 @@ window.KiteIdeas=(()=>{
       if(seed&&pick)tab=3;
     }
     const panels=['Games','Apps','Extras','Tools'];
+    tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Ideas for your message');
     const toggles=panels.map((name,i)=>{
       const b=button(name,'bare',()=>{tab=i;render()});
+      b.onkeydown=e=>{
+        if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+        e.preventDefault();
+        tab=(i+(e.key==='ArrowLeft'?-1:1)+panels.length)%panels.length;
+        toggles[tab].focus();render();
+      };
       b.dataset.tab=i;tabs.append(b);return b;
     });
+    const note=node('p','nativeNote');
+    const automatic=button('','',()=>switchItem(null));
+    automatic.id='autoTool';
+    const label=node('span');
+    label.append(node('strong','','Let Kite choose'),node('span','','Pick the best tool for my idea.'));
+    automatic.append(cover('auto'),label);automatic.insertAdjacentHTML('beforeend',icon('check'));
+    function revealTool(engine){
+      // Only move this scroller. scrollIntoView can hide the draft or its
+      // buttons when the on-screen keyboard is open.
+      const list=body.children[0],rows=[...list.children];
+      const selected=engine?rows.find(row=>row.dataset.choice===engine):automatic;
+      if(!selected||list.scrollHeight<=list.clientHeight)return;
+      const top=selected.offsetTop,bottom=top+selected.offsetHeight;
+      if(top<list.scrollTop||bottom>list.scrollTop+list.clientHeight){
+        const previous=rows[rows.indexOf(selected)-1];
+        const start=previous&&bottom-previous.offsetTop+6<=list.clientHeight?previous:selected;
+        list.scrollTop=Math.max(0,start.offsetTop-3);
+      }
+    }
     function update(){
+      const isNative=native(draft.value),engine=engineIn(draft.value);
       copy.disabled=!draft.value.trim();
+      undo.disabled=!history.length;
+      remaining.textContent=draft.value.length>=4500?(5000-draft.value.length)+' left':'';
+      if(tab===3){
+        automatic.disabled=isNative;
+        automatic.setAttribute('aria-pressed',!engine&&!isNative);
+        if(!isNative)revealTool(engine);
+        note.textContent=isNative?'Web tools run in Preview. C++ runs on the host PC.':
+          engine&&engineIn(withoutTool(draft.value))?'Your message names a tool. Edit the name below to change it.':
+          'Pick one tool. All work offline in Preview.';
+      }else if(tab===2){
+        note.textContent=isNative?'C++ runs on the host PC. Phone controls need a Preview project.':'';
+      }
       for(const b of body.querySelectorAll('[data-choice]')){
         const item=[...types,...extras,...tools].find(r=>r[0]===b.dataset.choice);
-        b.setAttribute('aria-pressed',tab===3?engineIn(draft.value)===item[0]:contains(draft.value,item));
-        b.disabled=native(draft.value)&&(tab===3||['3D','phone'].includes(item[2]));
+        const added=contains(draft.value,item);
+        b.setAttribute('aria-pressed',tab===3?engine===item[0]:added);
+        b.disabled=isNative&&(tab===3||!added&&item[0]==='phone');
       }
       if(tab===0){
         const toggle=$('addView'),added=contains(draft.value,game);
-        toggle.innerHTML=icon(added?'check':'add')+(added?'Added · Remove':'Add this style');
+        toggle.setAttribute('aria-pressed',added);
+        toggle.innerHTML=icon(added?'check':'add')+(added?'Remove style':'Add this style');
         const conflict=!added&&compose(draft.value,game)===null;
-        toggle.disabled=conflict||!added&&native(draft.value)&&game[2]==='3D';
-        $('viewTech').textContent=conflict?'Your message names a different tool. Edit that name to change styles.':toggle.disabled?'Three.js plays in Preview. Pick a 2D view for a C++ game.':
-          game[2]==='3D'&&engineIn(draft.value)==='babylon'?'Babylon.js draws the 3D world in Preview.':game[2]==='3D'&&engineIn(draft.value)==='rot'?'Use a raycast maze with ROT.js.':game[2]==='3D'?'Three.js draws the 3D world in Preview.':native(draft.value)?'C++ runs on the host Windows PC.':'2D keeps the action on a flat screen.';
+        toggle.disabled=conflict||!added&&isNative&&game[2]==='3D';
+        const name=tools.find(tool=>tool[0]===engine)?.[1];
+        $('viewTech').textContent=conflict?'Your message names a different tool. Edit it or switch in Tools.':
+          toggle.disabled?'Pick a 2D view for a C++ game.':isNative?'C++ runs on the host Windows PC.':
+          game[0]==='walk'&&engine==='rot'?'ROT.js uses a maze to give you a first-person view.':
+          game[2]==='3D'?(isTool3D(engine)?name:'Three.js')+' draws the 3D world in Preview.':
+          name&&!isTool3D(engine)?name+' works with this 2D view.':'A 2D view keeps the action on a flat screen.';
       }
     }
     function switchItem(item){
-      const next=compose(draft.value,item);
+      if(item===null&&!engineIn(draft.value))return;
+      const next=item?compose(draft.value,item):toolChange(draft.value,null);
       if(next===null){warning.textContent='Your draft already names a different tool. Edit that name in your message first.';return}
       if(next.length>5000){warning.textContent='Shorten your message to make room. Your original text is still here.';return}
+      if(next===draft.value)return;
+      if(history.length>=20)history.shift();
+      history.push({text:draft.value,scroll:draft.scrollTop});
       draft.value=next;warning.textContent='';copy.textContent='Copy';
       draft.scrollTop=types.includes(item)?0:draft.scrollHeight;
       update();
@@ -305,23 +387,33 @@ window.KiteIdeas=(()=>{
         }
         for(const item of games){
           const b=button(item[1],'bare',()=>{game=item;choose()});
+          b.onkeydown=e=>{
+            const step={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key];
+            if(!step)return;
+            e.preventDefault();
+            const next=(games.indexOf(item)+step+games.length)%games.length;
+            game=games[next];list.children[next].focus();choose();
+          };
           b.dataset.style=item[0];b.append(node('span','',item[2]));list.append(b);
         }
         body.append(list,detail);choose();
       }else{
-        const list=node('div','extraList');
+        const list=node('div',tab===3?'extraList toolChoices':'extraList');
+        if(tab===3)list.append(automatic);
         for(const item of tab===1?apps:tab===3?tools:extras){
-          const b=button('','',()=>switchItem(item),item[2]);b.dataset.choice=item[0];
+          const b=button('','',()=>switchItem(item),tab===3?null:item[2]);b.dataset.choice=item[0];
+          if(tab===3){
+            const art=cover(coverOf(item[5]));art.dataset.game=item[5].id;b.append(art);
+          }
           const text=node('span');text.append(node('strong','',item[1]),node('span','',item[3]));b.append(text);
           b.insertAdjacentHTML('beforeend',icon('check'));list.append(b);
         }
         body.append(list);
-        if(tab===3)body.append(node('p','nativeNote',native(draft.value)?'These web tools are for Preview. C++ runs on the host PC.':'Pick one tool for your message or leave the choice to Kite. These web tools work offline in Preview.'));
-        if(tab===2&&native(draft.value))body.append(node('p','nativeNote','C++ runs on the host Windows PC. Phone controls are for projects that run in Preview.'));
+        if(tab===2||tab===3)body.append(note);
         update();
       }
     }
-    draft.oninput=()=>{warning.textContent='';copy.textContent='Copy';update()};
+    draft.oninput=()=>{history.length=0;warning.textContent='';copy.textContent='Copy';update()};
     render();
   }
   function planInstead(text){

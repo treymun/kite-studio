@@ -10,7 +10,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Kite Studio")]
 [assembly: AssemblyProduct("Kite Studio")]
 [assembly: AssemblyDescription("Kite Studio portable Windows client")]
-[assembly: AssemblyVersion("0.4.0.0")]
+[assembly: AssemblyVersion("0.5.0.0")]
 
 // The archive is a managed resource in this executable. Never load a ZIP
 // from the working directory, the network or a command-line argument.

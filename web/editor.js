@@ -25,7 +25,7 @@
     while(l<r){const mid=(l+r)>>>1;if(list[mid]<=offset)l=mid+1;else r=mid}
     return l
   }
-  function open({screen,source='',language='html',onPreview,onExport,onClose,onChange}){
+  function open({screen,source='',language='html',onPreview,onExport,onClose,onChange,guide,viewport}){
     mounted.get(screen)?.destroy()
     for(const child of [...screen.children])if(!child.hidden)child.remove()
     const html=/^(?:html?|text\/html|index\.html)$/i.test(language)
@@ -56,6 +56,7 @@
     button(tools,'copy','Copy code',copy)
     if(onExport)button(tools,'save','Save a file',save,'Control+S','Save')
     if(html&&onPreview)button(tools,'run','Run preview',()=>onPreview(field.value),'Control+Enter','Run')
+    if(guide)root.append(guide)
 
     const search=node(root,'div','ke-search')
     search.hidden=true
@@ -100,6 +101,7 @@
     hint.id='editInstructions'
 
     let value=field.value,starts=[],results=[],index=-1,matchLine=0,anchor=0
+    let lastView=viewport
     let tabOut=false,timer,disposed=false,observer,searchTimer,needsSearch=false
     let colored=null,colorTimer,composing=false,longest=0,firstRow=-1,endRow=-1
     const rowHeight=21,padding=11
@@ -166,6 +168,10 @@
       const cursor=field.selectionDirection==='backward'?field.selectionStart:field.selectionEnd
       const line=after(starts,cursor)-1,top=field.scrollTop
       const height=field.clientHeight,width=field.clientWidth
+      // The phone preview temporarily hides the editor. Do not replace the
+      // last visible position with zeroes when its dimensions collapse.
+      if(width&&height)lastView={top,left:field.scrollLeft,start:field.selectionStart,
+        end:field.selectionEnd,direction:field.selectionDirection}
       const first=Math.min(starts.length-1,Math.max(0,Math.floor((top-padding)/rowHeight)))
       const last=Math.min(starts.length,first+Math.ceil(height/rowHeight)+2)
       const y=i=>(padding+i*rowHeight-top)+'px'
@@ -212,14 +218,7 @@
       onChange?.(value)
     }
 
-    function show(i){
-      const count=results.length
-      index=i<0||!count?-1:i%count
-      prev.disabled=next.disabled=!count
-      total.textContent=!query.value?'':!count?'No results':(index<0?'':(index+1)+' / ')+count
-      marker.hidden=index<0
-      if(index<0)return
-      const start=results[index],end=start+query.value.length
+    function reveal(start,end){
       matchLine=after(starts,start)-1
       prefix.textContent=value.slice(starts[matchLine],start)
       hit.textContent=value.slice(start,end)
@@ -233,6 +232,33 @@
         field.scrollLeft=Math.max(0,x-field.clientWidth*.18)
       }
       paint()
+    }
+    // Lessons select the actual code and use the same undo history as typing.
+    function selectRange(start,end,replacement){
+      if(disposed||start<0||end>value.length||start>=end||composing)return false
+      if(!search.hidden)toggleFind(false)
+      field.focus()
+      marker.hidden=false
+      reveal(start,end)
+      marker.hidden=true
+      if(replacement!==undefined){
+        insert(replacement,start,end)
+        changed()
+        marker.hidden=false
+        reveal(start,start+replacement.length)
+        marker.hidden=true
+      }
+      return true
+    }
+    function show(i){
+      const count=results.length
+      index=i<0||!count?-1:i%count
+      prev.disabled=next.disabled=!count
+      total.textContent=!query.value?'':!count?'No results':(index<0?'':(index+1)+' / ')+count
+      marker.hidden=index<0
+      if(index<0)return
+      const start=results[index]
+      reveal(start,start+query.value.length)
     }
     function match(jump){
       clearTimeout(searchTimer);needsSearch=false;results=[]
@@ -274,6 +300,12 @@
       paint()
     }
 
+    function insert(text,start,end){
+      // WebView2 records a single edit in the native Ctrl+Z history.
+      if(!document.execCommand?.(text?'insertText':'delete',false,text)){
+        field.setRangeText(text,start,end,'end')
+      }
+    }
     function indent(outdent){
       const a=field.selectionStart,b=field.selectionEnd,direction=field.selectionDirection
       let start=a,end=b,text='  ',left=a+2,right=a+2
@@ -294,11 +326,7 @@
       }
       const x=field.scrollLeft,y=field.scrollTop
       field.setSelectionRange(start,end)
-      // WebView2 records a single edit in the native Ctrl+Z history.
-      // setRangeText covers engines without the native insert command.
-      if(!document.execCommand?.(text?'insertText':'delete',false,text)){
-        field.setRangeText(text,start,end,'end')
-      }
+      insert(text,start,end)
       field.setSelectionRange(left,right,direction)
       if(a!==b){field.scrollLeft=x;field.scrollTop=y}
       changed();paint()
@@ -335,9 +363,15 @@
       observer=new ResizeObserver(()=>{if(colored&&!aligned())plain();paint()})
       observer.observe(field)
     }
-    const api={destroy,focus:()=>field.focus(),getSource:()=>field.value}
+    const touch=window.matchMedia?.('(pointer:coarse)').matches
+    const focus=()=>{if(!touch)field.focus({preventScroll:true})}
+    const api={destroy,focus,getSource:()=>field.value,selectRange,getViewport:()=>lastView}
     mounted.set(screen,api)
-    measure();field.setSelectionRange(0,0);paint();colorize(true);field.focus({preventScroll:true})
+    measure()
+    field.setSelectionRange(viewport?.start??0,viewport?.end??0,viewport?.direction)
+    focus()
+    if(viewport){field.scrollTop=viewport.top;field.scrollLeft=viewport.left}
+    paint();colorize(true)
     return api
   }
   window.KiteEditor={open}

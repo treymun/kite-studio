@@ -28,7 +28,7 @@
 .ideaTabs button {font-size:14px;font-weight:600;padding:0 2px;border:0;border-radius:0;border-bottom:2px solid transparent;height:37px}
 .ideaTabs button[aria-pressed=true] {border-color:var(--tint);color:var(--text)}
 .ideaTabs button:hover:enabled {background:none;color:var(--tint)}
-.ideaBody {display:flex;align-items:stretch;gap:22px;min-width:0;flex-wrap:wrap}
+.ideaBody {display:flex;align-items:stretch;gap:8px 22px;min-width:0;flex-wrap:wrap}
 .viewList {display:flex;flex-direction:column;gap:4px;flex:0 0 176px}
 .viewList button {font-size:14px;height:44px;padding:0 11px;color:var(--body);justify-content:space-between}
 .viewList button span {color:var(--sub);font-size:11px;letter-spacing:.6px}
@@ -46,10 +46,16 @@
 .viewBottom #viewTech {flex:1;font-size:12.5px;line-height:1.45;color:var(--sub)}
 #addView {height:38px;color:var(--tint);min-width:142px;padding-inline:9px}
 #addView[aria-pressed=true] {background:var(--soft);border-color:var(--edge)}
-.ideaWrite {border-top:1px solid var(--line);padding-top:12px}
+.ideaWrite {border-top:1px solid var(--line);padding-top:5px}
+.draftBar {display:flex;gap:8px;align-items:center}
+.draftBar .characters {margin-left:auto;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+#undoIdea {height:32px;margin-right:-5px;padding-inline:6px;gap:5px;font-size:12px;color:var(--tint)}
+#undoIdea:disabled {visibility:hidden}
+#undoIdea svg {width:15px;height:15px}
 #ideaDraft {margin-top:6px;padding:10px 13px;border-radius:10px;background:var(--field);border:1px solid var(--border);font-size:14px;resize:vertical;min-height:64px}
 #ideaDraft:focus {border-color:var(--tint);box-shadow:0 0 0 2px var(--soft)}
 .ideaNote,.nativeNote {font-size:13px;color:var(--sub);line-height:1.45}
+.nativeNote:empty {display:none}
 .ideaFoot {display:flex;align-items:center;gap:10px}
 .ideaFoot button {height:43px}
 .ideaFoot .primary {min-width:132px}
@@ -57,6 +63,13 @@
 .extraList {display:grid;grid-template-columns:1fr 1fr;width:100%;gap:4px 8px}
 .extraList button,.effortList button {display:flex;align-items:center;gap:11px;min-height:62px;height:auto;padding:9px 10px;text-align:left;white-space:normal;color:var(--body);line-height:1.4}
 .extraList button>span,.effortList button>span {display:flex;flex:1;flex-direction:column;gap:2px}
+.toolChoices {position:relative}
+.toolChoices button {padding:7px;gap:10px}
+.toolChoices button>.cover {display:block;width:64px;aspect-ratio:1.4;flex:none;border-radius:6px}
+.toolChoices button>.cover[data-cover=auto] {background:var(--field) url('kite.svg') center/32px no-repeat;box-shadow:none}
+.toolChoices button:focus-visible {outline-offset:-2px}
+.toolChoices button[aria-pressed=true] strong {color:var(--tint)}
+.toolChoices button>i {margin-left:-4px}
 .extraList button span span,.effortList button span span {color:var(--sub);font-weight:400;font-size:13px}
 .extraList button strong,.effortList button strong {font-size:14px;font-weight:610}
 .extraList button>i:first-child {align-self:flex-start;padding-top:2px;color:var(--sub)}
@@ -79,14 +92,20 @@
   .viewList button {padding:2px 3px;font-size:12.4px;min-width:0;height:56px;white-space:normal;line-height:1.16;flex-direction:column;gap:3px;justify-content:center}
   .viewList button span {font-size:10px}
   .viewDetail {gap:6px}
-  .viewDetail canvas {max-height:155px;object-fit:cover}
+  .viewDetail canvas {max-height:155px;object-fit:fill}
   .viewBottom #viewTech {font-size:12px}
   .playDescription {font-size:13.5px;min-height:2.9em}
-  .extraList {display:flex;flex-direction:column;max-height:40dvh;overflow:auto;gap:2px;padding:3px}
-  .extraList button {padding:6px;gap:7px}
+  .extraList {display:flex;flex-direction:column;max-height:clamp(158px,38dvh,382px);overflow:auto;gap:2px;padding:3px;overscroll-behavior:contain}
+  .extraList button {padding:6px;gap:8px;flex:none}
+  .extraList button span span {font-size:12.5px}
+  .toolChoices {border-bottom:1px solid var(--line);scroll-snap-type:y proximity;scroll-padding-top:3px}
+  .toolChoices button {scroll-snap-align:start}
+  .toolChoices button>.cover {width:clamp(48px,14vw,70px);aspect-ratio:1.28}
+  .nativeNote {margin-top:6px;font-size:12px}
   .ideaTabs {gap:clamp(6px,3vw,16px);justify-content:space-between}
-  .ideaTabs button {height:35px}
-  .ideaWrite {padding-top:8px}
+  .ideaTabs button {height:40px}
+  .ideaWrite {padding-top:2px}
+  #addView {height:42px}
   #ideaDraft {height:81px;font-size:14px;margin-top:3px;padding:7px 10px}
   .ideaFoot {gap:5px}
   .ideaNote,.ideaFoot .ideaNote {font-size:12px}
@@ -102,9 +121,7 @@
   .viewList button {font-size:11.8px}
 }
 @media(max-width:355px){
-  .viewList {grid-template-columns:repeat(3,1fr);gap:2px}
-  .viewList button {height:42px;flex-direction:row}
-  .viewList button span {display:none}
+  .viewList button {padding-inline:1px;font-size:11.5px}
   .ideaFoot {flex-wrap:wrap}
 }
 @media(max-height:690px){
@@ -112,13 +129,27 @@
   #dialog.ideaSheet #dialogForm {gap:8px;padding-top:4px}
   #dialog.ideaSheet .top {padding-top:9px}
   #dialog.ideaSheet .top h2 {font-size:20px}
-  .ideaWrite {padding-top:7px}
+  .ideaWrite {padding-top:2px}
   .viewDetail canvas {max-height:158px;object-fit:fill}
-  .ideaTabs button {height:34px}
+  .ideaTabs button {height:38px}
   #ideaDraft {height:70px;margin-top:2px;padding-block:7px}
   .viewList button {height:41px}
 }
 @media(max-height:690px) and (max-width:685px){
   .viewList button {height:53px}
   .viewDetail canvas {max-height:110px;object-position:center bottom}
+}
+@media(max-height:610px) and (max-width:685px){
+  #dialog.ideaSheet #dialogForm {gap:6px;padding-bottom:10px}
+  #dialog.ideaSheet .top {padding-top:6px}
+  .viewList {margin-bottom:5px}
+  .viewList button {height:48px}
+  .viewDetail {gap:4px}
+  .viewDetail canvas {max-height:94px}
+  .playDescription {font-size:13px}
+  .extraList {max-height:34dvh}
+  #ideaDraft {height:64px}
+}
+@media(max-height:570px) and (min-width:686px){
+  .extraList {max-height:40dvh;overflow:auto;align-content:start;padding:3px}
 }

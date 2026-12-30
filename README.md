@@ -8,7 +8,20 @@ Make and play small games from a Windows or Android device. OpenCode runs on a W
 
 ## Try it offline
 
-Open **Kite-Studio.exe** on Windows 10 or 11 x64 with [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). Choose **Explore demos** at the pairing screen. All nine games, their sample chat commands and the editor work without a host or API key. Choose **Appearance** to enable sound effects.
+Open **Kite-Studio.exe** on Windows 10 or 11 x64 with [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). Click the project name to browse the games. If you see the pairing screen, choose **Explore demos**. All nine games, their sample chat commands and the editor work without a host or API key. Choose **Appearance** to enable sound effects.
+
+### Try your first change
+
+1. Press **Ctrl+K** or click the project name. Type “physics” to find **Breakwater**. You can also filter the library by style or pin a favorite.
+2. Open **Play guide** for controls, or **Guide** on a phone. Try sending a tower into the sea. Open **Chat** anytime to see sample requests.
+3. While offline, choose **Make your own version**. Select **Moonlight** in the editor and choose **Turn on & run**. Press **Show code** to see the exact setting you changed. Undo brings it back. Press **Save** to keep your copy as a standalone HTML file.
+4. For a different idea, choose **Start with a prompt**. Switch between tools or choose **Let Kite choose**. Connecting to an OpenCode host lets you build from that message.
+
+| Change a working game | Choose a tool for your idea |
+|---|---|
+| [![Breakwater in the editor with Moonlight enabled](docs/editor.png)](docs/editor.png) | [![Planning with illustrated engine choices](docs/planner.png)](docs/planner.png) |
+
+To try just the games, download **Kite-Arcade.zip** from the [latest release](https://github.com/treymun/kite-studio/releases/latest), extract it and open any game in Edge or Chrome.
 
 ### How the games work
 

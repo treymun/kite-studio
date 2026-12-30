@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm'
 
 const source=readFileSync(new URL('../web/editor.js',import.meta.url),'utf8')
 const syntax=readFileSync(new URL('../web/syntax.js',import.meta.url),'utf8')
+const workbench=readFileSync(new URL('../web/workbench.js',import.meta.url),'utf8')
 
 // Tiny local DOM with a deterministic timer queue. Exercise the exported API
 // without accessing the Windows clipboard, filesystem or host application.
@@ -21,6 +22,8 @@ function fixture(initial,language='html',highlight=true){
     }
     get ownerDocument(){return doc}
     get children(){return this.childNodes.filter(c=>c.tagName!=='#TEXT')}
+    get firstChild(){return this.childNodes[0]}
+    get firstElementChild(){return this.children[0]}
     set textContent(s){this.childNodes=[];this.content=String(s)}
     get textContent(){return this.content+this.childNodes.map(c=>c.textContent).join('')}
     append(...items){
@@ -31,7 +34,7 @@ function fixture(initial,language='html',highlight=true){
       }
     }
     replaceChildren(...items){this.textContent='';this.append(...items)}
-    remove(){this.parent.childNodes=this.parent.childNodes.filter(c=>c!==this)}
+    remove(){if(this.parent)this.parent.childNodes=this.parent.childNodes.filter(c=>c!==this)}
     setAttribute(k,v){this[k]=v}
     focus(){doc.activeElement=this}
     select(){this.setSelectionRange(0,this.value.length)}
@@ -86,6 +89,187 @@ function fixture(initial,language='html',highlight=true){
   const flush=()=>{for(const [id,f] of timers){timers.delete(id);f()}}
   return {api,screen,field,query,get,open,frame,doc,log,commands,timers,flush,observers,clipboard,key,click,enter,env}
 }
+
+function deskFixture(html,width=1200){
+  const g=fixture('')
+  g.api.destroy()
+  const {env,doc}=g
+  const node=(tag,cls='',text='')=>{
+    const el=doc.createElement(tag)
+    el.className=cls;el.textContent=text
+    const classes=new Set(cls.split(' ')),handlers={}
+    el.classList={add:key=>classes.add(key),remove:key=>classes.delete(key),contains:key=>classes.has(key)}
+    el.addEventListener=(key,fn)=>(handlers[key]??=[]).push(fn)
+    el.showModal=()=>{el.open=true}
+    el.close=()=>{el.open=false;for(const fn of handlers.close||[])fn()}
+    el.click=()=>{if(!el.disabled)return el.onclick?.()}
+    el.querySelector=selector=>el.lookup(selector.slice(1))
+    return el
+  }
+  const button=(text,cls,action)=>Object.assign(node('button',cls,text),{onclick:action})
+  const project={id:'fixture',title:'Project',html,versionCount:1}
+  doc.body=node('body')
+  const byId=id=>doc.body.lookup(id)
+  for(const id of ['versions','remix'])doc.body.append(Object.assign(node('button'),{id}))
+  Object.assign(env,{
+    node,button,$:byId,project,innerWidth:width,connected:()=>false,isDemo:()=>false,
+    toolButton:(_,label,fn)=>button(label,'icon',fn),localPage:text=>'sandbox '+text
+  })
+  const watchers=new Set()
+  env.window.addEventListener=(_,fn)=>watchers.add(fn)
+  env.window.removeEventListener=(_,fn)=>watchers.delete(fn)
+  const desk=runInNewContext(workbench+'\n;({openEditor,scratch,demoSwitch,endInspection})',env)
+  return {...g,...desk,watchers,project,byId,openCopy:()=>desk.openEditor('fixture/html',project.html,'html')}
+}
+
+test('the narrow editor preserves a running preview until a change and reopens the newest draft',()=>{
+  const g=deskFixture('one\r\ntwo',380)
+  const $=g.byId
+  g.openCopy()
+  const flip=$('toggleRun'),canvas=$('runSlot')
+  assert.equal(flip.textContent,'Preview')
+  assert.equal(g.scratch.size,0)
+  flip.click()
+  const frame=canvas.firstChild
+  assert.equal(frame.srcdoc,'sandbox one\ntwo')
+  assert.equal(frame.sandbox,'allow-scripts')
+  assert.equal(flip.textContent,'Edit code')
+  flip.click();flip.click()
+  assert.equal(canvas.firstChild,frame)
+  flip.click()
+  g.enter('edited',$('editSource'))
+  flip.click()
+  assert.equal(canvas.firstChild.srcdoc,'sandbox edited')
+  assert.equal(g.project.html,'one\r\ntwo')
+  g.endInspection()
+  assert.equal(g.watchers.size,0)
+  g.openCopy()
+  assert.equal($('editSource').value,'edited')
+  g.enter('one\ntwo',$('editSource'))
+  assert.equal(g.scratch.size,0)
+  assert.equal($('resetCopy').disabled,true)
+})
+
+test('the desktop preview shows pending edits and runs only on request',()=>{
+  const g=deskFixture('first'),$=g.byId
+  g.openCopy()
+  const canvas=$('runSlot'),pending=$('runPending')
+  g.enter('next',$('editSource'))
+  assert.equal(canvas.firstChild.srcdoc,'sandbox first')
+  assert.equal(pending.hidden,false)
+  pending.firstChild.click()
+  assert.equal(canvas.firstChild.srcdoc,'sandbox next')
+  assert.equal(pending.hidden,true)
+  assert.equal(g.project.html,'first')
+})
+
+test('saving exports the latest edit before Run and uses the selected revision’s own artwork',async()=>{
+  const g=deskFixture('first'),$=g.byId,exports=[]
+  g.project.images=[{name:'current'}]
+  g.env.download=(file,ext)=>exports.push([file.source,file.art?.name,ext])
+  // The operating system's save dialog and Blob serialization are outside this fixture.
+  runInNewContext('htmlExport=(source,art)=>({source,art})',g.env)
+  g.openCopy()
+  g.enter('unsaved changes',$('editSource'))
+  await $('editSave').onclick()
+  assert.deepEqual(exports,[['unsaved changes','current','.html']])
+  assert.equal($('runSlot').firstChild.srcdoc,'sandbox first')
+  g.endInspection()
+  g.env.api=path=>path.endsWith('versions')?{versions:[{id:'v1'}]}:{html:'older',images:[{name:'old'}]}
+  await $('versions').click()
+  await Promise.resolve()
+  $('deskTools').firstChild.click()
+  assert.deepEqual(exports[1],['older','old','.html'])
+})
+
+test('resume restores selection and scroll even after a phone hides the editor',()=>{
+  const g=deskFixture('first',360),$=g.byId
+  g.env.window.matchMedia=()=>({matches:true})
+  g.openCopy()
+  const field=$('editSource')
+  assert.notEqual(g.doc.activeElement,field,'opening a demo on touch should leave the keyboard closed')
+  g.enter('0123456789'.repeat(80)+'\nhello',field)
+  field.setSelectionRange(570,575,'backward')
+  field.scrollLeft=4000;field.scrollTop=13
+  field.onscroll()
+  $('toggleRun').click()
+  field.clientHeight=field.clientWidth=field.scrollTop=field.scrollLeft=0
+  field.onscroll()
+  g.endInspection()
+  g.openCopy()
+  const restored=$('editSource')
+  assert.equal(restored.selectionStart,570)
+  assert.equal(restored.selectionEnd,575)
+  assert.equal(restored.selectionDirection,'backward')
+  assert.equal(restored.scrollLeft,4000)
+  assert.equal(restored.scrollTop,13)
+})
+
+test('all nine lessons jump to mechanics and change exactly one boolean with native undo',()=>{
+  const app=readFileSync(new URL('../web/app.js',import.meta.url),'utf8')
+  const demos=runInNewContext(app.slice(app.indexOf('const vault='),app.indexOf('const isDemo='))+'\n;demos')
+  assert.equal(demos.length,9)
+  for(const item of demos){
+    const file=item.id==='sample'?'starcatcher':item.id
+    const source=readFileSync(new URL('../web/'+file+'.html',import.meta.url),'utf8').replaceAll('\r\n','\n')
+    const g=deskFixture(source),$=g.byId
+    g.env.isDemo=()=>true
+    Object.assign(g.project,{options:item.options,lesson:item.lesson})
+    g.openCopy()
+    const [list,jump,toggle]=$('editLesson').children,field=$('editSource')
+    assert.equal(list.children.length,4,file)
+    for(const option of list.children){
+      list.value=option.value;list.onchange()
+      jump.click()
+      const found=field.value.slice(field.selectionStart,field.selectionEnd)
+      if(!option.value){
+        assert.equal(found,item.lesson.find,file)
+        assert.equal(toggle.hidden,true)
+        continue
+      }
+      assert.match(found,/^(true|false)$/,file)
+      const original=field.value
+      const changed=original.replace(option.value+'='+found,option.value+'='+(found==='false'))
+      assert.notEqual(changed,original,file)
+      toggle.click()
+      assert.equal(g.commands.at(-1),'insertText')
+      assert.equal(field.value,changed,file)
+      assert.equal($('runSlot').firstChild.srcdoc,'sandbox '+changed)
+      assert.equal(g.project.html,source)
+    }
+    g.endInspection()
+  }
+})
+
+test('guide switches ignore unrelated assignments and manual expressions',()=>{
+  const {demoSwitch}=deskFixture('')
+  for(const text of ['// let scarf=false','scarf=false','let scarf=true && allowed','let scarf=trueish','let other_scarf=false']){
+    assert.equal(demoSwitch(text,'scarf'),null)
+  }
+})
+
+test('history keeps the game and code position across tabs and ignores an older request',async()=>{
+  const g=deskFixture('current'),$=g.byId
+  let resolve
+  g.env.api=path=>path.endsWith('versions')?{versions:[{id:'v1',label:'First'}]}:new Promise(r=>{resolve=r})
+  await $('versions').click()
+  const picker=$('timePicker')
+  assert.equal(picker.selectedIndex,1)
+  picker.selectedIndex=0;picker.onchange()
+  resolve({html:'stale'})
+  await Promise.resolve()
+  const area=$('timeArea'),[preview,code]=area.children
+  assert.equal(preview.firstChild.srcdoc,'sandbox current')
+  const frame=preview.firstChild
+  $('timeControls').children[1].click()
+  code.firstChild.scrollTop=220
+  assert.equal(preview.hidden,true)
+  $('timeControls').children[0].click()
+  assert.equal(preview.firstChild,frame)
+  assert.equal(preview.hidden,false)
+  $('timeControls').children[1].click()
+  assert.equal(code.firstChild.scrollTop,220)
+})
 
 test('draft edits stay local, dispatch once and leave the parked preview intact',async()=>{
   const text='<script>throw new Error("fixture")</script>\n<style>.app{}</style>'

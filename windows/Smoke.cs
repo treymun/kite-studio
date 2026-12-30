@@ -216,8 +216,20 @@ internal static class Smoke
             var matches=query=="three js"?2:query=="3d"?3:query=="physics"?1:9;
             await Require(view,"document.querySelectorAll('.projectTile').length==="+matches);
         }
+        await view.ExecuteScriptAsync("document.querySelector('.gameFilters button:nth-child(2)').click()");
+        await Require(view,"document.querySelectorAll('.projectTile').length===3");
+        await view.ExecuteScriptAsync("document.querySelector('.gameFilters button:last-of-type').click()");
+        await Require(view,"!!document.querySelector('.projectGrid .missing button')");
+        await view.ExecuteScriptAsync("document.querySelector('.projectGrid .missing button').click();document.querySelector('.projectTile').dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:'ArrowRight'}))");
+        await Require(view,"document.activeElement.title==='Sunset Ridge'");
         await view.ExecuteScriptAsync("document.querySelector('.projectTile[aria-current]').click()");
-        await Require(view,"!$('dialog').open");
+        await Require(view,"!$('dialog').open && !$('playGuide').hidden && $('messages').hidden");
+        await view.ExecuteScriptAsync("document.querySelector('.playEngine').click();$('talkTab').click()");
+        await Require(view,"$('playGuide').hidden && !$('messages').hidden && !$('chat').hidden");
+        await view.ExecuteScriptAsync("$('playTab').click();document.querySelector('.playEngine').click();$('quickPlan').click()");
+        await Require(view,"$('ideaDraft').value===project.lesson.prompt && !!document.querySelector('[data-choice=three]')");
+        await view.ExecuteScriptAsync("$('close').click()");
+        await Require(view,"!$('playGuide').hidden");
         await view.ExecuteScriptAsync("$('restart').click()");
         await Require(view,"$('screen').querySelector('iframe')?.dataset.ready==='true'");
         var fighter=latestFrame;
@@ -700,7 +712,11 @@ internal static class Smoke
                 await Require(view,"codeView && document.querySelector('.findBar input')?.value===project.lesson.find && document.querySelector('.findBar .count')?.textContent.includes('1 / ')");
                 await view.ExecuteScriptAsync("$('visual').click()");
             }
-            await view.ExecuteScriptAsync("$('guide').click();$('guidePrompt').click()");
+            await view.ExecuteScriptAsync("$('quickCopy').click()");
+            await Require(view,"inspection?.open && inspection.querySelector('.editLesson select')?.options.length===4");
+            await view.ExecuteScriptAsync("inspection.querySelector('.editLesson button:last-child').click()");
+            await Require(view,"inspection.querySelector('iframe')?.srcdoc.includes('companion=true') && !project.html.includes('companion=true')");
+            await view.ExecuteScriptAsync("endInspection();$('guide').click();$('guidePrompt').click()");
             await Require(view,"$('ideaDraft').value.includes('Phaser') && document.querySelector('[data-choice=phaser]')?.getAttribute('aria-pressed')==='true'");
             await view.ExecuteScriptAsync("$('close').click()");
         }

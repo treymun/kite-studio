@@ -32,13 +32,15 @@ export function seedFolder(root) {
   }
 }
 
-export function remixProject(body,agent) {
+export function remixProject(body,agent,modified=Date.now()) {
   const {title,html='',cpp=''}=body
   if(typeof title!=='string'||!title.trim()||title.length>56||
     Object.keys(body).some(k=>!['title','html','cpp'].includes(k))||
     [html,cpp].some(source=>typeof source!=='string'||source.length>900000||source.includes('\0')||!source.isWellFormed())||
     (!html.trim()&&!cpp.trim()))throw new TypeError('Invalid source.')
-  const p={id:randomUUID(),title,revision:1,modified:Date.now(),
+  // A copy starts with real source. Preserve its original title and date in
+  // history even if it is renamed or archived before the first edit.
+  const p={id:randomUUID(),title,revision:1,modified,sourceEdit:{label:title,modified},
     html,cpp,images:[],busy:false,status:'',
     messages:[{role:'assistant',text:'Your copy is ready. What would you like to change?'}]}
   const rollback=agent.remix(p.id,{html,cpp})

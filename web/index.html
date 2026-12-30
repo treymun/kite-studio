@@ -36,12 +36,22 @@
 </header>
 <main>
   <section id="conversation" aria-label="Project chat">
-    <div class="bar"><strong>Chat</strong><button class="bare icon" id="history" title="Project library" aria-label="Project library"><i data-icon="library"></i></button></div>
+    <div class="bar"><strong id="chatTitle">Chat</strong>
+      <div id="demoTabs" hidden>
+        <button id="playTab" aria-controls="playGuide"><i data-icon="game"></i>Play guide</button>
+        <button id="talkTab" aria-controls="messages"><i data-icon="chat"></i>Chat</button>
+      </div>
+      <button class="bare icon" id="history" title="Project library" aria-label="Project library"><i data-icon="library"></i></button></div>
+    <div id="playGuide" hidden></div>
     <div id="messages" role="log" aria-label="Conversation"></div>
     <div id="compose">
       <div id="skyPicker" hidden></div>
       <div id="ideas"></div>
-      <form id="chat">
+      <div id="playActions" hidden>
+          <button class="primary" id="quickCopy"><i data-icon="copy"></i>Make your own version</button>
+          <button class="bare" id="quickPlan"><i data-icon="add"></i>Start with a prompt</button>
+        </div>
+        <form id="chat">
         <textarea id="prompt" rows="2" maxlength="5000" aria-label="Message" placeholder="Describe a change…"></textarea>
         <div class="chatFoot">
           <button type="button" id="options" class="bare" hidden></button>
@@ -79,7 +89,7 @@
     <button id="leaveFull" aria-label="Exit full screen" title="Exit full screen (Esc)"><i data-icon="shrink"></i></button>
   </section>
 </main>
-<nav id="mobile"><button id="mobileChat"><i data-icon="chat"></i>Chat</button><button id="mobilePreview" class="selected"><i data-icon="screen"></i>Preview</button></nav>
+<nav id="mobile"><button id="mobileGuide" hidden><i data-icon="game"></i>Guide</button><button id="mobileChat"><i data-icon="chat"></i>Chat</button><button id="mobilePreview" class="selected"><i data-icon="screen"></i>Preview</button></nav>
 <dialog id="dialog" aria-labelledby="dialogTitle">
   <div id="scene" aria-hidden="true"><div id="fireflies"></div><div id="weather"></div></div>
   <div id="sceneDock" role="group" aria-label="Choose a landscape"></div>

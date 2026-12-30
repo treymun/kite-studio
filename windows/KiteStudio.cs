@@ -11,7 +11,7 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("Kite Studio")]
 [assembly: AssemblyProduct("Kite Studio")]
 [assembly: AssemblyDescription("Private project workspace for Kite Studio")]
-[assembly: AssemblyVersion("0.4.0.0")]
+[assembly: AssemblyVersion("0.5.0.0")]
 
 internal sealed class StudioWindow : Form
 {

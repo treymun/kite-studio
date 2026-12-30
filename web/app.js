@@ -239,7 +239,8 @@ function saved(){
 }
 const saveDevice=val=>{try{if(val)localStorage.setItem(deviceKey(),JSON.stringify(val));else localStorage.removeItem(deviceKey())}catch{}};
 function originOf(url){
-  const u=new URL(url.trim());
+  let u;
+  try{u=new URL(url.trim())}catch{throw Error('Paste the full host address, including https:// or http://127.0.0.1 and its port.')}
   if(u.username || u.password || u.pathname!=='/' || u.search || u.hash ||
     !(u.protocol==='https:' || (u.protocol==='http:' && u.hostname==='127.0.0.1')))throw Error('Use a private HTTPS address, or http://127.0.0.1 for local tests.');
   return u.origin;
@@ -332,9 +333,9 @@ function pair(){
   code.addEventListener('input',()=>{
     const pos=code.selectionStart;
     const count=code.value.slice(0,pos).replace(/[\s-]/g,'').length;
-    const value=code.value.toUpperCase().replace(/[\s-]/g,'').slice(0,16);
-    if(/^[0-9A-F]*$/.test(value)){
-      code.parentElement.dataset.done=value.length===16;
+    const value=code.value.toUpperCase().replace(/[\s-]/g,'');
+    code.parentElement.dataset.done=/^[0-9A-F]{16}$/.test(value);
+    if(/^[0-9A-F]{0,16}$/.test(value)){
       code.value=value.match(/.{1,4}/g)?.join('-')||'';
       const next=count+Math.max(0,Math.floor((count-1)/4));
       code.setSelectionRange(next,next);
@@ -343,7 +344,7 @@ function pair(){
   submit(f,'Connect',async()=>{
     const base=originOf(addr.value);
     const normalized=code.value.toUpperCase().replace(/[\s-]/g,'');
-    if(!/^[0-9A-F]{16}$/.test(normalized))throw Error('Use the 16 characters from the host.');
+    if(!/^[0-9A-F]{16}$/.test(normalized))throw Error('Use all 16 characters from Kite Host. The code uses 0–9 and A–F.');
     const data=await api('pair',{code:normalized.match(/.{4}/g).join('-')},base,'');
     if(!/^[\w-]{43}$/.test(data.token))throw Error('Invalid host reply.');
     host=base;token=data.token;isTest=!!data.test;saveDevice({host,token,isTest});
@@ -613,6 +614,7 @@ function paint(){
   document.body.dataset.sample=demo;
   $('switch').title=project.title+' · Switch project';
   $('pair').innerHTML=icon('link')+(connected()?'Host':'Connect');
+  window.KitePlay?.sync();
   const list=$('messages');const atEnd=list.scrollHeight-list.clientHeight-list.scrollTop<70;
   list.replaceChildren();
   $('prompt').oninput=null;
@@ -888,6 +890,7 @@ function preview(reload=false){
     $(id).setAttribute('aria-pressed',id===selected);
   }
   screen.dataset.view=selected;
+  screen.dataset.opening=isDemo(project)?'Opening '+project.title+'…':'';
   $('phone').hidden=$('restart').hidden=codeView||artView||!project.html;
   $('guide').hidden=!isDemo(project);
   if(isDemo(project)){
@@ -970,8 +973,9 @@ function preview(reload=false){
     box.append(node('strong','',codeView?'No code yet':'Your canvas is ready'),node('span','','Send a message to start building your project.'));screen.append(box);
   }
 }
-function mobile(chat){
+function mobile(chat,guide=false){
   document.body.classList.toggle('chatOnly',chat);$('mobileChat').classList.toggle('selected',chat);$('mobilePreview').classList.toggle('selected',!chat);
+  window.KitePlay?.mode(chat,guide);
   if(chat&&innerWidth<=775){
     resizePrompt();
     const list=$('messages');

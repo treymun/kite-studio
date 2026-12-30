@@ -125,20 +125,45 @@ export function createStudio({dir,agent,art,publicOrigin,now=Date.now,onDevices=
     }
     if(recovered)save();
   }
-  let pairing,active;
+  let pairing,active,expiryTimer;
   const accessFile=join(dir,'devices.json');
   const digest=value=>createHash('sha256').update(value).digest('hex');
   const devices=new Map(persist&&existsSync(accessFile)?JSON.parse(readFileSync(accessFile,'utf8')).filter(([k,v])=>v>now()&&/^[0-9a-f]{64}$/.test(k)):[]);
   function pruneDevices(){
-    for(const [key,expires] of devices)if(expires<=now())devices.delete(key);
+    const timestamp=now();
+    for(const [key,expires] of devices)if(expires<=timestamp)devices.delete(key);
   }
+  // Update the Windows count even if a device has been offline for a week.
+  // Only the next expiry needs a timer, including after a host restart.
+  function watchDevices(){
+    clearTimeout(expiryTimer);
+    if(!devices.size)return;
+    let next=Infinity;
+    for(const expiry of devices.values())next=Math.min(next,expiry);
+    expiryTimer=setTimeout(()=>{
+      const count=devices.size;
+      pruneDevices();
+      watchDevices();
+      if(devices.size!==count)notifyDevices(false);
+    },Math.min(7*86400000,Math.max(1,next-now())));
+    expiryTimer.unref();
+  }
+  function notifyDevices(clearCode){
+    // A disconnected controller cannot undo a durable pairing or strand its
+    // token on disk by interrupting the response to the client.
+    try{onDevices(devices.size,clearCode);}
+    catch{console.warn('Could not update the paired device count.');}
+  }
+  watchDevices();
   function saveDevices(usedCode=false){
     pruneDevices();
     if(persist){
       writeFileSync(accessFile+'.tmp',JSON.stringify([...devices]),{mode:0o600});
       renameSync(accessFile+'.tmp',accessFile);
     }
-    onDevices(devices.size,usedCode);
+    if(usedCode)pairing=null;
+    watchDevices();
+    notifyDevices(usedCode);
   }
   const issueCode=()=>{
     const code=randomBytes(8).toString('hex').toUpperCase().match(/.{4}/g).join('-');
@@ -322,12 +347,22 @@ export function createStudio({dir,agent,art,publicOrigin,now=Date.now,onDevices=
         res.writeHead(200,{'Content-Type':types[path.split('.').pop()]+'; charset=utf-8'});res.end(data);return;
       }
       if(path==='/api/pair' && req.method==='POST'){
+        const offered=pairing;
         const body=await input(req);
-        if(!pairing || pairing.expires<=now() || ++pairing.tries>6 || typeof body.code!=='string' || !safeCompare(pairing.code,body.code.toUpperCase().trim())) throw new Fault(403,'Code invalid or expired. Ask for a new code.');
+        const invalid=()=>new Fault(403,'Code invalid or expired. Ask for a new code.');
+        // A slow upload for a replaced code must not spend a new code's tries.
+        if(!pairing || pairing!==offered)throw invalid();
+        const expired=pairing.expires<=now();
+        if(expired || typeof body.code!=='string' || !safeCompare(pairing.code,body.code.toUpperCase().trim())){
+          if(expired || ++pairing.tries>=6){
+            pairing=null;
+            pruneDevices();notifyDevices(true);
+          }
+          throw invalid();
+        }
         const token=key(32),hash=digest(token);
         devices.set(hash,now()+86400000*7);
         try{saveDevices(true);}catch(error){devices.delete(hash);throw error;}
-        pairing=null;
         return reply(200,agent.test?{token,test:true}:{token});
       }
       const token=req.headers.authorization?.match(/^Bearer ([\w-]{43})$/)?.[1];
@@ -336,7 +371,7 @@ export function createStudio({dir,agent,art,publicOrigin,now=Date.now,onDevices=
         if(expiry>now())return;
         if(expiry!==undefined){
           pruneDevices();
-          onDevices(devices.size,false);
+          notifyDevices(false);
         }
         throw new Fault(401,'Connect again using a new pairing code.');
       };
@@ -360,12 +395,12 @@ export function createStudio({dir,agent,art,publicOrigin,now=Date.now,onDevices=
           // the full request. Neither the reference nor the bytes reach OpenCode.
           const {artFrom,...source}=data;
           const image=Object.hasOwn(data,'artFrom') && remixPicture(artFrom,source.html);
-          try{p=remixProject({...source,title},agent);}
+          try{p=remixProject({...source,title},agent,now());}
           catch(error){
             if(error instanceof TypeError)throw new Fault(400,'Use a self-contained HTML or C++ file up to 900,000 characters.');
             throw error;
           }
-          if(image)p.images=[image];
+          if(image){p.images=[image];p.artEdit=p.sourceEdit;}
         }else p={id:randomUUID(),title,modified:now(),revision:1,messages:[],html:'',images:[],busy:false,status:''};
         try{save(p);}catch(error){p.rollback?.();throw error;}
         delete p.rollback;
@@ -429,9 +464,13 @@ export function createStudio({dir,agent,art,publicOrigin,now=Date.now,onDevices=
       throw new Fault(405,'Unknown action.');
     }catch(e){if(!res.headersSent)reply(e instanceof Fault ? e.code : 500,{error:e instanceof Fault?e.message:'Host unavailable. Check storage and settings.'});}
   });
-  server.requestTimeout=15000;
+  // A remote copy can carry several megabytes of source. Allow the same
+  // minute as the client while keeping the header deadline short.
+  server.requestTimeout=60000;
+  server.headersTimeout=15000;
   server.maxConnections=40;
   server.on('close',()=>{
+    clearTimeout(expiryTimer);
     if(active){
       cancel();
       finish(entries.get(active.id),active.abort);

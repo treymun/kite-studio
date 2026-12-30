@@ -15,7 +15,7 @@ using System.Threading;
 [assembly: AssemblyTitle("Kite Host")]
 [assembly: AssemblyProduct("Kite Studio")]
 [assembly: AssemblyDescription("Host an independent Kite Studio workspace")]
-[assembly: AssemblyVersion("0.4.0.0")]
+[assembly: AssemblyVersion("0.5.0.0")]
 
 internal class Settings {
     public string provider = "openai";

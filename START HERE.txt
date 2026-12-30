@@ -3,7 +3,14 @@ KITE STUDIO
 Just trying the games?
 Open Kite-Studio.exe. If asked to pair, choose Explore demos.
 Click the project name to switch between nine games in Projects.
-Use the camera to save a photo.
+Use the camera to save a photo. Play guide shows how to start a game.
+Choose Touch to see phone controls, or Keys for keyboard controls.
+
+Want to change something right away?
+Open Breakwater offline and choose Make your own version. Choose
+Moonlight in the editor, then Turn on & run. Show code takes you
+straight to the setting you changed. Choose Save to keep your copy.
+To build something new, choose Start with a prompt.
 
 Try a new game
 Sunset Ridge (Babylon.js) is a 3D coastal race. Steer with the arrows.

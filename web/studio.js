@@ -406,8 +406,7 @@ function showGuide(item){
   const actions=node('div','guideActions');
   const own=button('Make your own version','primary',()=>{
     open();
-    if(canRemix())remix(item);
-    else openEditor(item.id+'/html',item.html,'html');
+    makeDemoCopy(item);
   },'copy');
   own.id='guideCopy';own.disabled=!item.html;
   const play=button('Play','outlined',()=>{open();$('visual').click()},'preview');
@@ -431,7 +430,7 @@ function libraryView(){
   const records=[...(connected()?projects:[]),...demos];
   const grid=node('div','projectGrid');
   grid.classList.toggle('showcase',records.every(isDemo));
-  const search=node('input');search.type='search';search.placeholder=connected()?'Find a project, game or engine':'Find a game or engine';search.setAttribute('aria-label',search.placeholder);
+  const search=node('input');search.type='search';search.enterKeyHint='go';search.placeholder=connected()?'Find a project, game or engine':'Find a game or engine';search.setAttribute('aria-label',search.placeholder);
   const filter=node('div','filter');filter.innerHTML=icon('search');filter.append(search);
   const actions=node('div','libraryTools');
   const add=button(connected()?'New project':'Plan a project','primary',newProject,'add');
@@ -453,13 +452,30 @@ function libraryView(){
   learn.title='Compare games and engines';learn.id='compareGames';
   actions.append(learn);
   actions.append(add);f.append(actions);
+  const categories=node('div','gameFilters');
+  const sets=[['All',()=>true],...(connected()?[['My projects',item=>!isDemo(item)]]:[]),
+    ['3D',p=>[vault,ridge,orbit].includes(p)],['2D',p=>[sample,ember,ink,wreck,farm,signal].includes(p)],
+    ['Relaxing',p=>[ink,farm,orbit].includes(p)],['Action',p=>[vault,ember,sample,signal,wreck,ridge].includes(p)]];
+  let category=0;
   const pinned=new Set(records.filter(p=>prefs.get('pin-'+p.id)==='1').map(p=>p.id));
+  sets.push(['Pinned',p=>pinned.has(p.id)]);
+  const summary=node('span','hitCount');
+  summary.setAttribute('role','status');
+  categories.setAttribute('role','group');
+  categories.setAttribute('aria-label','Show projects');
+  const filters=sets.map(([name],i)=>{
+    const item=button(name,'bare',()=>{category=i;grid.scrollTop=0;draw()});
+    categories.append(item);return item;
+  });
+  categories.append(summary);
+  f.append(categories);
   let opening=false;
   function draw(){
     const query=search.value.trim().toLowerCase();
-    const normalize=s=>s.toLowerCase().replace(/[ .-]js\b/g,'js');
+    const normalize=s=>s.toLowerCase().replace(/[ .-]js\b/g,'js').replaceAll('-',' ');
     const words=normalize(query).split(/\s+/);
     const filtered=records.filter(p=>{
+      if(!sets[category][1](p))return false;
       if(p.title.toLowerCase().includes(query))return true;
       if(!isDemo(p))return false;
       const terms=normalize([p.title,p.lesson.engine,p.lesson.genre,gameTerms[p.id],'JavaScript'].join(' '));
@@ -467,6 +483,8 @@ function libraryView(){
     });
     filtered.sort((a,b)=>Number(pinned.has(b.id))-Number(pinned.has(a.id))||
       (alphabetical?a.title.localeCompare(b.title):(Number(b.modified)||0)-(Number(a.modified)||0)));
+    filters.forEach((btn,i)=>btn.setAttribute('aria-pressed',category===i));
+    summary.textContent=filtered.length+' of '+records.length;
     grid.replaceChildren();
     for(const p of filtered){
       const current=p.id===project.id;
@@ -478,7 +496,7 @@ function libraryView(){
         for(const control of f.querySelectorAll('button,input'))control.disabled=true;
         try{
           if(!isDemo(p))await load(p.id);
-          else if(!current){show(p);mobile(false)}
+          else if(!current){show(p);mobile(false)}else{$('visual').click();mobile(false)}
           if(grid.isConnected)$('dialog').close();
         }catch(e){if(grid.isConnected)$('dialog').close();toast(e.message)}
         finally{opening=false;b.removeAttribute('aria-busy');if(grid.isConnected)$('dialog').removeAttribute('aria-busy')}
@@ -500,8 +518,10 @@ function libraryView(){
       const pin=toolButton('pin',(pinned.has(p.id)?'Unpin ':'Pin ')+p.title,()=>{
         if(pinned.has(p.id))pinned.delete(p.id);else pinned.add(p.id);
         prefs.put('pin-'+p.id,pinned.has(p.id)?'1':'0');
+        const before=[...grid.querySelectorAll('.pin')].indexOf(pin);
         draw();
-        [...grid.querySelectorAll('.pin')].find(el=>el.dataset.pid===p.id)?.focus({preventScroll:true});
+        const pins=[...grid.querySelectorAll('.pin')];
+        (pins.find(el=>el.dataset.pid===p.id)||pins[Math.min(before,pins.length-1)]||filters[category]).focus();
       });
       pin.dataset.pid=p.id;pin.classList.add('pin');pin.setAttribute('aria-pressed',pinned.has(p.id));
       holder.append(b,pin);
@@ -512,9 +532,30 @@ function libraryView(){
       }
       grid.append(holder);
     }
-    if(!grid.childElementCount)grid.append(node('p','missing','No matching projects.'));
+    if(!grid.childElementCount){
+      const empty=node('div','missing');
+      empty.append(node('p','',category===sets.length-1&&!pinned.size?'Pin a game or project to find it here.':!query&&category===1&&connected()?'Your own projects will appear here.':'No matches. Try a title, game style or tool.'),
+        button('Show everything','outlined',()=>{category=0;search.value='';draw();filters[0].focus()}));
+      grid.append(empty);
+    }
   }
-  search.oninput=draw;draw();f.append(grid);
+  f.onkeydown=e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing||opening)return;
+    const tiles=[...grid.querySelectorAll('.projectTile')];
+    if(e.target===search){
+      if(e.key==='Enter'){e.preventDefault();if(search.value.trim())tiles[0]?.click()}
+      else if(e.key==='ArrowDown'){e.preventDefault();tiles[0]?.focus()}
+      return;
+    }
+    const i=tiles.indexOf(e.target);
+    if(i<0||!['ArrowRight','ArrowLeft','ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
+    e.preventDefault();
+    const columns=getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    const target={ArrowLeft:i-1,ArrowRight:i+1,ArrowDown:i+columns,ArrowUp:i-columns,Home:0,End:tiles.length-1}[e.key];
+    if(target<0&&e.key==='ArrowUp')search.focus();
+    else tiles[Math.min(tiles.length-1,Math.max(0,target))]?.focus();
+  };
+  search.oninput=()=>{grid.scrollTop=0;draw()};draw();f.append(grid);
   if(connected())search.focus({preventScroll:true});
   else grid.querySelector('.projectTile[aria-current]')?.focus({preventScroll:true});
 }
@@ -673,4 +714,127 @@ function artworkViewer(screen,asset){
   }
   screen.append(stage,controls);
 }
+// Keep game instructions out of the conversation. A single preview stays alive
+// while you read controls, change a setting, or switch between Guide and Chat.
+function makeDemoCopy(item){
+  if(!isDemo(item)||!item.html||item!==project)return;
+  if(canRemix())remix(item);
+  else openEditor(item.id+'/html',item.html,'html');
+}
+window.KitePlay=(()=>{
+  const guides={
+    vault:['Clear the waves and reach the blue gate. Dash into a fireball to send it back.',[
+      ['Move','W A S D'],['Aim and fire','Mouse + click'],['Jump / dash','Space','Shift'],['Switch gun','Q']],
+      'Move on the left and aim on the right. Hold Fire to shoot. Tap Dash as a fireball reaches you.'],
+    ridge:['Beat three rivals over two laps. Hold a drift through a bend, then let go for a burst of speed.',[
+      ['Steer','←','→'],['Accelerate / brake','↑','↓'],['Hold to drift','Space'],['Change camera','V']],
+      'The car accelerates for you. Use the arrows to steer, hold Drift through a corner and let go on the straight.'],
+    signal:['Collect three fuses, then escape by the lift. Follow your receiver. Save the pulse for close encounters.',[
+      ['Move','W A S D'],['Look around','Drag','← →'],['Stun the diver','Space'],['Map','M']],
+      'Move with your left thumb. Swipe on the right to look around. Tap Pulse to stun the diver or Map to see your route.'],
+    sample:['Choose Stormbreak and race across the rooftops. Dash through guards and strike the Sun Engine when it opens.',[
+      ['Run','←','→'],['Jump','Space'],['Double jump','Space twice'],['Dash','X']],
+      'Steer with the arrows. Tap Jump twice to clear a wide gap. Use Dash to break through guards.'],
+    ember:['Survive five rooms and face the Hollow Owl. Your spells fire automatically. Pick a new upgrade after each room.',[
+      ['Move','W A S D','Arrows'],['Dash','Space'],['Pause','P']],
+      'Drag to move and tap Dash to dodge. Keep moving between volleys while your hero aims.'],
+    wreck:['Drop the gold bells into the sea. Knock out a low support or try a blast between two towers.',[
+      ['Aim and fire','Click'],['Adjust aim','Arrows'],['Fire','Space']],
+      'Tap a weak point in the tower to fire. Try Blast for an explosion, or Free play to build a tower of your own.'],
+    ink:['Choose Ink Tide to defend the golden koi. Draw across incoming fish or circle the koi to shield it.',[
+      ['Paint a barrier','Drag'],['Slash','Space'],['Shield','Q'],['Release a wave','E']],
+      'Swipe through the shadow fish. Draw a loop around the gold koi to protect it, then release a wave when charged.'],
+    farm:['Harvest the ripe carrots and send three boat orders to restore the lighthouse. Spend coins on decorations.',[
+      ['Plant or harvest','Click a plot'],['Water','Click again'],['Use a focused plot','Enter']],
+      'Tap a ripe plant to harvest it. Pick seeds, tap empty soil and tap again to water. The boat shows what to grow next.'],
+    orbit:['Choose Whale rescue. Follow the gold pearls to guide three calves home. Try Fly to visit the six worlds.',[
+      ['Steer','W A S D'],['Turn the view','Drag'],['Pick a planet','1 – 6']],
+      'Tap the gold pearls to guide the calves. Outside a mission, drag to rotate the sky and tap a world to visit it.']
+  };
+  const goals={vault:'Survive the Foundry',ridge:'Win the coast race',signal:'Escape the station',sample:'Chase the Sun Engine',ember:'Defeat the Hollow Owl',wreck:'Sink the bells',ink:'Protect the koi',farm:'Light the lighthouse',orbit:'Rescue the calves'};
+  const coarse=matchMedia('(pointer: coarse)');
+  let touchMode=coarse.matches;
+  let active=null,guide=true,next=0;
+  const panel=$('playGuide'),tabs=$('demoTabs'),nav=$('mobileGuide');
+  function nextGame(){
+    const other=demos[next],art=cover(coverOf(other));
+    art.dataset.game=other.id;
+    const name=node('span','nextText');
+    name.append(node('strong','',other.title),node('small','',other.lesson.genre+' · '+other.lesson.engine));
+    const open=$('nextOpen');
+    open.replaceChildren(art,name);
+    open.title='Play '+other.title;
+    open.onclick=()=>{show(other);mobile(false);$('screen').querySelector('iframe:not([hidden])')?.focus()};
+  }
+  function build(item){
+    const [task,keyboard,touch]=guides[item.id];
+    panel.dataset.game=item.id;
+    const copy=node('div','playIntro');
+    const name=node('h2','',goals[item.id]);
+    const learn=button(touchMode?'Keys':'Touch','bare playEngine',()=>{
+      touchMode=!touchMode;build(item);panel.querySelector('.playEngine').focus({preventScroll:true});
+    },touchMode?'screen':'phone');
+    learn.title=touchMode?'Show keyboard and mouse controls':'Show touch controls';
+    learn.setAttribute('aria-label',learn.title);
+    copy.append(name,learn);
+    const hints=node('div','playControls');
+    if(touchMode)hints.append(node('p','',touch));
+    else for(const [action,...bindings] of keyboard){
+      const row=node('div','keyRow'),keys=node('span','binds');
+      for(const text of bindings)keys.append(node('kbd','',text));
+      row.append(node('span','',action),keys);hints.append(row);
+    }
+    panel.replaceChildren(copy,node('p','playGoal',task),hints);
+    if(touchMode)hints.before(node('strong','touchLabel','Touch controls'));
+    const row=node('div','playMore');
+    const back=toolButton('down','Previous suggestion',()=>cycle(-1));
+    const forward=toolButton('down','Next suggestion',()=>cycle(1));
+    row.append(node('strong','','Try another game'),back,forward);
+    const link=button('','nextGame');link.id='nextOpen';
+    panel.append(row,link);
+    next=(demos.indexOf(item)+1)%demos.length;nextGame();
+    panel.scrollTop=0;
+  }
+  function cycle(delta){
+    do{next=(next+delta+demos.length)%demos.length}while(demos[next]===project);
+    nextGame();
+  }
+  function sync(){
+    const demo=isDemo(project);
+    if(active!==project){
+      active=project;
+      guide=demo&&!$('prompt').value;
+      if(demo)build(project);
+    }
+    const showing=demo&&guide;
+    document.body.classList.toggle('readingGuide',showing);
+    tabs.hidden=nav.hidden=!demo;
+    $('chatTitle').hidden=demo;
+    panel.hidden=$('playActions').hidden=!showing;
+    $('messages').hidden=$('chat').hidden=showing;
+    $('playTab').setAttribute('aria-pressed',showing);
+    $('talkTab').setAttribute('aria-pressed',!showing);
+    const inPanel=document.body.classList.contains('chatOnly');
+    nav.classList.toggle('selected',inPanel&&showing);
+    $('mobileChat').classList.toggle('selected',inPanel&&!showing);
+    $('quickCopy').disabled=!demo||!project.html;
+    $('quickCopy').title=canRemix()?'Create a separate project on the host':'Edit a local copy and save it as HTML';
+    $('quickPlan').title='Write an idea based on this game';
+  }
+  function select(show){
+    guide=show;
+    mobile(true,show);
+    if(!show){
+      resizePrompt();
+      $('messages').scrollTop=$('messages').scrollHeight;
+    }
+  }
+  $('quickCopy').onclick=()=>makeDemoCopy(project);
+  $('quickPlan').onclick=()=>window.KiteIdeas.open(project.lesson.prompt);
+  $('playTab').onclick=nav.onclick=()=>select(true);
+  $('talkTab').onclick=()=>select(false);
+  coarse.addEventListener?.('change',()=>{touchMode=coarse.matches;if(isDemo(project))build(project)});
+  return {sync,mode:(chat,show)=>{if(chat)guide=!!show;sync()}};
+})();
+
 start();

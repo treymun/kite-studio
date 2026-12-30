@@ -52,6 +52,8 @@ function planner() {
   const choices = () => form.querySelectorAll('[data-choice]')
   return {
     app, nodes,
+    key: (kind, value, key) => items().find(item => item.dataset[kind] === value)
+      .onkeydown({ key, preventDefault: noop }),
     tab: name => items().find(item => item.textContent === name && item.dataset.tab != null).onclick(),
     style: id => items().find(item => item.dataset.style === id).onclick(),
     choices, pick: id => choices().find(item => item.dataset.choice === id).onclick(),
@@ -106,6 +108,85 @@ test('each demo’s suggested prompt opens with the engine used by its playable 
     assert.equal(nodes.ideaDraft.value, demo.lesson.prompt)
     assert.deepEqual(selected(), [engine], demo.title)
   }
+})
+
+test('every demo can switch tools, leave the choice open and undo back to the original message', () => {
+  const { app, nodes, selected, pick, type } = planner()
+  const subjects = {
+    vault: 'floating castle', ridge: 'snow race', signal: 'old library', sample: 'rabbit',
+    ember: 'forest adventure', wreck: 'bridge-building', ink: 'paper kite', farm: 'seaside village',
+    orbit: 'space flight',
+  }
+  for (const demo of app.demos) {
+    const original = demo.lesson.prompt + ' Keep the trees yellow.\n  Leave this line alone.  '
+    app.open(demo.lesson.prompt)
+    type(original)
+    const before = selected()[0]
+    const other = before === 'three' ? 'babylon' : 'three'
+    pick(other)
+    const changed = nodes.ideaDraft.value
+    assert.deepEqual(selected(), [other])
+    assert.ok(changed.includes(subjects[demo.id]), demo.title)
+    assert.ok(changed.includes(' Keep the trees yellow.\n  Leave this line alone.  '), demo.title)
+    assert.ok(!changed.includes(names[before]), demo.title)
+    nodes.autoTool.onclick()
+    assert.deepEqual(selected(), [])
+    assert.equal(nodes.autoTool.attributes['aria-pressed'], 'true')
+    assert.ok(nodes.ideaDraft.value.includes(subjects[demo.id]))
+    nodes.undoIdea.onclick()
+    assert.equal(nodes.ideaDraft.value, changed)
+    nodes.undoIdea.onclick()
+    assert.equal(nodes.ideaDraft.value, original)
+    assert.equal(nodes.undoIdea.disabled, true)
+    pick(other)
+    type(nodes.ideaDraft.value + '\nAdd a cat.')
+    assert.equal(nodes.undoIdea.disabled, true)
+    nodes.undoIdea.onclick()
+    assert.ok(nodes.ideaDraft.value.endsWith('Add a cat.'))
+  }
+})
+
+test('automatic choice leaves manually written engines alone and phone controls respect C++', () => {
+  const { app, nodes, tab, type, choices, warning, pick } = planner()
+  app.pair()
+  app.open()
+  tab('Tools')
+  const original = 'Use SVG.js to draw a plane.'
+  type(original)
+  nodes.autoTool.onclick()
+  assert.equal(nodes.ideaDraft.value, original)
+  assert.match(warning(), /different tool/)
+  type('Use C++ instead')
+  assert.equal(nodes.autoTool.disabled, true)
+  tab('Extras')
+  const phone = choices().find(item => item.dataset.choice === 'phone')
+  assert.equal(phone.disabled, true)
+  type('Show me the mountains.')
+  assert.equal(phone.disabled, false)
+  pick('phone')
+  nodes.ideaApply.onclick()
+  app.chooseStarter(3)
+  assert.match(nodes.prompt.value, /C\+\+/)
+  assert.doesNotMatch(nodes.prompt.value, /touch controls/)
+})
+
+test('keyboard navigation previews choices without writing until Add this style', () => {
+  const { app, nodes, key, type, choices } = planner()
+  app.open()
+  type('Take me to the moon.')
+  key('tab', 0, 'ArrowLeft')
+  assert.equal(choices().length, Object.keys(names).length)
+  key('tab', 3, 'ArrowRight')
+  key('style', 'side', 'ArrowUp')
+  assert.equal(nodes.ideaDraft.value, 'Take me to the moon.')
+  assert.equal(nodes.addView.attributes['aria-pressed'], 'false')
+  nodes.addView.onclick()
+  assert.match(nodes.ideaDraft.value, /driving game/)
+  assert.match(nodes.ideaDraft.value, /Three\.js/)
+  assert.equal(nodes.addView.attributes['aria-pressed'], 'true')
+  nodes.undoIdea.onclick()
+  assert.equal(nodes.ideaDraft.value, 'Take me to the moon.')
+  assert.equal(nodes.addView.attributes['aria-pressed'], 'false')
 })
 
 test('Tools backs off for handwritten engines, native projects and full drafts', () => {

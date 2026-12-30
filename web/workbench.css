@@ -32,7 +32,20 @@ dialog.desk[open] {display:flex;flex-direction:column}
 .deskInside iframe {border:0;width:100%;height:100%;display:block;background:white}
 .runSlot {display:none;border-left:1px solid var(--border)}
 .showRun .runSlot {display:block}
-.deskTools [aria-pressed=true],.timeControls [aria-pressed=true] {color:var(--text);background:var(--hover)}
+.deskTools .previewSwitch {font-size:13px;height:34px;padding:0 11px;color:var(--tint);white-space:nowrap}
+.runPending {
+  position:absolute;bottom:12px;left:50%;transform:translateX(-50%);
+  background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  box-shadow:0 2px 10px var(--shade);
+}
+.runPending button {font-size:13px;color:var(--tint);white-space:nowrap}
+.timeControls [aria-pressed=true] {color:var(--text);background:var(--hover)}
+.timePicker {display:none}
+.desk :is(.editLesson select,.timePicker) {
+  color:var(--text);background:var(--field);border:1px solid var(--border);min-width:0;
+  font:inherit;font-size:13px;border-radius:6px;padding:0 7px;text-overflow:ellipsis;
+}
+.desk select:focus-visible {outline:2px solid var(--tint);outline-offset:1px}
 .deskNotice {
   position:absolute;bottom:40px;left:50%;transform:translateX(-50%);padding:10px 15px;
   font-size:13px;background:var(--surface);border:1px solid var(--border);
@@ -48,7 +61,8 @@ dialog.desk[open] {display:flex;flex-direction:column}
 .timeDisplay {display:flex;flex-direction:column}
 .timeControls {padding:6px 10px;min-height:43px;border-bottom:1px solid var(--line);flex:none}
 .timeControls button {height:30px;font-size:13px}
-.timeArea {display:flex;overflow:hidden;background:var(--code)}
+.timeArea,.timePanel {display:flex;overflow:hidden;background:var(--code)}
+.timePanel {flex:1;position:relative;min-width:0;min-height:0}
 .timeArea .empty {margin:auto}
 @media(max-width:979px){
   .showRun .editSlot {display:none}
@@ -58,15 +72,24 @@ dialog.desk[open] {display:flex;flex-direction:column}
 @media(max-width:760px){
   dialog.desk {width:100vw;height:100dvh;border:0;border-radius:0}
   .deskLabel {display:none}
-  .deskHeader {height:46px;padding:0 7px 0 12px;gap:2px}
+  .deskHeader {height:48px;padding:0 6px 0 12px;gap:2px}
   .deskTools {gap:1px}
-  .deskHeader .outlined {padding:0 6px;font-size:12px}
+  .deskHeader .outlined,.deskTools .previewSwitch {padding:0 6px;font-size:12px}
+  .deskHeader button,.timeControls button {min-height:40px}
+  .deskHeader .icon {width:39px}
   .versions .deskInside {flex-direction:column}
-  .timeList {display:flex;padding:5px;width:100%;border-right:0;border-bottom:1px solid var(--line);scroll-snap-type:x proximity}
-  .timeItem {flex:none;width:min(72vw,240px);scroll-snap-align:start;padding:9px}
-  .timeItem strong {-webkit-line-clamp:1}
+  .timeList {display:none}
+  .timePicker {display:block;flex:none;margin:8px 10px 0;max-width:calc(100% - 20px);height:40px}
+  .timeControls {overflow-x:auto;gap:3px;padding:4px 9px}
+  .timeControls button {padding:0 11px;flex:none}
 }
-@media(max-height:470px) and (max-width:760px) {
-  .timeItem {padding:3px 9px}
+@media(max-height:470px){
+  dialog.desk {height:100dvh;width:100vw;border:0;border-radius:0}
+  .deskHeader {height:40px}
+  .timePicker {height:34px;margin-top:4px}
   .timeControls {min-height:32px;padding:1px 10px}
+}
+@media(max-width:365px) {
+  .deskHeader .outlined i {display:none}
+  .deskHeader .outlined {gap:0}
 }
