@@ -7,6 +7,7 @@ Build and verify a locally signed evaluation APK. The default build has no host 
 param(
     [string]$JdkHome = $env:JAVA_HOME,
     [string]$SdkRoot = ($env:ANDROID_HOME ?? $env:ANDROID_SDK_ROOT),
+    [string]$EvaluationSigningDirectory,
     [switch]$Offline,
     [switch]$HomeClient
 )
@@ -63,6 +64,18 @@ foreach ($inputTree in @($web, "$PSScriptRoot/res", "$PSScriptRoot/src", "$PSScr
 }
 if (-not (Test-Path -LiteralPath $cache)) { New-Item -ItemType Directory -Path $cache | Out-Null }
 Assert-LocalInput $cache
+# A release can use its original evaluation signer without copying secrets
+# into the clean checkout. Never create or replace an external signer.
+$signing = $cache
+if ($PSBoundParameters.ContainsKey('EvaluationSigningDirectory')) {
+    if ([string]::IsNullOrWhiteSpace($EvaluationSigningDirectory)) { throw 'Select an existing evaluation signing directory.' }
+    Assert-LocalInput $EvaluationSigningDirectory
+    $signing = (Get-Item -LiteralPath $EvaluationSigningDirectory).FullName
+    foreach ($name in 'evaluation.p12','evaluation.pass') {
+        if (-not (Test-Path -LiteralPath "$signing/$name" -PathType Leaf)) { throw 'Incomplete evaluation signing directory.' }
+        Assert-LocalInput "$signing/$name"
+    }
+}
 $work = Join-Path $cache ([IO.Path]::GetRandomFileName())
 New-Item -ItemType Directory -Path $work | Out-Null
 try {
@@ -149,8 +162,8 @@ try {
     & "$bin/jar.exe" --update --file "$work/unsigned.apk" -C "$work/dex" classes.dex @entries
     & "$bin/javac.exe" --release 17 -encoding UTF-8 -proc:none -cp $signer -d "$work/signer" "$PSScriptRoot/tools/TestSign.java"
 
-    $keystore = "$cache/evaluation.p12"
-    $password = "$cache/evaluation.pass"
+    $keystore = "$signing/evaluation.p12"
+    $password = "$signing/evaluation.pass"
     $output = "$cache/Kite-Studio-test.apk"
     if ($HomeClient) {
         $privateDir = Join-Path $cache 'private'
@@ -162,6 +175,7 @@ try {
         if (Test-Path -LiteralPath $entry) { Assert-LocalInput $entry }
     }
     if (-not (Test-Path -LiteralPath $keystore)) {
+        if ($PSBoundParameters.ContainsKey('EvaluationSigningDirectory')) { throw 'Evaluation signer unavailable.' }
         $random = [Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
         [IO.File]::WriteAllText("$work/local.pass", [Convert]::ToHexString($random))
         & "$bin/keytool.exe" -genkeypair -keystore "$work/local.p12" -storetype PKCS12 -alias kite `

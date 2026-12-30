@@ -32,6 +32,8 @@ The script does not run an installer or accept SDK licenses. Java compiler annot
 
 The first build generates a dedicated test certificate and stores its key and random password together in `android/.cache/evaluation.p12` and `android/.cache/evaluation.pass`. Keep that directory private. Share only the APK for evaluation. Anyone with access to both files can sign compatible updates. Losing the pair creates a new signing identity on a fresh build. Android ordinarily requires removing the old installation before installing a differently signed copy, which can erase local app data.
 
+For an update from a clean checkout, pass `-EvaluationSigningDirectory` with the absolute path to the previous build’s private evaluation directory. The build reads the existing pair in place. A missing or incomplete directory stops the build. Keep the same evaluation identity across updates, and keep separate identities for public and personal builds.
+
 The build checks the manifest, launcher, SDK levels, internet-only permission, resource table alignment, DEX header and activity descriptor, v2/v3 signatures, signing identity and exact bytes of all allowlisted web assets. It rejects linked inputs and unexpected `connection.json` files. The private variant expects the validated origin. The test signer in this directory runs on the build machine only.
 
 A passing build verifies package structure. On-device checks still need a compatible Android System WebView, pairing with an authorized test host, a preview and an export. Use a separate managed signing identity and a normal public SDK release process for distribution.
