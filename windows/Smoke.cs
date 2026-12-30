@@ -521,8 +521,9 @@ internal static class Smoke
             await view.ExecuteScriptAsync("show(sample);$('restart').click()");
             await Require(view,"demoFrames.get(sample)?.dataset.ready==='true'");
             var foxAgain=latestFrame;
-            await FrameReady(foxAgain,"rideBest>0");
+            await FrameReady(foxAgain,"rideBest>0 && rideUnlocked && innerWidth>0 && innerHeight>0 && W>0 && !document.hidden");
             await foxAgain.ExecuteScriptAsync("el('prior').click()");
+            await FrameReady(foxAgain,"rideRoute && !playing && !document.hidden");
             await Snapshot(view,args,"return-ride");
             await foxAgain.ExecuteScriptAsync("el('start').click()");
             await FrameReady(foxAgain,"!!flight");
@@ -576,6 +577,13 @@ internal static class Smoke
     [STAThread]
     public static int Main(string[] args)
     {
+        // Only this hidden verifier uses these process-local options. Desktop
+        // occlusion should not suspend its WebView in the middle of a flight.
+        // The games still see their own visibility changes and focus events.
+        const string flags = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS";
+        Environment.SetEnvironmentVariable(flags, (Environment.GetEnvironmentVariable(flags) ?? "") +
+            " --disable-backgrounding-occluded-windows --disable-renderer-backgrounding" +
+            " --disable-background-timer-throttling --disable-features=CalculateNativeWinOcclusion");
         Application.EnableVisualStyles();
         int code = 1;
         using (var window = new StudioWindow())
