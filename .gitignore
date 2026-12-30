@@ -1,5 +1,6 @@
 # Local builds, install trees, downloaded tools and verifier profiles
 /dist/
+/_site/
 **/.cache/
 **/.build/
 **/node_modules/

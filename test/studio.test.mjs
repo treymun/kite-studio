@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { mkdirSync, mkdtempSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs'
 import { request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -10,6 +10,7 @@ import { createStudio } from '../host/studio.mjs'
 import { ExampleAgent } from '../host/example.mjs'
 
 const desktop = 'https://studio.kite.example'
+const pages = 'https://treymun.github.io'
 const privateSite = 'https://studio.private.example'
 const projects = '/api/projects'
 const minute = 60_000
@@ -129,6 +130,131 @@ test('allowlist checks both origin and host, and no project data is present in a
   response.resume()
   assert.equal(response.statusCode, 403)
   await api('/host/studio.mjs', 404, token)
+})
+
+// Reproduce the relay's Host header over the fixture's loopback socket.
+// fetch() would replace this header with the socket's local destination.
+async function browser(studio, path, expected, { token, body, origin = pages, host = new URL(privateSite).host, preflight } = {}) {
+  const headers = { origin, host }
+  if (token) headers.authorization = 'Bearer ' + token
+  if (body) headers['content-type'] = 'application/json'
+  if (preflight) {
+    headers['access-control-request-method'] = preflight
+    headers['access-control-request-headers'] = 'authorization, content-type'
+  }
+  const req = request(studio.base + path, { headers, method: preflight ? 'OPTIONS' : body ? 'POST' : 'GET' })
+  const response = once(req, 'response')
+  req.end(body && JSON.stringify(body))
+  const [res] = await response
+  let text = ''
+  res.setEncoding('utf8')
+  for await (const part of res) text += part
+  assert.equal(res.statusCode, expected, path)
+  if (res.headers['access-control-allow-origin']) {
+    assert.equal(res.headers['access-control-allow-origin'], pages)
+    assert.equal(res.headers.vary, 'Origin')
+    assert.equal(res.headers['access-control-allow-credentials'], undefined)
+  } else {
+    assert.equal(expected, 403)
+  }
+  if (expected === 204) {
+    assert.equal(text, '')
+    assert.match(res.headers['access-control-allow-methods'], new RegExp(preflight))
+    assert.match(res.headers['access-control-allow-headers'], /Authorization, Content-Type/i)
+  }
+  return { headers: res.headers, data: text ? JSON.parse(text) : undefined }
+}
+
+test('Pages is allowed only at a configured API-only HTTPS relay with its exact public Host', async t => {
+  const gateway = await start(t, undefined, directory(t), { apiOnly: true })
+  const code = gateway.issueCode()
+  for (const origin of ['null', pages + '.example', pages + '/kite-studio/', 'http://treymun.github.io', 'https://other.github.io', pages + ':8443']) {
+    const { headers } = await browser(gateway, '/api/pair', 403, { origin, body: { code } })
+    assert.equal(headers['access-control-allow-origin'], undefined)
+  }
+  const badRoutes = [
+    [gateway, new URL(gateway.base).host],
+    [gateway, 'another.private.example'],
+    [await start(t), new URL(privateSite).host],
+    [await start(t, undefined, directory(t), { apiOnly: true, publicOrigin: 'http://studio.private.example' }), new URL(privateSite).host],
+  ]
+  const local = await start(t, undefined, directory(t), { publicOrigin: undefined })
+  badRoutes.push([local, new URL(local.base).host])
+  for (const [studio, host] of badRoutes) {
+    const { headers } = await browser(studio, '/api/pair', 403, { host, preflight: 'POST' })
+    assert.equal(headers['access-control-allow-origin'], undefined)
+    await browser(studio, '/api/pair', 403, { host, body: { code } })
+  }
+  await browser(gateway, '/api/pair', 204, { preflight: 'POST' })
+  await browser(gateway, projects, 204, { preflight: 'GET' })
+  await browser(gateway, projects, 401)
+  const { data: { token } } = await browser(gateway, '/api/pair', 200, { body: { code } })
+  assert.match(token, /^[A-Za-z0-9_-]{43}$/)
+  await gateway.api('/api/pair', 403, null, { code })
+  await browser(gateway, '/index.html', 404, { token })
+  await browser(gateway, '/connection.json', 404, { token })
+})
+
+test('Pages and installed devices share projects but only installed device grants survive restart', async t => {
+  const dir = directory(t)
+  const access = join(dir, 'devices.json')
+  const events = []
+  const options = { apiOnly: true, persist: true, onDevices: (n, clear) => events.push([n, clear]) }
+  const first = await start(t, undefined, dir, options)
+  const { data: { token } } = await browser(first, '/api/pair', 200, { body: { code: first.issueCode() } })
+  assert.equal(existsSync(access), false)
+  const regular = await first.pair()
+  assert.equal(first.paired(), 2)
+  assert.deepEqual(events, [[1, true], [2, true]])
+  const disk = readFileSync(access, 'utf8')
+  assert.equal(JSON.parse(disk).length, 1)
+  assert.equal(disk.includes(token), false)
+  await first.api(projects, 401, token)
+  await browser(first, projects, 401, { token: regular })
+  const { data: { id } } = await browser(first, projects, 201, { token, body: { title: 'Sky' } })
+  assert.equal((await first.api(projects + '/' + id, 200, regular)).title, 'Sky')
+  const { data } = await browser(first, projects, 200, { token })
+  assert.equal(data.projects[0].id, id)
+  await first.stop()
+  const second = await start(t, undefined, dir, options)
+  assert.equal(second.paired(), 1)
+  await second.api(projects, 200, regular)
+  await browser(second, projects, 401, { token })
+  const another = await browser(second, '/api/pair', 200, { body: { code: second.issueCode() } })
+  await browser(second, '/api/disconnect', 200, { token: another.data.token, body: {} })
+  await browser(second, projects, 401, { token: another.data.token })
+  assert.deepEqual(events.at(-1), [1, false])
+  assert.equal(readFileSync(access, 'utf8'), disk)
+  const latest = await browser(second, '/api/pair', 200, { body: { code: second.issueCode() } })
+  second.revoke()
+  assert.deepEqual(events.at(-1), [0, true])
+  assert.equal(second.paired(), 0)
+  await browser(second, projects, 401, { token: latest.data.token })
+  await second.api(projects, 401, regular)
+  assert.deepEqual(JSON.parse(readFileSync(access, 'utf8')), [])
+})
+
+test('the host count drops idle browser grants at eight hours without disturbing regular devices or a new code', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const events = []
+  const studio = await start(t, undefined, directory(t), {
+    apiOnly: true, onDevices: (n, clear) => events.push([n, clear]),
+  })
+  const regular = await studio.pair()
+  const { data: { token } } = await browser(studio, '/api/pair', 200, { body: { code: studio.issueCode() } })
+  const untilExpiry = 8 * 60 * minute - 1
+  studio.advance(untilExpiry)
+  t.mock.timers.tick(untilExpiry)
+  assert.equal(studio.paired(), 2)
+  await browser(studio, projects, 200, { token })
+  const pending = studio.issueCode()
+  studio.advance(1)
+  t.mock.timers.tick(1)
+  assert.deepEqual(events, [[1, true], [2, true], [1, false]])
+  assert.equal(studio.paired(), 1)
+  await browser(studio, projects, 401, { token })
+  await studio.api(projects, 200, regular)
+  await browser(studio, '/api/pair', 200, { body: { code: pending } })
 })
 
 test('the local studio serves appearance assets and the API-only route keeps them private', async t => {

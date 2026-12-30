@@ -223,6 +223,7 @@ const toast=(text,context='')=>{
 };
 const deviceKey=()=>preset?'kite-paired:'+preset:'kite-manual';
 function saved(){
+  if(window.KitePages)return null;
   try{
     let data=JSON.parse(localStorage.getItem(deviceKey()));
     if(!data&&preset){
@@ -237,7 +238,10 @@ function saved(){
   }catch{}
   return null;
 }
-const saveDevice=val=>{try{if(val)localStorage.setItem(deviceKey(),JSON.stringify(val));else localStorage.removeItem(deviceKey())}catch{}};
+const saveDevice=val=>{
+  if(window.KitePages)return;
+  try{if(val)localStorage.setItem(deviceKey(),JSON.stringify(val));else localStorage.removeItem(deviceKey())}catch{}
+};
 function originOf(url){
   let u;
   try{u=new URL(url.trim())}catch{throw Error('Paste the full host address, including https:// or http://127.0.0.1 and its port.')}
@@ -251,7 +255,10 @@ async function api(path,body,base=host,auth=token){
   try {
     res=await fetch(base+'/api/'+path,{method:body?'POST':'GET',headers:{...(auth?{Authorization:'Bearer '+auth}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(timeout),credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
     data=await res.json();
-  }catch{throw Error('Can’t reach the host. Check the private connection and make sure the host is awake.')}
+  }catch{
+    if(window.KitePages&&path==='pair')throw Error('Check the address and make sure an updated Kite Host is running with remote access on.');
+    throw Error('Can’t reach the host. Check the private connection and make sure the host is awake.')
+  }
   if(auth&&path!=='disconnect'&&(auth!==token||base!==host))throw Error('The connection changed. Reopen the project.');
   if(res.status===401 && auth&&auth===token)forget();
   if(!res.ok)throw Object.assign(Error(data?.error||'The host could not finish that request.'),{status:res.status});
@@ -259,6 +266,7 @@ async function api(path,body,base=host,auth=token){
 }
 const drafts=new Map();
 function forget(){
+  window.KitePages?.transientCovers.clear();
   resetLocalWork();
   window.KiteIdeas?.forget();
   drafts.clear();$('prompt').value='';
@@ -309,9 +317,12 @@ for(let i=0;i<22;i++){
   $('fireflies').append(fly);
 }
 function pair(){
+  const browser=window.KitePages;
+  if(browser&&!browser.canPair())return;
   if(connected()){
     const form=modal('Host connection');
     form.append(node('p','',preset?'Paired with Kite Studio':host),node('p','',isTest?'The demo uses example replies. No API calls are made.':'This device can access one shared workspace. The host controls model usage.'));
+    if(browser)form.append(node('p','','Pairing lasts for this tab only, up to eight hours or until the host restarts.'));
     form.append(button('Refresh projects','row',async()=>{try{await loadProjects();linkDown=false;choose()}catch(e){$('dialog').close();toast(e.message)}},'restart'));
     form.append(button('Disconnect this device','outlined danger',async()=>{
       const oldHost=host,oldToken=token;forget();$('dialog').close();
@@ -321,8 +332,9 @@ function pair(){
   }
   const f=modal('Pair your device','connect');
   drawScenes($('sceneDock'));
-  f.append(node('p','',preset?'Enter the one-time code from Kite Host to open your workspace.':'Enter the address and one-time code from the host PC.'));
-  const addr=preset?{value:preset}:field(f,'Host address','https://your-host.example',location.hostname==='studio.kite.example'?'':location.origin,250);
+  f.append(node('p','',browser?'In Kite Host, choose Copy host address. Paste it here, then enter the one-time code.':preset?'Enter the one-time code from Kite Host to open your workspace.':'Enter the address and one-time code from the host PC.'));
+  const addr=preset?{value:preset}:field(f,'Host address','https://your-host.example',browser||location.hostname==='studio.kite.example'?'':location.origin,250);
+  if(browser){addr.inputMode='url';addr.autocapitalize='none'}
   const code=field(f,'Pairing code','XXXX-XXXX-XXXX-XXXX','',48);
   code.parentElement.className='codeField';
   const expires=node('span','expires','Valid for 10 minutes');
@@ -341,17 +353,19 @@ function pair(){
       code.setSelectionRange(next,next);
     }
   });
+  if(browser)f.append(node('p','tabNote','Use only an address you trust. Pairing ends on reload or after eight hours.'));
   submit(f,'Connect',async()=>{
-    const base=originOf(addr.value);
+    const base=browser?browser.address(addr.value):originOf(addr.value);
     const normalized=code.value.toUpperCase().replace(/[\s-]/g,'');
     if(!/^[0-9A-F]{16}$/.test(normalized))throw Error('Use all 16 characters from Kite Host. The code uses 0–9 and A–F.');
     const data=await api('pair',{code:normalized.match(/.{4}/g).join('-')},base,'');
     if(!/^[\w-]{43}$/.test(data.token))throw Error('Invalid host reply.');
+    if(browser){addr.value='';code.value=''}
     host=base;token=data.token;isTest=!!data.test;saveDevice({host,token,isTest});
     $('dialog').close();paint();
     try{await loadProjects();if(projects.length&&!window.KiteIdeas?.hasPlan())choose();else newProject()}catch(e){toast(e.message)}
   });
-  f.append(node('div','or','or'),button('Explore demos','bare explore',choose,'game'));
+  f.append(node('div','or','or'),button('Explore demos','bare explore',browser?browser.welcome:choose,'game'));
   (addr.value?code:addr).focus({preventScroll:true});
 }
 async function loadProjects(){
@@ -380,7 +394,7 @@ function coverOf(p){
   if(p===ink)return 2;
   if(isDemo(p))return p.id;
   try{
-    const key=localStorage.getItem('kite-cover-'+p.id);
+    const key=window.KitePages?window.KitePages.transientCovers.get(p.id):localStorage.getItem('kite-cover-'+p.id);
     if(key&&/^[0-3]$/.test(key))return key;
   }catch{}
   if(/c\+\+|native|arcade/i.test(p.title))return 3;
@@ -478,7 +492,10 @@ function newProject(){
   submit(f,'Create project',async()=>{
     const choice=selected,fromPlan=usePlan;
     const data=await api('projects',{title:title.value});
-    if(choice>=0)try{localStorage.setItem('kite-cover-'+data.id,choice)}catch{}
+    if(choice>=0)try{
+      if(window.KitePages)window.KitePages.transientCovers.set(data.id,String(choice));
+      else localStorage.setItem('kite-cover-'+data.id,choice);
+    }catch{}
     projects.unshift(data);$('dialog').close();show(data);mobile(true);
     setDraft(fromPlan?plan:starters[choice]?.prompt||'');
     if(fromPlan)window.KiteIdeas.usedPlan();
@@ -503,6 +520,7 @@ async function load(id){
   }
 }
 function show(next){
+  window.KitePages?.view(next);
   if(next!==project&&$('toast').dataset?.context==='sketch')$('toast').hidden=true;
   const keepPreview=project.id===next.id&&!!next.html&&project.html===next.html&&
     (!next.html.includes('KITE_ART')||project.images?.[0]?.dataUrl===next.images?.[0]?.dataUrl);
@@ -1086,19 +1104,26 @@ $('chat').onsubmit=async e=>{
   finally{$('send').disabled=$('thinking').disabled=false;}
 };
 async function start(){
+  const browser=window.KitePages;
+  if(!browser&&document.documentElement.dataset?.pages!==undefined){
+    document.body.replaceChildren(node('p','empty','Kite Studio could not load. Check your connection and refresh this tab.'));
+    return;
+  }
+  if(browser)browser.prepare();
   const loaders=Object.keys(engines).map(loadEngine);
-  if(location.hostname==='studio.kite.example'){
+  if(!browser&&location.hostname==='studio.kite.example'){
     try{const r=await fetch('connection.json',{cache:'no-store'});if(r.ok)preset=originOf((await r.json()).origin)}catch{}
-  }else if(location.protocol==='https:'){preset=location.origin}
+  }else if(!browser&&location.protocol==='https:'){preset=location.origin}
   await Promise.all(demos.map(async demo=>{
     try{
       const response=await fetch(demo===sample?'starcatcher.html':demo.id+'.html');
       if(!response.ok)throw Error();
       demo.html=await response.text();
       if(demo===vault)bundledVault=demo.html;
-    }catch{toast('Could not load '+demo.title+'. Extract the entire application folder.')}
+    }catch{toast('Could not load '+demo.title+(browser?'. Check your connection and reload.':'. Extract the entire application folder.'))}
   }));
   await Promise.all(loaders);
+  if(browser){browser.ready();return}
   show(vault.html?vault:sample);
   const savedDevice=saved();
   if(!savedDevice||(preset&&savedDevice.host!==preset)){if(preset)pair();return}

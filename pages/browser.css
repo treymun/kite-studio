@@ -1,0 +1,53 @@
+/* Browser start screen. Reuse the host pairing landscape and scene selector. */
+#dialog.launch[open]{grid-template-columns:1fr min(488px,50%);padding-right:clamp(24px,6.5vw,158px)}
+.launch .pairHeading,.launch #close,.launch .sheet::before{display:none}
+.launch .sheet{padding:clamp(21px,3.5vh,34px);border-radius:22px;background:color-mix(in srgb,var(--sky-base) 92%,transparent)}
+.launch h2{display:flex;align-items:center;gap:11px;letter-spacing:-1.2px}
+.launch h2::before{content:'';width:1.16em;height:1.16em;background:url(kite.svg) center/contain no-repeat}
+#dialog.launch #dialogForm>.intro{margin:10px 0 21px;color:var(--sub);max-width:none;font-size:15px}
+.gameShelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px 12px}
+.shelfGame{display:flex;flex-direction:column;height:auto;gap:6px;padding:0;align-items:flex-start;background:none;border:0;border-radius:9px;color:#f6f6ff;min-width:0;font-size:13px;font-weight:550}
+.shelfGame img{width:100%;aspect-ratio:1.66;object-fit:cover;display:block;border-radius:9px;outline:1px solid #ffffff26;outline-offset:-1px}
+.shelfGame:hover:enabled,.shelfGame:focus-visible{color:var(--nose);background:none}
+.shelfGame:hover:enabled img,.shelfGame:focus-visible img{outline:2px solid var(--tone)}
+.shelfGame:focus-visible{outline:0}
+.browserActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:23px}
+#dialog.launch #dialogForm .primary{margin:0;gap:8px}
+.siteLinks{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:12px}
+.siteLinks a{color:var(--sub);font-size:13px;text-decoration:none;display:inline-flex;align-items:center;min-height:34px}
+.siteLinks a:hover,.siteLinks a:focus-visible{color:var(--nose);text-decoration:underline}
+.loadNote,.tabNote{font-size:13px;color:var(--sub);line-height:1.45;margin:12px 0 0}
+.loadNote .bare{color:var(--tint)}
+#dialog.connect[open]{overflow-y:auto;align-items:safe center}
+@media(min-width:701px) and (min-aspect-ratio:1/1) and (max-height:710px){
+  #dialog.launch[open]{padding-block:12px;grid-template-columns:1fr min(462px,51%)}
+  .launch .sheet{padding:20px 24px 12px}
+  #dialog.launch #dialogForm>.intro{font-size:14px;margin:6px 0 12px}
+  .gameShelf{gap:10px 12px}
+  .shelfGame{gap:3px}
+  .shelfGame img{aspect-ratio:1.9}
+  .browserActions{margin-top:16px}
+  .siteLinks{margin-top:6px}
+}
+@media(max-width:700px),(max-aspect-ratio:1/1){
+  #dialog.launch[open]{padding:0;display:flex;flex-direction:column}
+  .launch .sheet{padding:20px 19px 10px;width:min(462px,calc(100% - 20px));margin-bottom:10px}
+  #dialog.launch::before{height:clamp(105px,calc(100dvh - 570px),350px)}
+  .connect #scene{height:max(245px,calc(100dvh - 490px));background-position:center,15% 60%}
+  .launch #scene{height:max(255px,calc(100dvh - 428px))}
+  #dialog.launch #dialogForm>.intro{font-size:14px;margin:8px 0 16px}
+  .gameShelf{gap:12px 9px}
+  .shelfGame{font-size:clamp(11px,3.2vw,13.5px);gap:4px}
+  .browserActions{gap:8px;margin-top:18px}
+  #dialog.launch #dialogForm .browserActions button{font-size:13px;gap:6px;padding:0 6px;height:44px}
+  .siteLinks{margin-top:6px}
+  .siteLinks a{min-height:39px}
+}
+@media(max-width:370px){
+  .launch .sheet{padding-inline:14px}
+  .browserActions i{display:none}
+  .siteLinks a{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  #dialog.connect,#dialog.connect *{animation:none!important;transition:none!important}
+}

@@ -8,6 +8,8 @@ import { createVersions, previousVersion, validImage } from './versions.mjs';
 import { remixProject } from './remix.mjs';
 
 const appOrigin = 'https://studio.kite.example';
+const pagesOrigin = 'https://treymun.github.io';
+const browserLifetime = 8 * 60 * 60 * 1000;
 const maxActiveProjects=16, maxStoredProjects=64;
 const uuidPattern='[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}';
 const uuid=new RegExp('^'+uuidPattern+'$');
@@ -129,35 +131,40 @@ export function createStudio({dir,agent,art,publicOrigin,now=Date.now,onDevices=
   const accessFile=join(dir,'devices.json');
   const digest=value=>createHash('sha256').update(value).digest('hex');
   const devices=new Map(persist&&existsSync(accessFile)?JSON.parse(readFileSync(accessFile,'utf8')).filter(([k,v])=>v>now()&&/^[0-9a-f]{64}$/.test(k)):[]);
+  // Browser grants expire when this process closes, even when regular
+  // devices are remembered. Never serialize them into devices.json.
+  const browserDevices=new Map();
+  const stores=[devices,browserDevices];
+  const deviceCount=()=>devices.size+browserDevices.size;
   function pruneDevices(){
     const timestamp=now();
-    for(const [key,expires] of devices)if(expires<=timestamp)devices.delete(key);
+    for(const store of stores)for(const [key,expires] of store)if(expires<=timestamp)store.delete(key);
   }
   // Update the Windows count even if a device has been offline for a week.
   // Only the next expiry needs a timer, including after a host restart.
   function watchDevices(){
     clearTimeout(expiryTimer);
-    if(!devices.size)return;
+    if(!deviceCount())return;
     let next=Infinity;
-    for(const expiry of devices.values())next=Math.min(next,expiry);
+    for(const store of stores)for(const expiry of store.values())next=Math.min(next,expiry);
     expiryTimer=setTimeout(()=>{
-      const count=devices.size;
+      const count=deviceCount();
       pruneDevices();
       watchDevices();
-      if(devices.size!==count)notifyDevices(false);
+      if(deviceCount()!==count)notifyDevices(false);
     },Math.min(7*86400000,Math.max(1,next-now())));
     expiryTimer.unref();
   }
   function notifyDevices(clearCode){
     // A disconnected controller cannot undo a durable pairing or strand its
     // token on disk by interrupting the response to the client.
-    try{onDevices(devices.size,clearCode);}
+    try{onDevices(deviceCount(),clearCode);}
     catch{console.warn('Could not update the paired device count.');}
   }
   watchDevices();
-  function saveDevices(usedCode=false){
+  function saveDevices(usedCode=false,changedStore=devices){
     pruneDevices();
-    if(persist){
+    if(persist && changedStore===devices){
       writeFileSync(accessFile+'.tmp',JSON.stringify([...devices]),{mode:0o600});
       renameSync(accessFile+'.tmp',accessFile);
     }
@@ -171,7 +178,7 @@ export function createStudio({dir,agent,art,publicOrigin,now=Date.now,onDevices=
     return code;
   };
   const revoke=()=>{
-    devices.clear();pairing=null;
+    devices.clear();browserDevices.clear();pairing=null;
     cancel();
     saveDevices(true);
   };
@@ -328,12 +335,18 @@ export function createStudio({dir,agent,art,publicOrigin,now=Date.now,onDevices=
     res.setHeader('X-Frame-Options','DENY');
     res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=(), usb=(), payment=()');
     try{
-      const local='http://127.0.0.1:'+server.address().port;
+      const localHost='127.0.0.1:'+server.address().port;
+      const publicHost=publicOrigin && new URL(publicOrigin).host;
+      const host=req.headers.host;
+      if(host!==localHost && !(publicHost && host===publicHost))throw new Fault(403,'Unrecognized host.');
       const origin=req.headers.origin;
-      const allowed=[local,appOrigin];
-      if(publicOrigin)allowed.push(publicOrigin);
-      if(![new URL(local).host,...(publicOrigin?[new URL(publicOrigin).host]:[])].includes(req.headers.host)) throw new Fault(403,'Unrecognized host.');
-      if(origin && !allowed.includes(origin))throw new Fault(403,'Unknown client.');
+      const browser=origin===pagesOrigin;
+      // GitHub Pages shares an origin across repositories. Only permit the
+      // configured HTTPS relay, never the loopback listener or a local build.
+      const allowed=browser
+        ? apiOnly && publicOrigin?.startsWith('https://') && host===publicHost && host!==localHost
+        : origin==='http://'+localHost || origin===appOrigin || origin===publicOrigin;
+      if(origin && !allowed)throw new Fault(403,'Unknown client.');
       if(origin){
         res.setHeader('Access-Control-Allow-Origin',origin);
         res.setHeader('Vary','Origin');
@@ -346,6 +359,7 @@ export function createStudio({dir,agent,art,publicOrigin,now=Date.now,onDevices=
         const data=readFileSync(new URL(publicFiles.get(path),web));
         res.writeHead(200,{'Content-Type':types[path.split('.').pop()]+'; charset=utf-8'});res.end(data);return;
       }
+      const grants=browser?browserDevices:devices;
       if(path==='/api/pair' && req.method==='POST'){
         const offered=pairing;
         const body=await input(req);
@@ -361,13 +375,13 @@ export function createStudio({dir,agent,art,publicOrigin,now=Date.now,onDevices=
           throw invalid();
         }
         const token=key(32),hash=digest(token);
-        devices.set(hash,now()+86400000*7);
-        try{saveDevices(true);}catch(error){devices.delete(hash);throw error;}
+        grants.set(hash,now()+(browser?browserLifetime:86400000*7));
+        try{saveDevices(true,grants);}catch(error){grants.delete(hash);throw error;}
         return reply(200,agent.test?{token,test:true}:{token});
       }
       const token=req.headers.authorization?.match(/^Bearer ([\w-]{43})$/)?.[1];
       const checkDevice=()=>{
-        const expiry=token && devices.get(digest(token));
+        const expiry=token && grants.get(digest(token));
         if(expiry>now())return;
         if(expiry!==undefined){
           pruneDevices();
@@ -376,7 +390,7 @@ export function createStudio({dir,agent,art,publicOrigin,now=Date.now,onDevices=
         throw new Fault(401,'Connect again using a new pairing code.');
       };
       checkDevice();
-      if(path==='/api/disconnect' && req.method==='POST'){devices.delete(digest(token));saveDevices();return reply(200,{});}
+      if(path==='/api/disconnect' && req.method==='POST'){grants.delete(digest(token));saveDevices(false,grants);return reply(200,{});}
       if(req.method==='GET' && (path==='/api/projects' || path==='/api/projects/archived')){
         const projects=library(path==='/api/projects/archived').sort((a,b)=>b.modified-a.modified).map(summary);
         return reply(200,{projects,...(canRemix && path==='/api/projects' && {canRemix:true}),
@@ -475,9 +489,9 @@ export function createStudio({dir,agent,art,publicOrigin,now=Date.now,onDevices=
       cancel();
       finish(entries.get(active.id),active.abort);
     }
-    devices.clear();pairing=null;
+    devices.clear();browserDevices.clear();pairing=null;
   });
-  return {server,issueCode,revoke,paired:()=>[...devices.values()].filter(expires=>expires>now()).length};
+  return {server,issueCode,revoke,paired:()=>[...devices.values(),...browserDevices.values()].filter(expires=>expires>now()).length};
 }
 
 async function main(){

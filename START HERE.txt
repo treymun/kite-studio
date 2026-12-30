@@ -59,8 +59,10 @@ Build instructions are in windows/HOST.md. Open Kite Host.exe inside Kite Home.
 A local build runs on this PC. For access from another location you need
 a remote build and a working connection. Keep the host open and the PC awake.
 
-In Demo, choose Enter key. Pick OpenAI, Claude or OpenCode Go and enter a
-coding API key for an authorized account. For Go, check Use balance in
+In Demo, choose Enter key. Pick OpenAI, Claude or OpenCode Go. Open the
+Model list with the arrow and choose a model. You can also paste a custom
+ID. Each model has its own projects and paired devices.
+Enter an authorized coding API key. For Go, check Use balance in
 the provider console first. Pictures use separate OpenAI API billing.
 Choose Start live, then share the current code privately.
 
@@ -70,6 +72,11 @@ let paired users choose Thinking for each message. Low works for small
 edits. High gives difficult changes more time and may use more credits.
 
 Connecting from another device?
+Open https://treymun.github.io/kite-studio/ to play or edit a game.
+For a live browser session, choose Copy host address in the updated
+remote host. Share the address and code privately. Choose Connect to host
+in the browser and enter both. Reloading the page requires a new code.
+
 The public client needs the HTTPS address and code. A matching private
 client needs only the code. Never enter provider keys on the client.
 A code works once for ten minutes. Choose New code if it expires.

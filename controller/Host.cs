@@ -448,24 +448,62 @@ internal class HostWindow : Form {
             BackColor=input;ForeColor=ink;
         }
         protected override void OnDrawItem(DrawItemEventArgs e){
-            if(e.Index<0)return;
+            if(e.Index<0||e.Index>=Items.Count)return;
             bool selected=(e.State&DrawItemState.Selected)!=0;
             using(var b=new SolidBrush(selected?soft:input))e.Graphics.FillRectangle(b,e.Bounds);
-            var rc=e.Bounds;rc.X+=5;
-            TextRenderer.DrawText(e.Graphics,Items[e.Index].ToString(),Font,rc,ink,TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding);
+            var rc=e.Bounds;rc.Inflate(-(int)Math.Round(6*Unit),0);
+            TextRenderer.DrawText(e.Graphics,Items[e.Index].ToString(),Font,rc,ink,TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis);
         }
         protected override void WndProc(ref Message m){
             base.WndProc(ref m);
             if((m.Msg==0xF||m.Msg==0x318||m.Msg==0x317)&&IsHandleCreated){
                 using(var g=m.Msg==0xF||m.WParam==IntPtr.Zero?Graphics.FromHwnd(Handle):Graphics.FromHdc(m.WParam)){
                     g.SmoothingMode=SmoothingMode.AntiAlias;
-                    using(var b=new SolidBrush(input))g.FillRectangle(b,ClientRectangle);
-                    var field=ClientRectangle;field.X+=(int)Math.Round(3*Unit);
-                    TextRenderer.DrawText(g,Text,Font,field,Enabled?ink:muted,TextFormatFlags.NoPadding|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine);
+                    // The editable model picker owns a native child edit. Paint only
+                    // its arrow so the caret and the selection remain visible.
+                    if(DropDownStyle==ComboBoxStyle.DropDownList){
+                        using(var b=new SolidBrush(input))g.FillRectangle(b,ClientRectangle);
+                        var field=ClientRectangle;field.X+=(int)Math.Round(3*Unit);
+                        TextRenderer.DrawText(g,Text,Font,field,Enabled?ink:muted,TextFormatFlags.NoPadding|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine);
+                    }else{
+                        int arrow=SystemInformation.VerticalScrollBarWidth+4;
+                        using(var b=new SolidBrush(input))g.FillRectangle(b,Width-arrow,0,arrow,Height);
+                    }
                     float x=Width-9*Unit,y=Height/2;
                     Line(g,muted,1.6f*Unit,new PointF(x-4*Unit,y-2*Unit),new PointF(x,y+2*Unit),new PointF(x+4*Unit,y-2*Unit));
                 }
             }
+        }
+    }
+    class ModelBox:SelectBox {
+        internal ModelBox(){
+            DropDownStyle=ComboBoxStyle.DropDown;
+            MaxDropDownItems=8;
+            MaxLength=129;
+            AccessibleName="Model";
+        }
+        // Don't switch workspaces just because a wheel gesture passes over the field.
+        protected override void OnMouseWheel(MouseEventArgs e){
+            if(DroppedDown)base.OnMouseWheel(e);
+            else if(e is HandledMouseEventArgs)((HandledMouseEventArgs)e).Handled=true;
+        }
+        internal void Populate(int index,string saved=null){
+            BeginUpdate();
+            try{
+                Items.Clear();Text="";
+                if(index<0)return;
+                string first=defaultModels[index];
+                Items.Add(first);
+                // Models without verified reasoning levels stay on Auto.
+                // https://platform.claude.com/docs/en/models/overview
+                if(providerIds[index]=="anthropic")
+                    Items.AddRange(new string[]{"claude-sonnet-5-6","claude-opus-5-6","claude-fable-5-2"});
+                foreach(string id in efforts[providerIds[index]].Keys)
+                    if(!Items.Contains(id))Items.Add(id);
+                string value=String.IsNullOrWhiteSpace(saved)?first:saved;
+                if(!Items.Contains(value))Items.Add(value);
+                SelectedIndex=Items.IndexOf(value);
+            }finally{EndUpdate();}
         }
     }
     readonly bool testing;
@@ -489,15 +527,16 @@ internal class HostWindow : Form {
     static readonly string[] keyPages={"https://platform.openai.com/api-keys","https://platform.claude.com/settings/keys","https://opencode.ai/console"};
     Label billing,keyLabel;
     ComboBox provider;
-    TextBox model,secret,art;
+    ModelBox model;
+    TextBox secret,art;
     NumericUpDown calls;
     CheckBox remote,remember;
-    Button begin,demo,revoke,pair,copy,folder,showClient,forget,restore,openKey;
+    Button begin,demo,revoke,pair,copy,copyHost,folder,showClient,forget,restore,openKey;
     Button reasoning;
     string level="default";
     bool deviceChoice;
     Label status,code,count,sign,package,caption;
-    string client="",pin="",localAddress="";
+    string client="",pin="",localAddress="",hostAddress="";
     Label clientHeading;
     Panel options,session,track,fill;
     Label sessionHeading,sessionModel,sessionState,sessionHelp,sessionUsage,sessionLimit,sessionHint;
@@ -632,7 +671,7 @@ internal class HostWindow : Form {
         fill.BackColor=attempts>=allowance?warning:orange;
         sessionHint.Top=sessionUsage.Top+Px(live&&known?(compact?45:55):(compact?28:38));
         sessionHint.Text=live?"All coding providers · Resets at 00:00 UTC\nFailed attempts count. One prompt may take several calls.":
-            current.remote?"Send the Windows client and a fresh code privately.\nKeep this host open while the other device is connected.":
+            current.remote?"Browser users need the host address and a fresh code.\nThe matching Windows app only needs the code.":
             "Open the local address in a browser on this PC.\nPaste the pairing code to connect.";
         foreach(var c in new Control[]{sessionUsage,sessionLimit,track,fill,sessionHint})hints.SetToolTip(c,live?CountNote:"");
         sessionPictures.Text=live?String.IsNullOrEmpty(current.artKey)?"OpenAI pictures off":"OpenAI pictures on · Separate billing · 3 attempts per day":
@@ -653,6 +692,10 @@ internal class HostWindow : Form {
         demo.Enabled=!on||(!live&&!stopping);
         demo.Visible=!live;
         copy.Enabled=ok&&!reconnecting&&pin.Length>0;
+        copyHost.Visible=ok&&hostAddress.Length>0;
+        copyHost.Enabled=ok&&hostAddress.Length>0&&!reconnecting&&!failed;
+        if(!copyHost.Enabled&&copied==copyHost)ResetFeedback();
+        caption.Width=copyHost.Visible?copyHost.Left-caption.Left-Px(6):code.Parent.Width;
         pair.Enabled=ok&&!reconnecting;revoke.Enabled=ok;
         ShowPackage();
         forget.Enabled=!on&&profile.Exists;
@@ -755,8 +798,13 @@ internal class HostWindow : Form {
         provider.Top=(dropdown.Height-provider.Height)/2;
         providerField.Click+=delegate{provider.Focus();provider.DroppedDown=true;};
         provider.Items.AddRange(providerLabels);
-        model=Entry(options,split,y,half);model.AccessibleName="Model ID";
-        hints.SetToolTip(model,ScopeNote);hints.SetToolTip(provider,ScopeNote);
+        var modelField=Field(options,split,y,half);
+        var modelClip=Put(modelField,new Panel{BackColor=input},10,8,half-20,21);
+        model=Put(modelClip,new ModelBox{Font=Face(14),Unit=d,ItemHeight=Px(25),DropDownWidth=Px(294)},-2,0,half-18,29);
+        model.Top=(modelClip.Height-model.Height)/2;
+        modelField.Click+=delegate{model.Focus();model.DroppedDown=true;};
+        hints.SetToolTip(model,"Choose a model or type a custom ID. Access depends on your provider account.");
+        hints.SetToolTip(provider,ScopeNote);
         y=compact?124:148;
         keyLabel=Txt(options,"Coding API key",pad,y,(compact?half:inner)-110,23,14,muted,true);
         openKey=Link(options,"Get API key  ↗",pad+(compact?half:inner)-109,y-1,115,delegate{OpenConsole(provider.SelectedIndex);});
@@ -828,6 +876,10 @@ internal class HostWindow : Form {
         Txt(top,"Pair a device",pad+38,topPad,222,34,20,ink,true);
         count=Txt(top,"0 paired",col-pad-104,topPad+2,104,30,14,muted);count.TextAlign=ContentAlignment.MiddleRight;
         caption=Txt(top,"",pad,compact?46:56,inner,25,14,muted);
+        copyHost=Link(top,"Copy host address",col-pad-151,compact?46:56,157,delegate{Copy(hostAddress,copyHost);});
+        ((KeyButton)copyHost).Symbol="copy";
+        copyHost.AccessibleDescription="Share the HTTPS address privately. Browser users enter it and the one-time code in Connect.";
+        hints.SetToolTip(copyHost,copyHost.AccessibleDescription);
         var pinBox=Tile(top,pad,compact?77:93,inner,compact?63:80,input,12,line);
         pinBox.Border=edge;
         code=Put(pinBox,new CodeLabel{Unit=d,Font=Face(compact?28:30,true,true),BackColor=Color.Transparent,
@@ -882,8 +934,8 @@ internal class HostWindow : Form {
             ResetEffort();
             secret.Clear();secret.ClearUndo();
             openKey.Enabled=index>=0;
-            if(index<0){model.Clear();return;}
-            model.Text=defaultModels[index];
+            model.Populate(index);
+            if(index<0)return;
             openKey.Text=keyLinks[index];hints.SetToolTip(openKey,keyPages[index]);
             keyLabel.Text=index==2?"Go API key":index==1?"Claude API key":"OpenAI API key";
             secret.AccessibleName=providerLabels[index]+" coding API key";
@@ -893,7 +945,22 @@ internal class HostWindow : Form {
             hints.SetToolTip(billing,billing.Text);
             if(!starting&&child==null)SetStatus(ScopeNote);
         };
-        model.TextChanged+=delegate{ResetEffort();if(!starting&&child==null&&model.Focused)SetStatus(ScopeNote);};
+        // Arrow keys preview other IDs while the menu is open. Keep the
+        // reasoning settings until a different model is actually chosen.
+        string beforeMenu=null;
+        model.DropDown+=delegate{beforeMenu=model.Text;};
+        model.KeyDown+=(o,e)=>{
+            if(e.KeyCode!=Keys.Escape||beforeMenu==null)return;
+            e.SuppressKeyPress=true;
+            model.Text=beforeMenu;
+            model.DroppedDown=false;
+            model.SelectAll();
+        };
+        model.DropDownClosed+=delegate{
+            if(beforeMenu!=null&&model.Text!=beforeMenu)ModelChanged();
+            beforeMenu=null;
+        };
+        model.TextChanged+=delegate{if(beforeMenu==null)ModelChanged();};
         model.AccessibleDescription=provider.AccessibleDescription=ScopeNote;
         provider.SelectedIndex=0;
         FormClosing+=delegate(object s,FormClosingEventArgs e) {
@@ -944,7 +1011,7 @@ internal class HostWindow : Form {
         starting=true;
         try{
             provider.SelectedIndex=index;
-            model.Text=String.IsNullOrWhiteSpace(saved.model)?defaultModels[index]:saved.model;
+            model.Populate(index,saved.model);
             SetEffort(saved.effort,saved.allowEffort);
             secret.Text=saved.key??"";art.Text=saved.artKey??"";secret.ClearUndo();art.ClearUndo();
             calls.Value=saved.daily;remote.Checked=!profile.LocalOnly&&saved.remote;
@@ -983,6 +1050,10 @@ internal class HostWindow : Form {
         string[] choices;
         return provider.SelectedIndex>=0 && efforts[providerIds[provider.SelectedIndex]].TryGetValue(model.Text.Trim(),out choices)
             ?choices:new string[0];
+    }
+    void ModelChanged(){
+        ResetEffort();
+        if(!starting&&child==null&&model.ContainsFocus)SetStatus(ScopeNote);
     }
     void ResetEffort(){SetEffort("default",false);}
     void SetEffort(string value,bool personal){
@@ -1045,7 +1116,7 @@ internal class HostWindow : Form {
     }
     void ResetFeedback(){
         feedback.Stop();
-        if(copied!=null)copied.Text=copied==copy?"Copy code":localAddress.Length>0?"Copy address":"Copy path";
+        if(copied!=null)copied.Text=copied==copy?"Copy code":copied==copyHost?"Copy host address":localAddress.Length>0?"Copy address":"Copy path";
         copied=null;
     }
     void Copied(Button button){
@@ -1053,16 +1124,22 @@ internal class HostWindow : Form {
         copied=button;button.Text="Copied";
         feedback.Start();
     }
+    string testClipboard;
     void Copy(string text,Button button){
         if(text.Length==0)return;
-        try{Clipboard.SetText(text);Copied(button);}
+        try{
+            if(testing)testClipboard=text;else Clipboard.SetText(text);
+            Copied(button);
+        }
         catch{SetStatus("Clipboard unavailable. Try again.",true);}
     }
     static bool Matches(string s,string pattern){
         return System.Text.RegularExpressions.Regex.IsMatch(s,pattern);
     }
-    bool Invalid(TextBox field,string message){
-        field.Focus();field.SelectAll();SetStatus(message,true);
+    bool Invalid(Control field,string message){
+        field.Focus();
+        if(field==model)model.SelectAll();else ((TextBox)field).SelectAll();
+        SetStatus(message,true);
         field.AccessibleDescription=message;
         return false;
     }
@@ -1303,6 +1380,10 @@ internal class HostWindow : Form {
             String.Equals(approvalId,(string)item,StringComparison.Ordinal))CancelReview();
         if(msg.TryGetValue("ready",out item)&&item is bool){
             ready=(bool)item;
+            // The child has now confirmed that the relay matches this device's
+            // configuration. Keep the private origin out of UI text and logs.
+            hostAddress=ready&&current!=null&&current.remote&&!profile.LocalOnly?
+                (testing?"https://kite.example.invalid":RemoteOrigin()):"";
             if(!ready){CancelReview();SetPin("");}
             else UpdateCaption();
         }
@@ -1372,7 +1453,7 @@ internal class HostWindow : Form {
         if(job!=null){job.Dispose();job=null;}
         p.Dispose();
         if(localAddress.Length>0){localAddress="";SetClient("");}
-        current=null;mask.Clear();SetPin("");count.Text="0 paired";RefreshButtons();
+        current=null;hostAddress="";mask.Clear();SetPin("");count.Text="0 paired";RefreshButtons();
         if(!failed)SetStatus(stop?"Host stopped. All connections are closed.":"Host exited. Check the configuration and restart.",!stop);
         if(requestClose)Close();
         else if(enterKey){
@@ -1429,11 +1510,48 @@ internal class HostWindow : Form {
             }
         }
     }
+    static void VerifyModelChoices(HostWindow w){
+        var box=w.model;
+        Require(box.DropDownStyle==ComboBoxStyle.DropDown&&box.MaxLength==129,"Custom IDs unavailable");
+        for(int i=0;i<providerIds.Length;i++){
+            w.provider.SelectedIndex=i;
+            Require(box.SelectedIndex==0&&box.Text==defaultModels[i],"Wrong provider default");
+            var ids=new HashSet<string>();
+            foreach(string id in box.Items){
+                Require(ids.Add(id),"Duplicate model option");
+                for(int other=0;other<providerIds.Length;other++)
+                    if(other!=i)Require(id!=defaultModels[other]&&!efforts[providerIds[other]].ContainsKey(id),"Wrong provider list");
+            }
+            var catalog=efforts[providerIds[i]];
+            foreach(string id in catalog.Keys)Require(ids.Contains(id),"Missing model "+id);
+            w.secret.Text="synthetic-coding-key";
+            foreach(string id in ids){
+                box.SelectedIndex=box.Items.IndexOf(id);
+                var settings=w.ReadInputs(false);
+                Require(settings.model==id&&settings.key=="synthetic-coding-key","Model selection changed credentials or ID");
+                string[] levels;
+                if(!catalog.TryGetValue(id,out levels))levels=new string[0];
+                Require(String.Join(",",w.Levels())==String.Join(",",levels),"Wrong reasoning choices");
+                Require(w.level=="default"&&!w.deviceChoice,"Previous model reasoning retained");
+                if(levels.Length>0)w.SetEffort(levels[0],true);
+            }
+            var custom=w.ReadInputs(false);
+            custom.model="Team.Model-V2";
+            w.ApplySaved(custom);
+            Require((string)box.SelectedItem==custom.model&&w.level=="default"&&!w.deviceChoice,"Custom model restore");
+            int savedIndex=box.SelectedIndex;
+            box.SelectedIndex=0;
+            box.SelectedIndex=savedIndex;
+            Require(w.ReadInputs(false).model==custom.model,"Custom model unavailable after switching");
+        }
+        w.provider.SelectedIndex=0;
+    }
     static void VerifyLayout(float scale,int width,int height,string suffix,bool local=false){
         using(var w=new HostWindow(new string[0],true,scale,width,height)){
             w.ShowInTaskbar=false;w.Opacity=0;w.Show();Application.DoEvents();
             Require(!w.VerticalScroll.Visible&&!w.HorizontalScroll.Visible,"Scrolling required at "+suffix);
             Require(w.ClientSize.Width+24*scale<=width+1&&w.ClientSize.Height+49*scale<=height+1,"Screen overflow at "+suffix);
+            VerifyModelChoices(w);
             using(var edit=w.ReasoningDialog()){
                 edit.Opacity=0;edit.Show(w);Application.DoEvents();
                 CheckBounds(edit);Snapshot(edit,"Host-reasoning-"+suffix);
@@ -1485,10 +1603,19 @@ internal class HostWindow : Form {
             Require(w.status.Text=="[hidden]/[hidden]"&&w.hints.GetToolTip(w.status)==w.status.Text,"Masked status");
             w.model.Text="kimi-k3";w.remote.Checked=!local;
             w.SetStatus(ScopeNote);
+            Require(!w.copyHost.Visible&&!w.copyHost.Enabled,"Offline address control");
             CheckBounds(w);
             Snapshot(w,"Host-Go-"+suffix);
             w.Launch(true);
             Require(WaitFor(()=>w.ready&&w.pin=="TEST-CODE"),"Synthetic child did not start");
+            Require(w.copyHost.Visible==!local&&w.copyHost.Enabled==!local,"Incorrect address availability");
+            if(!local){
+                w.copyHost.PerformClick();
+                Require(w.testClipboard=="https://kite.example.invalid"&&w.copyHost.Text=="Copied","Address clipboard");
+                w.copy.PerformClick();
+                Require(w.testClipboard==w.pin&&w.copyHost.Text=="Copy host address"&&w.copy.Text=="Copied","Address and code feedback");
+                w.ResetFeedback();
+            }
             if(local)Require(w.localAddress=="http://127.0.0.1:45678"&&!w.folder.Visible&&w.showClient.Enabled&&w.showClient.Text=="Copy address","Local address");
             else w.UpdateLine("{\"status\":\"Demo · no billing. Ready for pairing.\",\"client\":\"C:\\\\Users\\\\Example\\\\Kite Studio\\\\Kite-Studio.exe\"}");
             w.SetPin("37DA-82CF-95AC-4B12");
@@ -1501,7 +1628,8 @@ internal class HostWindow : Form {
                 Snapshot(w,"Host-"+scenes[i]+"-"+suffix);
             }
             w.Stop(false);
-            Require(WaitFor(()=>w.child==null&&w.options.Enabled&&w.localAddress==""&&!w.copy.Enabled),"Stop did not reset views");
+            Require(WaitFor(()=>w.child==null&&w.options.Enabled&&w.localAddress==""&&!w.copy.Enabled&&
+                w.hostAddress==""&&!w.copyHost.Enabled&&!w.copyHost.Visible),"Stop did not reset views");
             Require(w.secret.UseSystemPasswordChar&&w.art.UseSystemPasswordChar&&w.secret.Visible&&w.art.Visible&&
                 w.secret.Text==saved.key&&w.model.Text=="kimi-k3","Fields lost after changing theme");
             VerifySession(w,local,suffix);
@@ -1511,7 +1639,7 @@ internal class HostWindow : Form {
         w.secret.Text=sampleKey;w.art.Clear();
         foreach(string model in new[]{"","opencode-go/kimi-k3","bad id","_invalid",new string('z',129)}){
             w.model.Text=model;w.Launch(false);
-            Require(w.child==null&&w.model.Focused&&w.status.Text.Contains("model ID"),"Incorrect Go model validation");
+            Require(w.child==null&&w.model.ContainsFocus&&w.status.Text.Contains("model ID"),"Incorrect Go model validation");
         }
         w.model.Text="kimi-k3";w.secret.Text="synthetic spacing error";w.Launch(false);
         Require(w.child==null&&w.secret.Focused&&!w.status.Text.Contains("synthetic"),"Coding key focus");
@@ -1523,7 +1651,7 @@ internal class HostWindow : Form {
             w.console.Visible&&w.sessionModel.Text.Contains("kimi-k3")&&w.sign.Text==(local?"Local":"Online"),"Missing session details");
         if(!local){
             w.UpdateLine("{\"client\":\"\"}");
-            Require(!w.folder.Visible&&!w.showClient.Visible&&w.packageName.Text.Contains("missing"),"Missing client instruction");
+            Require(!w.folder.Visible&&!w.showClient.Visible&&w.packageName.Text.Contains("missing")&&w.copyHost.Enabled,"Missing client instruction");
             CheckBounds(w);
             Snapshot(w,"Host-missing-"+suffix);
             w.UpdateLine("{\"client\":\"C:\\\\Users\\\\Example\\\\Kite Studio\\\\Kite-Studio.exe\"}");
@@ -1586,19 +1714,21 @@ internal class HostWindow : Form {
             }
             File.WriteAllText(path,"Unknown");Require(ReadScene(path)==0,"Default scene");
             foreach(string malformed in new[]{"","invalid","{}","{\"origin\":17}","{\"origin\":\"http://example.invalid\"}",
-                "{\"origin\":\"https://example.invalid/not-origin\"}","{\"origin\":\"https://127.0.0.1\"}"}){
+                "{\"origin\":\"https://example.invalid/not-origin\"}","{\"origin\":\"https://127.0.0.1\"}",
+                "{\"origin\":\"https://user@example.invalid\"}","{\"origin\":\"https://example.invalid?secret\"}",
+                "{\"origin\":\"https://example.invalid#secret\"}"}){
                 File.WriteAllText(path,malformed);
-                Require(!Configured(path),"Invalid configuration accepted");
+                Require(RemoteOrigin(path,path+".absent")=="","Invalid configuration accepted");
             }
             File.WriteAllText(path,"{\"origin\":\"https://example.invalid\"}");
-            Require(Configured(path),"Valid origin not recognized");
-            Require(!HasRemoteSetup(path,path)&&HasRemoteSetup(path,path+".absent"),"Local-only marker ignored");
+            Require(RemoteOrigin(path,path+".absent")=="https://example.invalid","Valid origin not recognized");
+            Require(RemoteOrigin(path,path)=="","Local-only marker ignored");
             Require(String.Join(" ",DefaultArguments(true,true,true))=="--start --remote"&&
                 String.Join(" ",DefaultArguments(true,true,false))=="--demo --remote"&&
                 String.Join(" ",DefaultArguments(false,true,true))=="--demo"&&
                 String.Join(" ",DefaultArguments(false,false,false))=="--demo","Incorrect startup defaults");
         }finally{File.Delete(path);}
-        Require(!Configured(path),"Missing configuration accepted");
+        Require(RemoteOrigin(path,path+".absent")=="","Missing configuration accepted");
     }
     const string sampleKey="verify-profile-key-synthetic";
     const string sampleArtKey="verify-picture-key-synthetic";
@@ -1639,15 +1769,15 @@ internal class HostWindow : Form {
             w.ShowInTaskbar=false;w.Opacity=0;w.Show();
             Require(WaitFor(()=>w.ready&&w.pin!="")&&w.secret.TextLength==0,"Demo read configured secrets");
             w.UpdateLine("{\"status\":\"Reconnecting to OpenTunnel…\"}");
-            Require(w.sign.Text=="Retrying"&&!w.copy.Enabled&&!w.pair.Enabled&&w.revoke.Enabled,"Reconnect left stale pairing controls");
+            Require(w.sign.Text=="Retrying"&&!w.copy.Enabled&&!w.pair.Enabled&&!w.copyHost.Enabled&&w.revoke.Enabled,"Reconnect left stale pairing controls");
             w.UpdateLine("{\"status\":\"Demo · no billing. Ready for pairing.\"}");
-            Require(w.sign.Text=="Demo"&&w.copy.Enabled&&w.pair.Enabled,"Reconnect did not restore controls");
+            Require(w.sign.Text=="Demo"&&w.copy.Enabled&&w.pair.Enabled&&w.copyHost.Enabled,"Reconnect did not restore controls");
             w.Stop(false);Require(WaitFor(()=>w.child==null),"Demo stop failed");
             w.restore.PerformClick();
             Require(w.provider.SelectedIndex==1&&w.secret.Text==remoteProfile.Load().key&&w.remote.Checked&&
                 w.model.Text=="fixture-model","Stopped host could not restore current provider");
             w.remote.Checked=false;w.Launch(true);
-            Require(WaitFor(()=>w.ready&&w.localAddress!="")&&
+            Require(WaitFor(()=>w.ready&&w.localAddress!="")&&!w.copyHost.Visible&&!w.copyHost.Enabled&&w.hostAddress==""&&
                 w.child.StartInfo.EnvironmentVariables["KITE_HOST_SCOPE"]=="configured","Disabling the tunnel changed the configured workspace");
             w.Stop(false);Require(WaitFor(()=>w.child==null),"Local preview stop failed");
             w.forget.PerformClick();
@@ -1755,22 +1885,23 @@ internal class HostWindow : Form {
             return 1;
         }
     }
-    static bool Configured(string file){
+    static string RemoteOrigin(string file,string localMarker){
         try{
             var f=new FileInfo(file);
-            if(!f.Exists||f.Length>16384)return false;
+            if(File.Exists(localMarker)||!f.Exists||f.Length>16384)return "";
             var saved=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(File.ReadAllText(file));
             object raw;Uri origin;
-            return saved!=null && saved.TryGetValue("origin",out raw)&&raw is string&&
+            if(saved!=null && saved.TryGetValue("origin",out raw)&&raw is string&&
                 Uri.TryCreate((string)raw,UriKind.Absolute,out origin)&&origin.Scheme==Uri.UriSchemeHttps&&
                 !origin.IsLoopback&&origin.UserInfo.Length==0&&origin.Host.Length>0&&
-                origin.GetLeftPart(UriPartial.Authority)==(string)raw;
+                origin.GetLeftPart(UriPartial.Authority)==(string)raw)return (string)raw;
         }catch(IOException){}catch(UnauthorizedAccessException){}catch(ArgumentException){}catch(InvalidOperationException){}
         catch(FormatException){}catch(OverflowException){}
-        return false;
+        return "";
     }
-    static bool HasRemoteSetup(string connection,string marker){
-        return !File.Exists(marker)&&Configured(connection);
+    static string RemoteOrigin(){
+        var connection=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Kite Studio","Host","connection.json");
+        return RemoteOrigin(connection,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"local-only.txt"));
     }
     static string[] DefaultArguments(bool configured,bool bundled,bool saved){
         if(!configured)return new[]{"--demo"};
@@ -1796,8 +1927,7 @@ internal class HostWindow : Form {
                 MessageBox.Show("Kite Host is already running. Open it from your taskbar.","Kite Host",MessageBoxButtons.OK,MessageBoxIcon.Information);
                 return 0;
             }
-            var connection=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Kite Studio","Host","connection.json");
-            bool configured=HasRemoteSetup(connection,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"local-only.txt"));
+            bool configured=RemoteOrigin().Length>0;
             var profile=new Profile(!configured,false);
             if(args.Length==0)
                 args=DefaultArguments(configured,File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Kite-Studio.exe")),configured&&profile.Exists);

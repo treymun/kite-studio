@@ -29,7 +29,8 @@ On the hosting PC, run this command only when you want to reserve a public HTTPS
 This runs `host/relay.mjs` to register or reuse the relay identity under `%LOCALAPPDATA%\Kite Studio\Host`. Registration does not open the route. The client build embeds only the public origin from `connection.json`. Keep the relay files, host folder and host data private. Never publish a matched client or its ZIP as a generic release.
 
 1. Open `dist\Kite Home\Kite Host.exe` under the **same Windows account**. Remote startup opens the route, including in demo mode. Existing saved settings may start a live session. Check the host status before sharing a code.
-2. Privately send **only** `dist\Kite-Studio.exe` to the intended person on Windows x64 with WebView2. Have them open the app and enter the one-time code shown on the host. No address or provider key is needed on the other PC.
+2. For the [browser app](https://treymun.github.io/kite-studio/), choose **Copy host address** once the host is online. Share the HTTPS address and code privately. The other person chooses **Connect to host** and enters both. See [Pair a browser](../docs/CONNECT.md#pair-a-browser) for session limits.
+   For the matching Windows client, privately send **only** `dist\Kite-Studio.exe` to the intended person on Windows x64 with WebView2. Have them open the app and enter the one-time code shown on the host. No address or provider key is needed on the other PC.
    For Android, see the [experimental private APK instructions](../android/tools/README.md#code-only-pairing).
 3. Keep the host awake and connected. **Disconnect all** revokes device access and the pending code. **Stop host** or closing the host ends the route. If the relay address changes, rebuild with `-RemoteSetup` and replace the client.
 
