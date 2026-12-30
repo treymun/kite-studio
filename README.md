@@ -4,21 +4,37 @@ Make and play small games from a Windows or Android device. OpenCode runs on a W
 
 [Download the clients](https://github.com/treymun/kite-studio/releases/latest) · [Build the Windows host](windows/HOST.md) · [Android setup](android/tools/README.md) · [Host controls](controller/README.md)
 
-![Starcatcher in Kite Studio. A fox pilots a kite through a ribbon of lanterns at sunset.](docs/sky-ride.png)
+![Cinder Vault in Kite Studio. A mechanical warden guards the gate to the Foundry.](docs/vault.png)
 
 ## Try it offline
 
-Open **Kite-Studio.exe** on Windows 10 or 11 x64 with [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). Click the project name or choose **Explore demos** at the pairing screen. The three games, their sample chat commands and the editor work without a host or API key. Choose **Appearance** to enable sound effects.
+Open **Kite-Studio.exe** on Windows 10 or 11 x64 with [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). Click the project name or choose **Explore demos** at the pairing screen. The four games, their sample chat commands and the editor work without a host or API key. Choose **Appearance** to enable sound effects.
+
+### Three games to start with
+
+| [![First-person combat in a mechanical foundry](docs/vault-run.png)](docs/vault-run.png) | [![A fox jumps between platforms above a city at sunset](docs/stormbreak.png)](docs/stormbreak.png) | [![Defending a golden koi against a shadow fish](docs/tide.png)](docs/tide.png) |
+|---|---|---|
+| **Cinder Vault** · Choose **Enter vault**. Fight through three arenas, use the blue gates and face the Warden. | **Starcatcher** · Choose **Play** for Stormbreak. Run through three regions, break the Sun Engine and race your previous fox. | **Ink Garden** · Choose **Play Ink Tide**. Protect the golden koi and fight a sea dragon. Win to unlock Hard mode. |
+
+**Cinder Vault** uses Three.js and requires WebGL 2. Move with WASD, aim with the mouse and hold the mouse button to shoot. If the pointer stays visible, drag to aim or use the arrow keys and hold F to fire. Use Q to swap the close-range scattergun for a plasma launcher. Space jumps. Shift dashes and reflects fireballs. P pauses. Esc releases the mouse. On touch, move on the left, aim on the right and hold Fire. Select Easy for extra armor and slower enemies. Try **Low gravity** or **Overdrive** in Chat.
+
+**Stormbreak** uses the arrow keys to run, Space to jump and X to dash. Tap jump again in the air for a second jump. Dash through guards and hit the Sun Engine when it opens. Finish a run to unlock a ghost race for this visit.
+
+**Ink Tide** lets you swipe through shadow fish or draw a barrier in their path. Circle the koi to raise a shield. On a keyboard, press Space to slash, Q to shield or E to use a charged wave. Cut across the dragon’s red line and strike the exposed pearl. Use **Free draw** to return to your sketch.
+
+Kite keeps your Cinder Vault score, Stormbreak time, Ink Tide score and Hard mode unlock on this device. Replays stay in memory until the game reloads.
+
+### More ways to play
 
 | [![A dragon wakes over the valley](docs/dragon-awake.png)](docs/dragon-awake.png) | [![A whale under an aurora](docs/whale-night.png)](docs/whale-night.png) | [![A butterfly wearing a hand-painted design](docs/butterfly-finish.png)](docs/butterfly-finish.png) |
 |---|---|---|
-| **Star dragon** · Under Play, open Moon meadow and pick Star dragon. Take nine stars to the blue lights, or use Help and Send. No timer. | **Whale rescue** · Tap gold pearls to guide three calves home. Choose Night flight at the reunion to fly a second route. | **Butterfly flight** · Paint and choose Fly. Visit five flowers to color your wings. Trace one continuous path for gold ribbons. Choose Draw on it to keep painting. |
+| **Star dragon** · Open the route selector under Play and pick Star dragon. Take nine stars to the blue lights, or use Help and Send. No timer. | **Whale rescue** · Tap gold pearls to guide three calves home. Choose Night flight at the reunion to fly a second route. | **Butterfly flight** · Paint and choose Fly. Visit five flowers to color your wings. Trace one continuous path for gold ribbons. Choose Draw on it to keep painting. |
 
 | [![Orbit Garden ring flight](docs/warp.png)](docs/warp.png) | [![Ink Garden's final butterfly](docs/garden.png)](docs/garden.png) |
 |---|---|
 | **Orbit Garden** · Fly to six worlds, then line up eight gates in 25 seconds. Complete a clean run to race a ghost of your best flight this session. | **Ink Garden** · Trace the constellations to grow three illustrations. Draw on the final butterfly, or try vines and a kaleidoscope on a fresh canvas. |
 
-- **Starcatcher** — Move with the arrow keys or drag. Pulse a red meteor in Meteor rush to turn it into fireworks. Catch 18 stars to unlock Sky ride. Chase 30 lanterns across the sky. Change the landscape with Twilight, Sunset or Aurora. Once you unlock Sky ride, choose it in the route selector or press F from the title screen.
+- **Starcatcher** — In Moon meadow, use the arrow keys or drag. Pulse a red meteor in Meteor rush to turn it into fireworks. Catch 18 stars to unlock Sky ride. Chase 30 lanterns across the sky. Change the landscape with Twilight, Sunset or Aurora. Once you unlock Sky ride, choose it in the route selector or press F from the title screen.
 - **Orbit Garden** — Drag to orbit the planets, then choose Fly. Tap a destination or steer with WASD. Collect three bonus stars during the survey. Return to Ring run from the orbital view after you unlock it. Press G on the race results screen for a ghost rematch after a clean finish.
 - **Ink Garden** — Press V for vines, K for the kaleidoscope and P to watch your strokes grow. Try a pressure-sensitive pen. In Star Bloom you can trace the stars, tap them or press Space. Use the illustrated chooser to revisit unlocked constellations.
 - **Photos** — Press C or tap the camera for a clean PNG of the game. Find Photos in Projects. Save a file, set a project cover or reopen a saved Ink Garden drawing with **Open drawing**. Very large drawings and captures during playback may be PNG only. The album holds 48 photos on this device. Export favorites before uninstalling or clearing app data.

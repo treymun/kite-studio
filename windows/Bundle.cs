@@ -10,7 +10,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Kite Studio")]
 [assembly: AssemblyProduct("Kite Studio")]
 [assembly: AssemblyDescription("Kite Studio portable Windows client")]
-[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyVersion("0.3.0.0")]
 
 // The archive is a managed resource in this executable. Never load a ZIP
 // from the working directory, the network or a command-line argument.
@@ -27,7 +27,7 @@ internal static class Bundle
         "web/app.js", "web/syntax.js", "web/app.webmanifest", "web/index.html",
         "web/kite.svg", "web/starcatcher.html", "web/style.css", "web/covers.svg",
         "web/dusk.png", "web/skies.svg", "web/aurora.png", "web/dawn.png",
-        "web/studio.css", "web/studio.js", "web/orbit.html", "web/ink.html",
+        "web/studio.css", "web/studio.js", "web/vault.html", "web/vault.jpg", "web/orbit.html", "web/ink.html",
         "web/editor.js", "web/editor.css", "web/workbench.js", "web/workbench.css",
         "web/photos.js", "web/photos.css", "web/ideas.js", "web/ideas.css"
     };

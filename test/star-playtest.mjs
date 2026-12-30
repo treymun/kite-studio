@@ -11,6 +11,7 @@ const dragon=process.argv.includes('--dragon')
 if(!Number.isInteger(rounds)||rounds<1||rounds>500)throw Error('Choose 1 to 500 rounds.')
 const sizes=[[811,524],[360,700],[1150,430],[560,400]]
 const devices=sizes.map(([width,height],i)=>game({width,height,reduced:i===3}))
+for(const player of devices)player.click('next') // Moon meadow
 for(let round=0;round<rounds;round++){
   const size=round%4
   const player=devices[size]

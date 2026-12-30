@@ -5,12 +5,12 @@ import assert from 'node:assert/strict'
 
 const src=readFileSync(new URL('../web/studio.js',import.meta.url),'utf8')
 const records=src.slice(0,src.indexOf('const toolButton='))+'\n;demoRecord'
-const sample={},orbit={},ink={}
+const sample={},orbit={},ink={},vault={}
 function launch(project,storage=new Map()){
-  const frames=new Map([sample,orbit,ink].map(item=>[item,{contentWindow:{}}]))
+  const frames=new Map([sample,orbit,ink,vault].map(item=>[item,{contentWindow:{}}]))
   let receive
   const read=runInNewContext(records,{
-    document:{documentElement:{}},sample,orbit,ink,project,demoFrames:frames,
+    document:{documentElement:{}},sample,orbit,ink,vault,project,demoFrames:frames,
     isDemo:item=>frames.has(item),
     window:{addEventListener(key,fn){if(key==='message')receive=fn}},
     localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,val)=>storage.set(key,val)}
@@ -18,6 +18,50 @@ function launch(project,storage=new Map()){
   const send=(data,from=project)=>receive({data,source:frames.get(from)?.contentWindow})
   return {send,record:()=>({...read(project)}),storage}
 }
+
+for(const [game,type,field,limit,key] of [
+  [vault,'kite-vault-record','score',999999,'vault'],
+  [sample,'kite-fox-record','stormMs',86400000,'storm-ms'],
+  [ink,'kite-bloom-record','tideScore',999999,'tide']
+]){
+  test(type+' validates '+field+' on input and after device restart',()=>{
+    const session=launch(game)
+    const initial=session.record()
+    if(game===vault)assert.deepEqual(initial,{type,score:0})
+    else assert.equal(field in initial,false)
+    const report=n=>({type,[field]:n})
+    session.send(report(20),orbit)
+    session.send(report(20),{})
+    session.send({...report(20),type:'kite-orbit-record'})
+    session.send(report('12'))
+    for(const n of [null,false,true,0,-1,1.5,Infinity,NaN,limit+1]){
+      session.send(report(n))
+      assert.deepEqual(launch(game,new Map([['kite-best-'+key,String(n)]])).record(),initial)
+    }
+    assert.equal(session.storage.size,0)
+    const restored=()=>launch(game,session.storage).record()
+    for(const n of game===sample?[limit,15823,1]:[1,15823,limit]){
+      session.send(report(n))
+      assert.deepEqual(restored(),{...initial,[field]:n})
+    }
+    session.send(report(500))
+    assert.deepEqual(restored(),{...initial,[field]:game===sample?1:limit})
+  })
+}
+
+test('Ink Tide win and high score persist independently of Star Bloom',()=>{
+  const session=launch(ink)
+  const type='kite-bloom-record'
+  const restored=()=>launch(ink,session.storage).record()
+  session.send({type,tideWon:true},vault)
+  for(const tideWon of [1,'true',{},false,null])session.send({type,tideWon})
+  assert.deepEqual(restored(),{type,stage:0})
+  session.send({type,tideWon:true})
+  assert.deepEqual(restored(),{type,stage:0,tideWon:true})
+  session.send({type,tideScore:4200,tideWon:false})
+  session.send({type,stage:2,tideScore:50})
+  assert.deepEqual(restored(),{type,stage:2,tideWon:true,tideScore:4200})
+})
 
 test('Sky ride unlock survives a restart before collecting any lanterns',()=>{
   const game=launch(sample)

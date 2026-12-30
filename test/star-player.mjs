@@ -53,7 +53,7 @@ export function game({width=740,height=550,flags=[],reduced=false}={}){
   })
   env.window=env
   const src=flags.reduce((s,f)=>s.replace(f+'=false',f+'=true'),script)
-  const state=runInNewContext(src+'\n;()=>({playing,paused,points,streak,roundBest,best,clock,stars,motes,balloons,x,target,H,W,t,dirFace,nextDrop,unit,lawn,finale,flash,moon,storm,records,caught,meteors,cooldown,wave,bonus,hurt,scarf,extraStars,sunset,aurora,kit,crowns,flight,rideBest,rideUnlocked,dragon,dragonRoute,dragonBest})',env)
+  const state=runInNewContext(src+'\n;()=>({playing,paused,points,streak,roundBest,best,clock,stars,motes,balloons,x,target,H,W,t,dirFace,nextDrop,unit,lawn,finale,flash,moon,storm,records,caught,meteors,cooldown,wave,bonus,hurt,scarf,extraStars,sunset,aurora,kit,crowns,flight,rideBest,rideUnlocked,dragon,dragonRoute,dragonBest,trail,trailRoute,trailBest})',env)
   const tick=(ms=40)=>{now+=ms;const fn=frame;frame=null;fn(now)}
   const advance=(ms,interval=100)=>{while(ms>0){const n=Math.min(ms,interval);tick(n);ms-=n}}
   const click=id=>nodes[id].onclick({detail:0})

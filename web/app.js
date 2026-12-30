@@ -60,17 +60,29 @@ $('theme').onclick=()=>{
   theme(document.documentElement.dataset.theme!=='light');
   try{localStorage.setItem('kite-theme',document.documentElement.dataset.theme)}catch{}
 };
+const vault={
+  title:'Cinder Vault',id:'vault',html:'',busy:false,images:[],
+  messages:[
+    {role:'user',text:'Build a first-person arena shooter in 3D with two weapons and a boss.'},
+    {role:'assistant',text:'Choose **Enter vault**. Beat each wave, then walk through the blue gate.\n\nMove with **WASD**, aim with the mouse and click to fire. Press **Q** to switch guns. Dash into a fireball with **Shift** to send it back.\n\nOn touch, move on the left and aim on the right. Hold **Fire** to shoot.'}
+  ],
+  options:[
+    ['assist','Aim help','aim help|aim assist|auto.?aim|assist|help (me )?aim','Helps shots connect when your aim is close.'],
+    ['lightJump','Low gravity','gravity|jump higher|higher jumps?|moon jumps?','Jump higher and stay in the air longer.'],
+    ['overdrive','Overdrive','over.?drive|power up','Run faster, fire faster and deal more damage.']
+  ]
+};
 const sample={
   title:'Starcatcher',id:'sample',messages:[
-    {role:'user',text:'Make me a pixel art game where a little fox catches falling stars.'},
-    {role:'assistant',text:'Drag or use ← and → to catch stars. Collect 18 to unlock Sky ride.\n\nWant to take your time? Choose **Star dragon** under Play. Carry a star to the blue light or tap Help.'}
+    {role:'user',text:'Make a pixel platformer where a fox jumps across ruins and battles a giant machine.'},
+    {role:'assistant',text:'Press **Play** for Stormbreak. Cross the ruins to face the Sun Engine.\n\nMove with ← →. Tap **Space** twice to jump higher. Press **X** to dash through enemies. On touch, use Jump and Dash.'}
   ],html:'',busy:false,images:[]
 };
 const ink={
   id:'ink',title:'Ink Garden',html:'',busy:false,images:[],
   messages:[
-    {role:'user',text:'Can I make a little sketchbook that draws in a mirror?'},
-    {role:'assistant',text:'Drag to paint, then choose **Fly** to turn your picture into butterfly wings. Visit five flowers to collect their colors.\n\nTry Star Bloom to trace constellations. Use the camera to save a picture in Photos.'}
+    {role:'user',text:'Make a painting game where I can defend a golden koi with my brush.'},
+    {role:'assistant',text:'Choose **Play Ink Tide**. Swipe through the shadow fish before they reach your golden koi. Paint a line in their path to block an attack.\n\nFor a quieter game, draw something and choose **Fly** to turn it into butterfly wings.'}
   ],
   options:[
     ['symmetry','Symmetry','symmetry|mirror|reflect'],
@@ -90,9 +102,9 @@ const orbit={
     ['binary','Twin suns','binary|twin|two suns|second sun']
   ]
 };
-const demos=[sample,orbit,ink];
+const demos=[vault,sample,orbit,ink];
 const isDemo=p=>demos.includes(p);
-let project=sample,projects=[],codeView=false,artView=false,timer,toastTimer,host='',token='',isTest=false,linkDown=false,latest=0;
+let project=vault,projects=[],codeView=false,artView=false,timer,toastTimer,host='',token='',isTest=false,linkDown=false,latest=0;
 let preset='',threeSource='';
 // Bind artwork only inside the sandboxed preview or exported HTML. Keep the
 // actual project source small enough for OpenCode to read on future turns.
@@ -156,7 +168,7 @@ function forget(){
   resetLocalWork();
   window.KiteIdeas?.forget();
   drafts.clear();$('prompt').value='';
-  latest++;clearTimeout(timer);token='';host='';isTest=false;linkDown=false;projects=[];saveDevice(null);show(sample);
+  latest++;clearTimeout(timer);token='';host='';isTest=false;linkDown=false;projects=[];saveDevice(null);show(vault);
 }
 function modal(title,kind=''){
   const form=$('dialogForm');form.replaceChildren();form.onsubmit=e=>e.preventDefault();
@@ -268,7 +280,10 @@ const demoStarters=[
   {title:'Add a scarf',icon:'scarf',prompt:'Give the fox a scarf.'}
 ];
 function coverOf(p){
-  if(isDemo(p))return demos.indexOf(p);
+  if(p===vault)return 'vault';
+  if(p===sample)return 0;
+  if(p===orbit)return 1;
+  if(p===ink)return 2;
   try{
     const key=localStorage.getItem('kite-cover-'+p.id);
     if(key&&/^[0-3]$/.test(key))return key;
@@ -386,7 +401,7 @@ async function load(id){
     if(seq!==latest)return;
     if([404,409].includes(e.status)){
       projects=projects.filter(p=>p.id!==id);
-      if(project.id===id)show(sample);
+      if(project.id===id)show(vault);
     }
     if(project.busy)poll(project.id);
     throw e;
@@ -420,7 +435,7 @@ function poll(id){
       if(!s.busy||s.buildId!==project.buildId){
         try{await load(id)}catch(e){
           if(project.id===id&&project.busy){linkDown=true;updateStatus()}
-          else if(!connected()||project===sample)toast(e.message);
+          else if(!connected()||isDemo(project))toast(e.message);
         }
         return;
       }
@@ -429,7 +444,7 @@ function poll(id){
       if(seq!==latest||project.id!==id)return;
       if([404,409].includes(e.status)){
         projects=projects.filter(p=>p.id!==id);
-        show(sample);toast(e.message);return;
+        show(vault);toast(e.message);return;
       }
       linkDown=true;project.status='Waiting for the host to reconnect…';updateStatus();poll(id);
     }
@@ -540,16 +555,17 @@ function paint(){
     chip(sample.html.includes('scarf=true')?'Remove scarf':'Add a scarf','scarf');
   }
   if(demo&&project.options){
-    for(const [key,label] of project.options){
+    for(const [key,label,,tip] of project.options){
       const enabled=project.html.includes(key+'=true');
       const toggle=button(label,'chip',()=>changeDemo((enabled?'Turn off ':'Turn on ')+label));
       toggle.setAttribute('aria-pressed',enabled);
+      if(tip)toggle.title=tip;
       area.append(toggle);
     }
   }
   if(project.artEnabled&&!project.busy)area.append(button('Make a picture','chip',drawPicture,'image'));
   $('model').textContent=demo?'Sample replies':isTest?'Demo · no credits used':'OpenCode';
-  $('prompt').placeholder=project.busy?'Building your project…':project===ink?'Try “mirror my strokes”…':project===orbit?'Try “add comets”…':demo?'Try “give the fox a scarf”…':project.messages.length?'Describe a change…':'Describe your idea…';
+  $('prompt').placeholder=project.busy?'Building your project…':project===vault?'Try “low gravity” or “help”…':project===ink?'Try “mirror my strokes”…':project===orbit?'Try “add comets”…':demo?'Try “give the fox a scarf”…':project.messages.length?'Describe a change…':'Describe your idea…';
   $('prompt').disabled=project.busy;
   resizePrompt();
   $('send').innerHTML=icon(project.busy?'stop':'arrow');
@@ -629,19 +645,20 @@ function skyPicker(){
 function changeDemo(text){
   if(!isDemo(project)||!project.html)return;
   if(/^(?:help|controls|how (?:do I|to) play|what can (?:I|you) do)[?.! ]*$/i.test(text)){
-    const hint=project===sample?'Press Play, then drag or hold ← and → to move. Press ↑ to pulse. Catch blue comets for three points. In Meteor rush, dodge the red meteors or use Pulse. Ask for a sunset, an aurora, more stars or a scarf.':
-      project===orbit?'Drag to explore the sky. Choose Fly to pilot the survey ship. Click a planet or steer with WASD. Get close to scan it, then visit the other five worlds. Ask for rings, comets or twin suns.':
-      'Pick a brush and drag to paint. In Star Bloom, follow the glowing stars with a finger or press Space to trace each one. Try the mirror, paper or neon controls.';
+    const hint=project===vault?'**Move** with WASD. Aim with your mouse or arrow keys. Click or press F to fire. Q switches between the scattergun and plasma lancer.\n\n**Space** jumps. Press **Shift** to dash into a fireball and send it back. P pauses. Press Esc to release the mouse.\n\n**Touch** controls use the left side to move and the right side to aim. Tap Fire to shoot. Try Aim help or Low gravity below.':
+      project===sample?'Choose **Stormbreak** and press Play. Move with ← →, jump with Space and press Space again in the air. Dash through enemies with X. On touch, use Jump and Dash.\n\nIn Moon meadow, move to catch the falling stars. You can ask for an aurora, more stars or a scarf.':
+      project===orbit?'Choose **Whale rescue** and tap each gold pearl or use ↑ ↓ to line up. Collect three per whale. Rescue all three to unlock Night flight.\n\nTo race, choose **Fly** and tap all six planets to scan them. Drag the sky to rotate it. Try comets or twin suns.':
+      'Choose **Play Ink Tide**. Swipe through shadow fish, or draw a barrier between them and the golden koi. On a keyboard, press Space to strike or hold it with the arrows to paint. Draw a loop around your koi or press Q for a shield. E sends out a wave and P pauses.\n\nIn the sketchbook, try mirror painting, Star Bloom or Fly. Use the camera to save a picture.';
     project.messages.push({role:'user',text},{role:'assistant',text:hint});
     project.messages=project.messages.slice(-18);paint();return;
   }
   if(project.options){
     const updates=[],flags={};
-    for(const [flag,label,match] of project.options){
+    for(const [flag,label,match,tip] of project.options){
       if(new RegExp(match,'i').test(text)){
         const on=!/off|without|remove|disable|reset|hide|\bno\b/i.test(text);
         project.html=project.html.replace(new RegExp(flag+'=(true|false)'),flag+'='+on);
-        updates.push(label+(on?' on':' off'));
+        updates.push(label+(on?' on':' off')+(on&&tip?'. '+tip.slice(0,-1):''));
       }
       flags[flag]=project.html.includes(flag+'=true');
     }
@@ -683,6 +700,20 @@ const frameSize=new ResizeObserver(([entry])=>{
 });
 let renderedHtml='',inkFrame=null,pendingPrint=null;
 const demoFrames=new Map();
+let bundledVault='';
+// Pointer lock belongs to the packaged FPS only. A matching title, ID or
+// copied source never grants it to an edit, remix or host-supplied project.
+function isPackagedVault(item){
+  if(item!==vault||!bundledVault)return false;
+  let allowed=bundledVault;
+  for(const [flag] of vault.options){
+    const key=new RegExp('\\b'+flag+'=(true|false)\\b');
+    const value=item.html.match(key);
+    if(!value)return false;
+    allowed=allowed.replace(key,value[0]);
+  }
+  return item.html===allowed;
+}
 function postFlags(demo,flags){
   const frame=demoFrames.get(demo);
   if(!frame||!isDemo(demo))return;
@@ -741,7 +772,7 @@ function preview(reload=false){
   frameSize.disconnect();$('dimensions').textContent='';
   const screen=$('screen');
   if(pendingPrint){clearTimeout(pendingPrint.timer);pendingPrint=null}
-  // Keep only the three bundled demos alive across project changes. Each runs
+  // Keep only bundled demos alive across project changes. Each runs
   // in its own opaque origin. Generated projects always get a new frame.
   if(reload&&demoFrames.has(project)){
     demoFrames.get(project).remove();demoFrames.delete(project);
@@ -802,12 +833,13 @@ function preview(reload=false){
   }else if(project.html){
       if(frame){frameSize.observe(frame);return}
       const live=node('iframe');live.title='Game or app preview';
-      live.sandbox='allow-scripts';live.referrerPolicy='no-referrer';
+      live.sandbox=isPackagedVault(project)?'allow-scripts allow-pointer-lock':'allow-scripts';
+      live.referrerPolicy='no-referrer';
       try{live.srcdoc=localPage(project.html)}catch(err){screen.append(node('div','empty',err.message));return}
       if(isDemo(project)){
         const game=project;
         live.srcdoc+='<script>('+installDemoSound.toString()+')('+demoSound+')<\/script>';
-        // Only the three bundled demos can forward the camera shortcut.
+        // Only the bundled demos can forward the camera shortcut.
         live.srcdoc+='<script>addEventListener("keydown",e=>{if(e.isTrusted&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&e.key.toLowerCase()==="c")parent.postMessage({type:"kite-camera-key"},"*")})<\/script>';
         live.dataset.demo=project.id;
         demoFrames.set(project,live);
@@ -959,9 +991,10 @@ async function start(){
       const response=await fetch(demo===sample?'starcatcher.html':demo.id+'.html');
       if(!response.ok)throw Error();
       demo.html=await response.text();
+      if(demo===vault)bundledVault=demo.html;
     }catch{toast('Could not load '+demo.title+'. Extract the entire application folder.')}
   }));
-  show(sample);
+  show(vault.html?vault:sample);
   const savedDevice=saved();
   if(!savedDevice||(preset&&savedDevice.host!==preset)){if(preset)pair();return}
   try{

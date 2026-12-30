@@ -36,7 +36,7 @@ final class StudioWebClient extends WebViewClient {
 
     private static String mime(String name) {
         switch (name) {
-            case "index.html": case "starcatcher.html": case "orbit.html": case "ink.html":
+            case "index.html": case "starcatcher.html": case "vault.html": case "orbit.html": case "ink.html":
                 return "text/html";
             case "app.js": case "syntax.js": case "editor.js": case "studio.js":
             case "workbench.js": case "ideas.js": case "photos.js": case "three.min.js":
@@ -45,6 +45,7 @@ final class StudioWebClient extends WebViewClient {
             case "ideas.css": case "photos.css":
                 return "text/css";
             case "kite.svg": case "covers.svg": case "skies.svg": return "image/svg+xml";
+            case "vault.jpg": return "image/jpeg";
             case "aurora.png": case "dawn.png": case "dusk.png": return "image/png";
             case "app.webmanifest": return "application/manifest+json";
             case "connection.json": return "application/json";
@@ -59,7 +60,7 @@ final class StudioWebClient extends WebViewClient {
         headers.put("X-Content-Type-Options", "nosniff");
         headers.put("Referrer-Policy", "no-referrer");
         headers.put("Permissions-Policy", "geolocation=(), camera=(), microphone=(), usb=(), payment=()");
-        return new WebResourceResponse(type, type.equals("image/png") ? null : "UTF-8",
+        return new WebResourceResponse(type, (type.equals("image/png") || type.equals("image/jpeg")) ? null : "UTF-8",
                 status, reason, headers, body);
     }
 

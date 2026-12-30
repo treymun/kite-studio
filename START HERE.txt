@@ -3,10 +3,16 @@ KITE STUDIO
 Just trying the games?
 Open Kite-Studio.exe. If asked to pair, choose Explore demos.
 Click the project name to switch games. Use the camera to save a photo.
-In Starcatcher, open Moon meadow and pick Star dragon. Tap Help
-to guide the fox, then Send to return a star. There is no timer.
+In Cinder Vault, choose Enter vault. Move with WASD. Aim with the mouse
+or arrows. Hold the mouse button or F to fire. Q switches weapons.
+Press Shift to dash into fireballs and send them back. Escape pauses.
+On a phone, move on the left, aim on the right and hold Fire.
+In Starcatcher, press Play for Stormbreak. Use the arrows to run,
+Space twice to double jump and X to dash. Beat the Sun Engine to
+race your previous run. Open Stormbreak under Play to switch routes.
+In Ink Garden, choose Play Ink Tide. Swipe through the shadow fish or
+press Space. Draw a loop around the golden koi or press Q for a shield.
 In Orbit Garden, choose Whale rescue and tap each gold pearl.
-In Ink Garden, paint a picture, choose Fly and visit five flowers.
 
 Want to make something?
 Open Chat and pick Plan project in a demo or Add to prompt in a live project.

@@ -1,6 +1,15 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {game,html} from './star-player.mjs'
+import {game as starcatcher,html} from './star-player.mjs'
+
+// Legacy route tests start in Moon meadow. The default route is exercised
+// independently, including the first Play action, in star-storm.test.mjs.
+function game(options){
+  const g=starcatcher(options)
+  g.click('next')
+  g.tick()
+  return g
+}
 
 test('Starcatcher remains an inline game with all four Studio toggles',()=>{
   for(const f of ['sunset','extraStars','scarf','aurora'])assert.equal(html.split(f+'=false').length,2)
@@ -513,11 +522,15 @@ test('the carousel adds Sky ride after a complete chart, including before the fi
   assert.equal(messages.length,0)
   assert.equal(g.key('f'),false)
   g.click('prior')
+  assert.equal(g.nodes.routeName.textContent,'Stormbreak')
+  g.click('prior')
   assert.equal(g.nodes.routeName.textContent,'Star dragon')
   g.click('prior')
   assert.equal(g.nodes.routeName.textContent,'Meteor rush')
   g.click('next')
   assert.equal(g.nodes.routeName.textContent,'Star dragon')
+  g.click('next')
+  assert.equal(g.nodes.routeName.textContent,'Stormbreak')
   g.click('next')
   assert.equal(g.nodes.routeName.textContent,'Moon meadow')
   win(g)
@@ -525,9 +538,9 @@ test('the carousel adds Sky ride after a complete chart, including before the fi
   assert.equal(messages[0].unlocked,true)
   assert.equal(messages[0].ride,undefined)
   assert.equal(g.nodes.ride.hidden,false)
-  const returning=game({width:320,height:700,reduced:true})
+  const returning=starcatcher({width:320,height:700,reduced:true})
   returning.env.emit('message',{source:returning.env.parent,data:messages[0]})
-  assert.equal(returning.nodes.routeName.textContent,'Moon meadow')
+  assert.equal(returning.nodes.routeName.textContent,'Stormbreak')
   assert.match(returning.nodes.prior.attrs['aria-label'],/Sky ride/)
   returning.click('prior');returning.tick()
   assert.equal(returning.nodes.routeName.textContent,'Sky ride')
@@ -549,6 +562,8 @@ test('the carousel adds Sky ride after a complete chart, including before the fi
   returning.click('start')
   assert.equal(returning.state().clock,20)
   returning.click('pause');returning.click('home')
+  returning.click('next')
+  assert.equal(returning.nodes.routeName.textContent,'Stormbreak')
   returning.click('next')
   assert.equal(returning.nodes.routeName.textContent,'Moon meadow')
   returning.click('next')
@@ -596,9 +611,11 @@ test('the route list works with touch and keyboard, and explains the locked Sky 
   g.click('ridePlay')
   assert.equal(n.routes.hidden,false)
   assert.equal(g.key('ArrowUp'),true)
+  assert.equal(doc.activeElement,n.stormPlay)
+  g.key('ArrowUp')
   assert.equal(doc.activeElement,n.dragonPlay)
   g.key('Tab');assert.equal(doc.activeElement,n.return)
-  g.key('Tab');assert.equal(doc.activeElement,n.meadowPlay)
+  g.key('Tab');assert.equal(doc.activeElement,n.stormPlay)
   g.key('Tab',{shiftKey:true});assert.equal(doc.activeElement,n.return)
   g.key('Escape')
   assert.equal(doc.activeElement,n.routeName)
@@ -770,7 +787,7 @@ test('one-button play can earn all nine gold scales and never changes a meadow, 
 })
 
 test('only trusted records unlock the shortcut and old positive ride scores still work',()=>{
-  const g=game()
+  const g=starcatcher()
   const send=(fields,source=g.env.parent)=>g.env.emit('message',{source,data:{type:'kite-fox-record',meadow:2,rush:7,...fields}})
   send({unlocked:true},{})
   send({unlocked:true,meadow:'20'})
@@ -779,12 +796,12 @@ test('only trusted records unlock the shortcut and old positive ride scores stil
   assert.equal(g.key('f'),false)
   send({ride:21})
   send({unlocked:false,ride:0})
-  assert.equal(g.nodes.routeName.textContent,'Moon meadow')
+  assert.equal(g.nodes.routeName.textContent,'Stormbreak')
   g.key('ArrowUp')
   assert.equal(g.nodes.routeName.textContent,'Sky ride')
   assert.match(g.nodes.hint.innerHTML,/Best 21/)
   g.key('ArrowDown')
-  assert.equal(g.nodes.routeName.textContent,'Moon meadow')
+  assert.equal(g.nodes.routeName.textContent,'Stormbreak')
   g.click('start')
   assert.equal(g.key('f'),false)
   g.click('pause');g.click('home')

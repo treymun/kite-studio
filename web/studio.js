@@ -18,17 +18,24 @@ function demoRecord(item){
     return n>0&&n<=max&&Number.isSafeInteger(n)?n:0;
   };
   if(item===sample){
-    const ride=value('ride',30);
-    return {type:'kite-fox-record',meadow:value('meadow'),rush:value('rush'),ride,unlocked:ride>0||prefs.get('ride-unlocked')==='yes'};
+    const ride=value('ride',30), stormMs=value('storm-ms',86400000);
+    return {type:'kite-fox-record',...(stormMs?{stormMs}:{}),meadow:value('meadow'),rush:value('rush'),ride,unlocked:ride>0||prefs.get('ride-unlocked')==='yes'};
   }
   if(item===orbit)return {type:'kite-orbit-record',seconds:value('survey-ms',86400000)/1000,race:value('race-ms',25000)/1000};
-  if(item===ink)return {type:'kite-bloom-record',stage:value('bloom',3)};
+  if(item===ink){
+    const tideScore=value('tide',999999),tideWon=prefs.get('tide-won')==='yes';
+    return {type:'kite-bloom-record',stage:value('bloom',3),...(tideScore?{tideScore}:{}),...(tideWon?{tideWon}:{})};
+  }
+  if(item===vault)return {type:'kite-vault-record',score:value('vault',999999)};
 }
 function bestLabel(item){
   const best=demoRecord(item);
-  if(item===sample)return Math.max(best.meadow,best.rush)?'Best score · '+Math.max(best.meadow,best.rush):'Arcade';
-  if(item===orbit)return best.seconds?'Best flight · '+best.seconds.toFixed(1)+' s':'3D flight';
-  return best.stage?best.stage+' / 3 in bloom':'Draw & trace';
+  if(item===vault)return best.score?'Best · '+best.score.toLocaleString():'Arena shooter';
+  if(item===sample&&best.stormMs)return 'Stormbreak · '+(best.stormMs/1000).toFixed(1)+' s';
+  if(item===sample)return Math.max(best.meadow,best.rush)?'Best score · '+Math.max(best.meadow,best.rush):'Pixel platformer';
+  if(item===orbit)return best.seconds?'Best flight · '+best.seconds.toFixed(1)+' s':'Space flight';
+  if(item===ink&&best.tideScore)return 'Ink Tide · '+best.tideScore.toLocaleString();
+  return best.stage?best.stage+' / 3 in bloom':'Paint & defend';
 }
 window.addEventListener('message',e=>{
   const item=project;
@@ -36,6 +43,8 @@ window.addEventListener('message',e=>{
   const best=demoRecord(item);
   if(best.type!==e.data.type)return;
   if(item===sample){
+    const ms=e.data.stormMs;
+    if(Number.isSafeInteger(ms)&&ms>0&&ms<=86400000&&(!best.stormMs||ms<best.stormMs))prefs.put('best-storm-ms',String(ms));
     if(e.data.unlocked===true)prefs.put('ride-unlocked','yes');
     for(const field of ['meadow','rush','ride']){
       const score=e.data[field];
@@ -47,8 +56,14 @@ window.addEventListener('message',e=>{
     const race=e.data.race;
     if(Number.isFinite(race)&&race>0&&race<=25&&(!best.race||race<best.race))prefs.put('best-race-ms',String(Math.max(1,Math.round(race*1000))));
   }else if(item===ink){
+    const score=e.data.tideScore;
+    if(Number.isSafeInteger(score)&&score>(best.tideScore||0)&&score<=999999)prefs.put('best-tide',String(score));
+    if(e.data.tideWon===true)prefs.put('tide-won','yes');
     const n=e.data.stage;
     if(Number.isInteger(n)&&n>best.stage&&n<=3)prefs.put('best-bloom',String(n));
+  }else if(item===vault){
+    const n=e.data.score;
+    if(Number.isSafeInteger(n)&&n>best.score&&n<=999999)prefs.put('best-vault',String(n));
   }
 });
 const toolButton=(symbol,label,action)=>{
@@ -77,7 +92,7 @@ function drawScenes(container){
 }
 const motionQuery=matchMedia('(prefers-reduced-motion:reduce)');
 let demoSound=prefs.get('demo-audio')==='on';
-// Serialized into the three bundled game frames only. Synthesize individual
+// Serialized into the bundled game frames only. Synthesize individual
 // clicks, sweeps and bursts on demand, without samples or a background track.
 function installDemoSound(enabled){
   let output,grain;
@@ -118,14 +133,38 @@ function installDemoSound(enabled){
     gate:[2300,420,.32,.1,.04,'wind'],
     trace:[1430,730,.18,.033,.006,'sine'],
     leaf:[3800,1300,.108,.064,.018,'wind'],
-    clear:[740,2100,.41,.038,.033,'sine']
+    clear:[740,2100,.41,.038,.033,'sine'],
+    blast:[2900,84,.37,.27,.002,'wind'],
+    plasma:[1420,144,.128,.042,.003,'triangle'],
+    hurt:[171,29,.227,.082,.005,'triangle'],
+    reload:[3240,1150,.095,.125,.003,'wind'],
+    dash:[210,1830,.214,.126,.033,'wind'],
+    enemy:[1870,125,.19,.133,.002,'wind'],
+    jump:[124,460,.202,.033,.008,'triangle'],
+    pickup:[1750,2850,.13,.028,.002,'sine']
+  };
+  // Short physical transients. A scattergun thump lands immediately. The
+  // second latch of the action clicks shut a fraction of a second later.
+  const accents={
+    blast:[184,38,.264,.11,.002,'sine'],
+    plasma:[3700,820,.098,.076,.003,'wind'],
+    hurt:[890,300,.18,.13,.003,'wind'],
+    reload:[4240,243,.133,.168,.003,'wind',.108],
+    dash:[1550,240,.202,.08,.028,'wind',.042],
+    enemy:[96,35,.195,.054,.001,'triangle'],
+    jump:[700,2010,.155,.058,.009,'wind'],
+    pickup:[4090,1730,.093,.039,.002,'wind']
   };
   window.kiteFX=event=>{
     if(!enabled||!visible||document.hidden||output?.state!=='running'||!Object.hasOwn(cues,event))return;
     const now=output.currentTime;
     if(now-(last.get(event)??-1)<.075)return;
     last.set(event,now);
-    const [from,to,duration,volume,rise,kind]=cues[event];
+    play(cues[event],now);
+    if(accents[event])play(accents[event],now);
+  };
+  function play([from,to,duration,volume,rise,kind,delay=0],time){
+    const now=time+delay;
     try{
       const gain=output.createGain();
       gain.gain.setValueAtTime(0,now);
@@ -150,7 +189,7 @@ function installDemoSound(enabled){
       frequency.exponentialRampToValueAtTime(to,now+duration);
       source.start(now);source.stop(now+duration+.01);
     }catch{} // Audio loss must never stop the game.
-  };
+  }
 }
 function applyMotion(){
   const stopped=motionQuery.matches||prefs.get('motion')==='quiet';
@@ -250,7 +289,7 @@ function editProject(record){
     submit(confirm,'Archive',async()=>{
       await api('projects/'+record.id+'/archive',{});
       projects=projects.filter(p=>p.id!==record.id);
-      if(project.id===record.id)show(sample);
+      if(project.id===record.id)show(vault);
       choose();
     });
     confirm.append(button('Cancel','bare',choose));
@@ -290,7 +329,7 @@ async function archivedProjects(){
 }
 
 // Pinned projects are keyed by an opaque project ID only. Never save prompt or title text here.
-// Small illustrations identify each bundled demo without running three WebGL previews.
+// Small illustrations identify the demos without running live previews.
 function paintPoster(demo){
   const tile=node('canvas','demoPoster');tile.width=640;tile.height=360;
   const ctx=tile.getContext('2d');ctx.scale(2,2);
@@ -375,6 +414,7 @@ function libraryView(){
   const posters=new Map();
   const records=[...(connected()?projects:[]),...demos];
   const grid=node('div','projectGrid');
+  grid.classList.toggle('showcase',records.length===4&&records.every(isDemo));
   const search=node('input');search.type='search';search.placeholder='Find a project';search.setAttribute('aria-label',search.placeholder);
   const filter=node('div','filter');filter.innerHTML=icon('search');filter.append(search);
   const actions=node('div','libraryTools');

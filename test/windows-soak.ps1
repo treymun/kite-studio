@@ -22,7 +22,7 @@ param(
     [ValidateRange(1,86400)][int]$ClientIntervalSeconds=$IntervalSeconds,
     [ValidateRange(1,86400)][int]$HostIntervalSeconds=$IntervalSeconds,
     [ValidateRange(1,86400)][int]$NodeIntervalSeconds=$IntervalSeconds,
-    [ValidateRange(10,3600)][int]$TimeoutSeconds=180,
+    [ValidateRange(10,3600)][int]$TimeoutSeconds=360,
     [ValidateRange(0,65536)][int]$MinimumFreeMB=2048,
     [switch]$NodeTests,
     [switch]$PlayRounds,
@@ -84,7 +84,7 @@ function Copy-KiteSnapshot {
         windows=@('build.ps1','KiteStudio.cs','KiteStudio.manifest','MakeIcon.cs','Smoke.cs')
         controller=@('Host.cs','build.ps1')
         web=@('app.js','app.webmanifest','aurora.png','covers.svg','dawn.png','dusk.png','index.html',
-              'ink.html','kite.svg','orbit.html','skies.svg','starcatcher.html','studio.css','studio.js',
+              'ink.html','kite.svg','orbit.html','vault.html','vault.jpg','skies.svg','starcatcher.html','studio.css','studio.js',
               'editor.js','editor.css','workbench.js','workbench.css','photos.js','photos.css','ideas.js','ideas.css','style.css','syntax.js','three-license.txt','three.min.js')
         host=@('example.mjs','studio.mjs','opencode.mjs','provider.mjs','art.mjs','remix.mjs','versions.mjs','efforts.json')
         test=@('desktop.mjs')
@@ -127,7 +127,7 @@ function Test-KiteClientArchive([bool]$Preset){
     $archive=[IO.Compression.ZipFile]::OpenRead((Join-Path $checkRoot 'dist\Kite-Studio-Windows.zip'))
     try{
         $names=@($archive.Entries | ForEach-Object {$_.FullName.Replace('\','/')})
-        foreach($item in 'Kite Studio.exe','web/index.html','web/ink.html','web/orbit.html','web/starcatcher.html'){
+        foreach($item in 'Kite Studio.exe','web/index.html','web/ink.html','web/orbit.html','web/vault.html','web/vault.jpg','web/starcatcher.html'){
             if($names -notcontains "Kite Studio/$item"){throw "Missing archive entry $item"}
         }
         if($names -match '(?i)/(profile/|Smoke\.exe$|settings.*\.dpapi$|devices\.json$)'){throw 'Unexpected private or test files in client ZIP.'}

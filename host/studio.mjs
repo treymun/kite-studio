@@ -14,10 +14,10 @@ const uuid=new RegExp('^'+uuidPattern+'$');
 const projectRoute=new RegExp('^/api/projects/('+uuidPattern+')(?:/(send|stop|status|draw|rename|archive|restore|versions(?:/('+uuidPattern+'))?))?$');
 const web = new URL('../web/',import.meta.url);
 const publicFiles = new Map([
-  'index.html','style.css','studio.css','editor.css','workbench.css','photos.css','ideas.css','ideas.js','app.js','studio.js','editor.js','workbench.js','photos.js','syntax.js','starcatcher.html','ink.html','orbit.html',
+  'index.html','style.css','studio.css','editor.css','workbench.css','photos.css','ideas.css','ideas.js','app.js','studio.js','editor.js','workbench.js','photos.js','syntax.js','starcatcher.html','ink.html','orbit.html','vault.html','vault.jpg',
   'kite.svg','dusk.png','aurora.png','dawn.png','covers.svg','skies.svg','app.webmanifest','three.min.js','three-license.txt'
 ].map(name => ['/'+name, name]));
-const types = {html:'text/html',css:'text/css',js:'application/javascript',svg:'image/svg+xml',png:'image/png',webmanifest:'application/manifest+json',txt:'text/plain'};
+const types = {html:'text/html',css:'text/css',js:'application/javascript',svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg',webmanifest:'application/manifest+json',txt:'text/plain'};
 const key = n => randomBytes(n).toString('base64url');
 const safeCompare = (a,b) => {
   const first=Buffer.from(a || ''), second=Buffer.from(b || '');

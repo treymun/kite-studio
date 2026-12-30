@@ -19,7 +19,7 @@ $cache = Join-Path $PSScriptRoot '.cache'
 $assets = @(
     'index.html','style.css','studio.css','editor.css','workbench.css','photos.css','ideas.css','ideas.js',
     'app.js','studio.js','editor.js','workbench.js','photos.js','syntax.js',
-    'starcatcher.html','ink.html','orbit.html','kite.svg','dusk.png','aurora.png',
+    'starcatcher.html','ink.html','orbit.html','vault.html','vault.jpg','kite.svg','dusk.png','aurora.png',
     'dawn.png','covers.svg','skies.svg','app.webmanifest','three.min.js','three-license.txt'
 )
 function Assert-LocalInput([string]$Path) {

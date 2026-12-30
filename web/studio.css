@@ -127,6 +127,14 @@
 .libraryTools .icon[aria-pressed=true] {background:var(--soft);color:var(--tint)}
 .libraryTools .primary {margin-left:auto;height:37px!important;font-size:13px!important;padding:0 14px}
 .library .projectGrid {grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-height:min(62vh,calc(100dvh - 180px));min-height:120px}
+.cover[data-cover="vault"] {background:#20232c url("vault.jpg") center/cover no-repeat}
+@media(min-width:760px){
+  #dialog.library:has(.showcase) {width:min(936px,calc(100vw - 24px))}
+  .library .projectGrid.showcase {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:759px){
+  .library .projectGrid.showcase {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .projectItem {position:relative;min-width:0}
 .projectItem .projectTile {width:100%;padding:4px;border-radius:11px;background:none}
 .projectItem .projectTile:hover {background:var(--hover);transform:none}

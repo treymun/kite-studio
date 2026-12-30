@@ -58,6 +58,8 @@ class Context {
   createRadialGradient() { return { addColorStop() {} } }
   clearRect() { this.operations.length = 0 }
   fillRect() {}
+  fillText(text, x, y) { this.operations.push({ kind: 'text', text, center: this.position(x, y) }) }
+  strokeText() {}
   beginPath() { this.kind = '' }
   moveTo() {}
   lineTo(x, y) { this.kind = 'line'; this.end = this.position(x, y) }

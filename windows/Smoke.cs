@@ -196,7 +196,7 @@ internal static class Smoke
         await view.CallDevToolsProtocolMethodAsync("Emulation.setFocusEmulationEnabled","{\"enabled\":true}");
         CoreWebView2Frame latestFrame=null;
         view.FrameCreated+=(sender,e)=>latestFrame=e.Frame;
-        await Require(view,"$('screen').querySelector('iframe')?.srcdoc.includes('STARCATCHER')");
+        await Require(view,"$('screen').querySelector('iframe')?.srcdoc.includes('makeArsenal')");
         await Require(view,"preset ? ($('dialog').open && $('dialogForm').querySelectorAll('input').length===1) : true");
         await view.ExecuteScriptAsync("if(!preset)pair()");
         await Require(view,"document.querySelectorAll('#sceneDock button').length===3");
@@ -209,11 +209,32 @@ internal static class Smoke
         await Snapshot(view,args,"cherry-dawn");
         await view.ExecuteScriptAsync("$('sceneDock').children[0].click()");
         await view.ExecuteScriptAsync("document.querySelector('.explore').click()");
-        await Require(view,"document.querySelectorAll('.projectTile').length===3");
+        await Require(view,"document.querySelectorAll('.projectTile').length===4");
         await view.ExecuteScriptAsync("document.querySelector('.projectTile[aria-current]').click()");
         await Require(view,"!$('dialog').open");
         await view.ExecuteScriptAsync("$('restart').click()");
         await Require(view,"$('screen').querySelector('iframe')?.dataset.ready==='true'");
+        var fighter=latestFrame;
+        await Require(view,"project===vault && demoFrames.get(vault).sandbox.contains('allow-pointer-lock')");
+        await FrameReady(fighter,"typeof hero!=='undefined' && hero && state==='intro' && !sleep && !document.hidden");
+        await Task.Delay(500);
+        await Snapshot(view,args,"vault");
+        await view.ExecuteScriptAsync("changeDemo('Turn on Low gravity')");
+        await FrameReady(fighter,"lightJump && assist && !overdrive");
+        await view.ExecuteScriptAsync("changeDemo('Turn off Low gravity')");
+        await FrameReady(fighter,"!lightJump && assist && !overdrive");
+        await fighter.ExecuteScriptAsync("$('primary').click()");
+        await FrameReady(fighter,"state==='play' && arenaTime>.12 && actors.length===3");
+        await Snapshot(view,args,"vault-run");
+        await fighter.ExecuteScriptAsync("for(const key of ['q','w','f'])dispatchEvent(new KeyboardEvent('keydown',{key}))");
+        await FrameReady(fighter,"hero.gun===1 && hero.ammo[1]<24 && hero.z<16");
+        await fighter.ExecuteScriptAsync("for(const key of ['q','w','f'])dispatchEvent(new KeyboardEvent('keyup',{key}))");
+        await fighter.ExecuteScriptAsync("$('pause').click()");
+        await FrameReady(fighter,"state==='pause' && !keys.size && !input.fire");
+        await TakePhoto(view);
+        await fighter.ExecuteScriptAsync("$('quit').click()");
+        await view.ExecuteScriptAsync("show(sample)");
+        await Require(view,"demoFrames.get(sample)?.dataset.ready==='true'");
         var fox=latestFrame;
         await FrameReady(fox,"document.getElementById('start')");
         await Task.Delay(800);
@@ -221,7 +242,13 @@ internal static class Smoke
         await TakePhoto(view);
         await TestSound(view,fox);
         await FrameReady(fox,"innerWidth>0 && innerHeight>0 && W>0 && !document.hidden");
-        await fox.ExecuteScriptAsync("document.getElementById('next').click();document.getElementById('start').click()");
+        await fox.ExecuteScriptAsync("el('start').click();document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}))");
+        await FrameReady(fox,"playing && trail && trail.vx>0");
+        await fox.ExecuteScriptAsync("el('jump').click()");
+        await Task.Delay(200);
+        await Snapshot(view,args,"stormbreak");
+        await fox.ExecuteScriptAsync("document.dispatchEvent(new KeyboardEvent('keyup',{key:'ArrowRight',bubbles:true}));if(!paused)el('pause').click();el('home').click()");
+        await fox.ExecuteScriptAsync("el('routeName').click();el('rushPlay').click();el('start').click()");
         // Windows can deactivate a hidden verifier while another application
         // receives focus. Respect the game's auto-pause and resume normally.
         await fox.ExecuteScriptAsync("if(paused)document.getElementById('resume').click()");
@@ -252,7 +279,7 @@ internal static class Smoke
         await Snapshot(view,args,"appearance");
         await view.ExecuteScriptAsync("$('close').click();$('home').click()");
         await Snapshot(view,args,"home");
-        await Require(view,"document.querySelectorAll('.projectTile').length===3");
+        await Require(view,"document.querySelectorAll('.projectTile').length===4");
         await view.ExecuteScriptAsync("document.querySelector('.projectTile[title=\"Orbit Garden\"]').click()");
         await Require(view,"project===orbit && $('screen').querySelector('iframe')?.srcdoc.includes('THREE.')");
         await Task.Delay(1400);
@@ -343,6 +370,12 @@ internal static class Smoke
         await Snapshot(view,args,"ink");
         var garden=latestFrame;
         await FrameReady(garden,"document.getElementById('mode')");
+        await garden.ExecuteScriptAsync("byId('tide').click();byId('art').dispatchEvent(new KeyboardEvent('keydown',{key:' ',code:'Space',bubbles:true}))");
+        await FrameReady(garden,"!!tide && tide.foes.length>0");
+        await Task.Delay(1500);
+        await Snapshot(view,args,"tide");
+        await garden.ExecuteScriptAsync("byId('mode').click()");
+        await FrameReady(garden,"!tide");
         await garden.ExecuteScriptAsync("byId('fly').click()");
         await FrameReady(garden,"flight && !byId('flightDock').hidden");
         await Snapshot(view,args,"butterfly");
@@ -491,6 +524,9 @@ internal static class Smoke
         await garden.ExecuteScriptAsync("byId('fly').click()");
         await FrameReady(garden,"flight && !byId('flightDock').hidden");
         await Snapshot(view,args,"narrow-butterfly");
+        await view.ExecuteScriptAsync("show(vault)");
+        await FrameReady(fighter,"state==='intro' && !sleep && innerWidth>0");
+        await Snapshot(view,args,"narrow-vault");
         await garden.ExecuteScriptAsync("byId('mode').click()");
         await view.ExecuteScriptAsync("show(sample)");
         await view.ExecuteScriptAsync("$('mobileChat').click()");
@@ -528,12 +564,12 @@ internal static class Smoke
         await view.ExecuteScriptAsync("$('dialogForm').querySelector('input').value='Test game'; $('dialogForm').requestSubmit()");
         await Require(view,"project.title==='Test game'");
         await view.ExecuteScriptAsync("choose()");
-        await Require(view,"document.querySelectorAll('.projectTile').length===4 && document.querySelector('.projectTile[aria-current]')");
+        await Require(view,"document.querySelectorAll('.projectTile').length===5 && document.querySelector('.projectTile[aria-current]')");
         await Snapshot(view,args,"library");
         await view.ExecuteScriptAsync("document.querySelector('.projectSettings').click();$('dialogForm').querySelector('input').value='Riverside';$('dialogForm').requestSubmit()");
         await Require(view,"project.title==='Riverside' && document.querySelector('.projectSettings')");
         await view.ExecuteScriptAsync("document.querySelector('.projectSettings').click();document.querySelector('.manage .row').click();$('dialogForm').requestSubmit()");
-        await Require(view,"project===sample && projects.length===0 && $('archiveProjects')");
+        await Require(view,"project===vault && projects.length===0 && $('archiveProjects')");
         await view.ExecuteScriptAsync("$('archiveProjects').click()");
         await Require(view,"document.querySelector('.archive .row')?.title==='Restore Riverside'");
         await view.ExecuteScriptAsync("document.querySelector('.archive .row').click()");
@@ -599,7 +635,7 @@ internal static class Smoke
         await view.ExecuteScriptAsync("isTest=false;preview();$('remix').click();$('dialogForm').requestSubmit()");
         await Require(view,"project.title==='Riverside copy' && project.cpp.includes('int main') && !project.busy");
         await view.ExecuteScriptAsync("forget()");
-        await Require(view,"project===sample && !connected()");
+        await Require(view,"project===vault && !connected()");
         await view.ExecuteScriptAsync("window.beforeReload=true");
         view.Reload();
         await Require(view,"!window.beforeReload && typeof photographs==='object' && sample.html.includes('STARCATCHER') && document.readyState==='complete'");
@@ -700,7 +736,7 @@ internal static class Smoke
         Application.EnableVisualStyles();
         int code = 1;
         using (var window = new StudioWindow())
-        using (var deadline = new Timer { Interval = args.Length > 1 ? (Extended ? 320000 : 210000) : 45000 })
+        using (var deadline = new Timer { Interval = args.Length > 1 ? (Extended ? 420000 : 270000) : 45000 })
         {
             window.ShowInTaskbar = false;
             window.Opacity = 0;

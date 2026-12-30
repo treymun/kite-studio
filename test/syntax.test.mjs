@@ -90,7 +90,7 @@ test('replacing a preview preserves exact source for malformed and untrusted con
       'int main(){ /* one */\treturn 1; }\n',
     ])check(pre,source,language)
   }
-  for(const name of ['starcatcher','orbit','ink']){
+  for(const name of ['starcatcher','orbit','ink','vault']){
     const spans=check(pre,readFileSync(new URL('../web/'+name+'.html',import.meta.url),'utf8'),'html')
     assert.ok(spans('tag').length>0 && spans('fn').length>0)
   }
@@ -101,10 +101,10 @@ test('unrecognized, very long or dense source falls back to one plain text node'
   for(const [source,language] of [
     ['<div>unknown language</div>','not-html'],
     ['x'.repeat(900000),'cpp'],
-    ['\n'.repeat(3000),'html'],
+    ['\n'.repeat(4600),'html'],
     ['x'.repeat(12289),'html'],
-    [('int '.repeat(1100)+'\n').repeat(21),'cpp'],
-    [('<a>'.repeat(1000)+'\n').repeat(12),'html'],
+    [('int '.repeat(1100)+'\n').repeat(34),'cpp'],
+    [('<a>'.repeat(1000)+'\n').repeat(19),'html'],
   ]){
     render(pre,source,language)
     assert.equal(pre.textContent,source)
