@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kite Studio</string>
+    <color name="kite_ink">#15161A</color>
+    <style name="KiteTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/kite_ink</item>
+        <item name="android:colorAccent">#FF8050</item>
+        <item name="android:statusBarColor">@color/kite_ink</item>
+        <item name="android:navigationBarColor">@color/kite_ink</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>

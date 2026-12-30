@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Retain the original 40-unit kite silhouette inside the launcher mask. -->
+    <group android:translateX="25" android:translateY="27"
+        android:scaleX="1.45" android:scaleY="1.45">
+        <path android:pathData="M12,25 C6,26 16,35 4,36"
+            android:strokeColor="#FF6237" android:strokeWidth="2.5"
+            android:strokeLineCap="round" />
+        <path android:fillColor="#F56332" android:pathData="M3,14 L33,2 L37,22 L12,29 Z" />
+        <path android:fillColor="#FF9960" android:pathData="M3,14 L33,2 L19,18 Z" />
+        <path android:fillColor="#CB3C16" android:pathData="M19,18 L37,22 L12,29 Z" />
+        <path android:fillColor="#FF7944" android:pathData="M12,29 L19,18 L3,14 Z" />
+    </group>
+</vector>

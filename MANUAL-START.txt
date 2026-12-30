@@ -1,0 +1,23 @@
+KITE STUDIO   /   Windows host
+
+Use this guide only for the optional command-line host ZIP.
+Keep host files on the host PC. Give the client only the Windows client ZIP.
+
+FREE LOCAL TEST
+1. Extract both ZIPs. Run Kite Host.cmd in this folder and choose 1.
+2. On the same PC open Kite Studio.exe from the extracted client.
+3. Click Connect. Enter http://127.0.0.1:7473 and the one-time code on the host.
+4. Name your new project. Send "sunset sky" and then "add a scarf".
+   Press Play to test the game. This test uses scripted replies.
+5. Enter stop in the host window when you're finished.
+
+LIVE MODE
+Read MANUAL-VM.md before enabling live mode. It needs a separate OpenCode
+workspace in an isolated VM and a private connection between devices.
+Do not send your API key or OpenCode server password to the client.
+No VM, private network, OpenCode login or paid access comes preconfigured.
+
+The Windows host includes Node.js under runtime. Use the two live menu
+options in separate windows after completing the setup guide. Type pair
+to issue a new code, revoke to disconnect everyone, or stop to shut down
+the Studio host. Stop the model bridge too when you are finished.

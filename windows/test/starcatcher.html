@@ -1,0 +1,9 @@
+<!doctype html>
+<script>
+  try {
+    parent.document.title = 'Escaped';
+  } catch {
+    setTimeout(() => parent.postMessage('opaque', '*'), 200);
+    location.href = 'https://studio.kite.example/blocked.html';
+  }
+</script>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 90" preserveAspectRatio="none" fill="none">
+ <defs>
+  <linearGradient id="n" x2="0" y2="1"><stop stop-color="#171747"/><stop offset=".57" stop-color="#735ba9"/><stop offset="1" stop-color="#ffb59e"/></linearGradient>
+  <linearGradient id="s" x2="0" y2="1"><stop stop-color="#753956"/><stop offset=".55" stop-color="#fe7859"/><stop offset="1" stop-color="#ffe494"/></linearGradient>
+  <linearGradient id="a" x2="0" y2="1"><stop stop-color="#11123b"/><stop offset=".55" stop-color="#164877"/><stop offset="1" stop-color="#58ccdc"/></linearGradient>
+  <linearGradient id="veil" x2=".2" y2="1"><stop stop-color="#77bfff" stop-opacity="0"/><stop offset=".48" stop-color="#48ecbe" stop-opacity=".25"/><stop offset="1" stop-color="#58fbce"/></linearGradient>
+  <path id="trees" d="M0 90V57l5-3 4-19 2 13-1 2 4 11 4 2 2-7 2-9 3 16 3 3 3-3 2-9 4 18 11 2 6-12 3 15 24 6 20-4 23-9 3-14 3 10 3-2 4-20 4 16 4-3 4-23 3 15 4 2 4 4V90Z"/>
+  <g id="stars" fill="#ffedca"><path d="m29 21 1.2 3.4L34 26l-3.8 1-1.2 4-1-4-4-1 4-1.6ZM87 8l.8 2.5 3.2.7-3.2 1L87 15l-.8-2.8-2.7-1 2.7-.7Z"/><path stroke="#ffecc5" stroke-width="1.5" d="M6 14h2m14 26h2m17-23h2m22 12h1m5-20h2m18 31h2m19-25h2m12 19h2m16-18h2"/></g>
+ </defs>
+ <path fill="url(#n)" d="M0 0h160v90H0Z"/><use href="#stars"/>
+ <path d="M113 14a13 13 0 1 0 13 17 15 15 0 0 1-13-17Z" fill="#ffedab"/>
+ <path d="M0 61 28 45 56 62 81 44 124 64 160 46V90H0Z" fill="#88659a"/>
+ <path d="M0 40 40 61 57 51 91 70 143 48 160 56V90H0Z" fill="#524683"/><use href="#trees" fill="#211f46"/>
+ <g transform="translate(160)">
+  <path fill="url(#s)" d="M0 0h160v90H0Z"/>
+  <circle cx="79" cy="48" r="22" fill="#ffebaf"/>
+  <path d="M0 24h23l17 7h25l-16 4H0ZM101 29h29l18-7h12v10H92Z" fill="#ffaf79"/>
+  <path d="M0 40 30 51 50 40 78 58 97 49 115 51 160 35V90H0Z" fill="#cc5655"/>
+  <path d="M0 37 46 61 66 60 89 73 115 56 158 40 160 65V90H0Z" fill="#904164"/><use href="#trees" fill="#432643"/>
+ </g>
+ <g transform="translate(320)">
+  <path fill="url(#a)" d="M0 0h160v90H0Z"/>
+  <path fill="url(#veil)" d="M8 0h144l-25 19c-34 27-23-12-52 12S34 32 0 60V17Z"/>
+  <path fill="url(#veil)" d="M57 0h103v13c-29 12-28 35-55 29S90 26 56 48L7 76Z" opacity=".68"/>
+  <use href="#stars"/>
+  <path d="M0 64 42 52 60 60 89 43 118 56 139 39 160 46V90H0Z" fill="#387491"/>
+  <path d="M0 42 63 69 95 58 107 63 160 40V90H0Z" fill="#244165"/><use href="#trees" fill="#141c3f"/>
+ </g>
+</svg>

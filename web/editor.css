@@ -1,0 +1,114 @@
+/* The editor inherits Studio's local palette, including all three scene accents. */
+.kite-editor {
+  display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;width:100%;
+  container:kiteedit / inline-size;background:var(--code);color:var(--body);
+}
+.kite-editor :is(.ke-tools,.ke-search,.ke-foot,.ke-local) {
+  display:flex;align-items:center;gap:5px;flex:none;min-width:0;
+}
+.kite-editor :is(.ke-tools,.ke-search,.ke-foot) {background:var(--stage)}
+.kite-editor :is(.ke-tools,.ke-search) {padding:7px 10px;border-bottom:1px solid var(--line)}
+.kite-editor svg {
+  height:16px;width:16px;flex:none;fill:none;stroke:currentColor;
+  stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;
+}
+.kite-editor .ke-action {
+  flex:none;padding:0 7px;gap:6px;min-width:30px;height:30px;border-radius:7px;
+  color:var(--sub);font-size:12.5px;
+}
+.kite-editor .ke-action:enabled:hover {background:var(--hover);color:var(--text)}
+.kite-editor #editDone {color:var(--body)}
+.kite-editor #editRun {background:var(--tone);color:var(--on-tone);padding:0 11px;font-weight:650}
+.kite-editor #editRun:enabled:hover {background:var(--nose);color:var(--on-tone)}
+.kite-editor #editRun svg {fill:currentColor;stroke-width:1;width:14px}
+.kite-editor #editFind[aria-expanded=true] {color:var(--tint);background:var(--soft)}
+.kite-editor .ke-filename {
+  color:var(--sub);border-left:1px solid var(--border);padding-left:13px;margin-left:4px;
+  font:12px/16px var(--mono);white-space:nowrap;
+}
+.kite-editor .ke-spacer {flex:1}
+.kite-editor .ke-search {padding:6px 10px 6px 13px;background:var(--field)}
+.kite-editor #editQuery {
+  height:30px;min-width:0;max-width:430px;flex:1;background:var(--code);
+  padding:0 9px;border-radius:7px;font-size:13px;
+}
+.kite-editor .ke-results {
+  font-variant-numeric:tabular-nums;color:var(--sub);padding:0 7px;
+  font-size:12px;white-space:nowrap;
+}
+.kite-editor .ke-body {
+  display:flex;flex:1;min-height:0;min-width:0;overflow:hidden;
+  font:13.5px/var(--ke-row) var(--mono);font-variant-ligatures:none;font-kerning:none;tab-size:2;
+}
+.kite-editor .ke-rail {
+  flex:none;overflow:hidden;position:relative;user-select:none;pointer-events:none;
+  color:var(--muted);border-right:1px solid var(--line);background:color-mix(in srgb,var(--stage) 48%,transparent);
+}
+.kite-editor :is(.ke-lines,.ke-active) {
+  position:absolute;left:0;right:0;padding-right:1.15ch;text-align:right;white-space:pre;
+}
+.kite-editor .ke-active {color:var(--tint);box-shadow:inset 2px 0 var(--tint)}
+.kite-editor .ke-pane {flex:1;min-width:0;position:relative;overflow:hidden}
+.kite-editor .ke-pane:focus-within:before {
+  position:absolute;inset:var(--ke-y) 0 auto 0;height:var(--ke-row);content:"";
+  background:color-mix(in srgb,var(--tint) 5%,transparent);pointer-events:none;
+}
+.kite-editor .ke-layer {
+  display:none;position:absolute;top:0;left:0;overflow:clip;pointer-events:none;user-select:none;
+}
+.kite-editor :is(.ke-marker,.ke-colors) {
+  position:absolute;white-space:pre;pointer-events:none;user-select:none;
+  font:inherit;line-height:var(--ke-row);font-variant-ligatures:none;font-kerning:none;tab-size:2;
+}
+.kite-editor .ke-colors .code-line {display:inline;counter-increment:none}
+.kite-editor .ke-colors .code-line::before {display:none;content:none}
+.kite-editor .ke-colors .tok-comment {font-style:normal}
+.kite-editor .ke-marker {color:transparent}
+.kite-editor .ke-hit {background:color-mix(in srgb,var(--tint) 35%,transparent);border-radius:3px}
+.kite-editor #editSource {
+  position:absolute;inset:0;height:100%;width:100%;max-height:none;min-height:0;margin:0;
+  font:inherit;font-variant-ligatures:none;font-kerning:none;tab-size:2;line-height:var(--ke-row);
+  padding:var(--ke-pad);border:0;box-shadow:none;outline:none;overflow:auto;overscroll-behavior:contain;
+  white-space:pre;resize:none;color:var(--body);caret-color:var(--tint);background:none;
+}
+.kite-editor #editSource::selection {background:color-mix(in srgb,var(--tint) 32%,transparent)}
+@media (forced-colors:none) {
+  .kite-editor .ke-layer:not([hidden]) {display:block}
+  .kite-editor .ke-layer:not([hidden]) ~ #editSource,
+  .kite-editor .ke-layer:not([hidden]) ~ #editSource::selection {color:transparent}
+}
+@media (forced-colors:active) {
+  .kite-editor .ke-layer,.kite-editor .ke-marker {display:none}
+  .kite-editor #editSource {caret-color:CanvasText}
+  .kite-editor #editSource::selection {color:HighlightText;background:Highlight}
+}
+.kite-editor .ke-foot {
+  border-top:1px solid var(--line);padding:0 14px;height:32px;gap:12px;
+  color:var(--sub);font-size:12px;white-space:nowrap;
+}
+.kite-editor .ke-local {gap:7px}
+.kite-editor .ke-local svg {width:14px;height:14px;color:var(--tint)}
+.kite-editor .ke-short {display:none}
+.kite-editor .ke-notice {color:var(--tint);overflow:hidden;text-overflow:ellipsis}
+.kite-editor .ke-notice:empty {display:none}
+.kite-editor .ke-position {
+  font:11.5px var(--mono);margin-left:auto;overflow:hidden;text-overflow:ellipsis;
+}
+.kite-editor .ke-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@container kiteedit (max-width:540px) {
+  .kite-editor .ke-filename,.kite-editor .ke-full {display:none}
+  .kite-editor .ke-short {display:inline}
+  .kite-editor :is(.ke-tools,.ke-search) {padding:6px;gap:2px}
+  .kite-editor .ke-foot {gap:6px;padding:0 8px}
+  .kite-editor .ke-body {font-size:13px}
+}
+@container kiteedit (max-width:400px) {
+  .kite-editor .ke-action {padding:0 4px;height:32px}
+  .kite-editor #editSave span,.kite-editor #editDone span {display:none}
+  .kite-editor #editRun {padding:0 9px}
+  .kite-editor .ke-results {padding:0 3px;font-size:11px}
+}
+@container kiteedit (max-width:284px) {
+  .kite-editor #editUndo,.kite-editor #editRedo,.kite-editor .ke-local svg {display:none}
+  .kite-editor .ke-position {font-size:10.5px}
+}

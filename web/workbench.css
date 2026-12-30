@@ -1,0 +1,72 @@
+/* The editor and history share a full-size temporary workspace. */
+#stage {container:stage / inline-size}
+#stage .editCopy {color:var(--tint);padding:0 7px;gap:6px}
+@container stage (max-width:570px){
+  .fileBar button.editCopy span,.fileBar .lines,#dimensions {display:none}
+  #stage .bar {gap:0}
+  #stage .bar .icon {width:29px}
+  .tab {padding:0 8px;gap:5px}
+}
+@container stage (max-width:465px){
+  #stage .bar .tab i,#stage .divider,.fileBar>i {display:none}
+  .fileBar button:last-child {width:30px;font-size:0;padding:0;gap:0}
+  #stage .bar .icon {width:27px}
+}
+@container stage (max-width:355px){
+  #stage .bar .tab {font-size:12px;padding:0 5px}
+  #stage .bar .icon {width:26px}
+  #stage .bar .tabs {gap:0}
+}
+dialog.desk {
+  width:calc(100vw - 36px);height:calc(100dvh - 36px);max-height:none;
+  background:var(--chrome);border-radius:13px;overflow:hidden;
+}
+dialog.desk[open] {display:flex;flex-direction:column}
+.deskHeader,.deskTools,.timeControls {display:flex;align-items:center;gap:6px}
+.deskHeader {height:54px;flex:none;padding:0 12px 0 18px;border-bottom:1px solid var(--line)}
+.deskHeader strong {font-size:15px;letter-spacing:-.26px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.deskLabel {flex:none;font-size:13px;color:var(--sub);border-left:1px solid var(--border);margin-left:7px;padding-left:13px}
+.deskHeader .outlined {height:31px;padding:0 10px;font-size:13px}
+.deskInside {display:flex;min-height:0;min-width:0;flex:1}
+.editSlot,.runSlot,.timeDisplay,.timeArea {min-width:0;min-height:0;flex:1;position:relative}
+.deskInside iframe {border:0;width:100%;height:100%;display:block;background:white}
+.runSlot {display:none;border-left:1px solid var(--border)}
+.showRun .runSlot {display:block}
+.deskTools [aria-pressed=true],.timeControls [aria-pressed=true] {color:var(--text);background:var(--hover)}
+.deskNotice {
+  position:absolute;bottom:40px;left:50%;transform:translateX(-50%);padding:10px 15px;
+  font-size:13px;background:var(--surface);border:1px solid var(--border);
+  box-shadow:0 3px 20px var(--shade);border-radius:8px;pointer-events:none;
+}
+.timeList {flex:none;width:clamp(250px,23vw,360px);overflow:auto;border-right:1px solid var(--line);padding:9px}
+.timeItem {display:flex;width:100%;height:auto;flex-direction:column;gap:4px;text-align:left;align-items:stretch;padding:12px;white-space:normal}
+.timeItem small {color:var(--sub);font-size:12px;font-weight:500}
+.timeItem strong {font-size:14px;line-height:1.45;font-weight:500;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;color:var(--text)}
+.timeItem:hover {background:var(--hover)}
+.timeItem[aria-pressed=true] {background:var(--soft)}
+.timeItem[aria-pressed=true] small {color:var(--tint)}
+.timeDisplay {display:flex;flex-direction:column}
+.timeControls {padding:6px 10px;min-height:43px;border-bottom:1px solid var(--line);flex:none}
+.timeControls button {height:30px;font-size:13px}
+.timeArea {display:flex;overflow:hidden;background:var(--code)}
+.timeArea .empty {margin:auto}
+@media(max-width:979px){
+  .showRun .editSlot {display:none}
+  .showRun .runSlot {border:0}
+  .deskNotice {width:max-content;max-width:90%}
+}
+@media(max-width:760px){
+  dialog.desk {width:100vw;height:100dvh;border:0;border-radius:0}
+  .deskLabel {display:none}
+  .deskHeader {height:46px;padding:0 7px 0 12px;gap:2px}
+  .deskTools {gap:1px}
+  .deskHeader .outlined {padding:0 6px;font-size:12px}
+  .versions .deskInside {flex-direction:column}
+  .timeList {display:flex;padding:5px;width:100%;border-right:0;border-bottom:1px solid var(--line);scroll-snap-type:x proximity}
+  .timeItem {flex:none;width:min(72vw,240px);scroll-snap-align:start;padding:9px}
+  .timeItem strong {-webkit-line-clamp:1}
+}
+@media(max-height:470px) and (max-width:760px) {
+  .timeItem {padding:3px 9px}
+  .timeControls {min-height:32px;padding:1px 10px}
+}

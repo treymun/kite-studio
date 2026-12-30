@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Loading</title>
+<iframe sandbox="allow-scripts"></iframe>
+<script>
+  const frame = document.querySelector('iframe');
+  window.addEventListener('message', e => {
+    if (e.source !== frame.contentWindow || e.origin !== 'null' || e.data !== 'opaque') return;
+    document.title = 'Frame protected';
+  });
+  fetch('starcatcher.html').then(r => r.text()).then(html => { frame.srcdoc = html; });
+</script>

@@ -1,0 +1,1933 @@
+<!doctype html>
+<!--kite:three-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbit Garden</title>
+<style>
+:root{color-scheme:dark;--pearl:#fff6e6;--gold:#ffda98;--edge:#dce6ff30;--glass:#151931df}
+*{box-sizing:border-box}html,body,main,canvas{margin:0;width:100%;height:100%;overflow:hidden}
+body{font:14px/1.4 "Segoe UI",system-ui,sans-serif;color:var(--pearl);background:#090c20;user-select:none}
+main{isolation:isolate;position:relative}
+[hidden]{display:none!important}svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+canvas{display:block;position:absolute;inset:0;pointer-events:none}
+#stage{position:absolute;inset:0;touch-action:none;cursor:grab;outline:none}
+#stage:focus-visible{box-shadow:inset 0 0 0 2px var(--gold)}
+#stage.over{cursor:pointer}#stage.dragging{cursor:grabbing}
+header{position:absolute;left:clamp(11px,3.5vw,30px);right:clamp(11px,3.5vw,30px);top:clamp(12px,4.9vh,29px);display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none}
+h1,h2{font:400 clamp(24px,4.5vw,38px)/1 Georgia,serif;letter-spacing:-.04em;margin:0;white-space:nowrap;text-shadow:0 2px 14px #080915}
+h1{display:flex;gap:10px;align-items:center}h1 svg{width:1.15em;height:1.15em;color:var(--gold);stroke-width:1.35}h1 i{color:var(--gold)}
+aside,nav,footer{display:flex;align-items:center;gap:7px;pointer-events:auto}
+button{display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid transparent;color:inherit;background:none;font:inherit;flex:none;padding:0;border-radius:50%;width:36px;height:36px;touch-action:manipulation;transition:background-color .18s,box-shadow .18s,transform .18s}
+button:hover{background-color:#d7e4ff21}button:active{transform:scale(.94)}button:focus-visible{outline:2px solid #ffcf82;outline-offset:2px}
+button[disabled]{opacity:.4;cursor:default}
+.glass,.round{border:1px solid var(--edge);border-radius:99px;background:var(--glass);box-shadow:0 6px 20px #02031440,inset 0 1px #ffffff0a;backdrop-filter:blur(14px)}
+.round:hover{background:#3b405e}
+#play{background:var(--gold);color:#1b1730;border:0;box-shadow:0 0 24px #ffb95e25}#play:hover{background:#ffe9bd}#play svg{fill:currentColor;stroke:none}
+#play[aria-label^="Play"] .pause,#play[aria-label^="Pause"] .start{display:none}
+#magnify{display:flex;align-items:center}#magnify button{width:33px;height:34px}#magnify:after{content:"";width:1px;height:13px;background:var(--edge);order:1}#plus{order:2}
+#find{position:absolute;pointer-events:none;transform:translate(-50%,-100%);padding:5px 12px;border-radius:40px;font-weight:500;font-size:12px;background:#151934f2;border:1px solid #ffffff30;box-shadow:0 5px 12px #03071880}
+nav,footer{position:absolute;bottom:clamp(12px,4.2vh,28px);left:50%;transform:translateX(-50%);max-width:calc(100% - 24px)}
+nav.glass{padding:5px;gap:1px}
+nav button{font-size:13px;letter-spacing:.01em;gap:8px;padding:0 clamp(7px,1.6vw,15px);min-width:38px;width:auto;border-radius:24px;height:38px}
+nav button:first-child{color:var(--gold)}
+nav button.preview,nav button:hover{background:#caceff20}
+nav b{width:17px;height:17px;border-radius:50%;background:radial-gradient(circle at 29% 22%,#fffc,transparent 34%),var(--skin);box-shadow:inset -4px -3px 5px #130e39a8,inset 1px 1px 2px #ffffff40,0 0 10px var(--aura);transform:rotate(-20deg);position:relative}
+nav button:first-child b{box-shadow:inset -2px -3px 5px #fb7415,0 0 12px #ffa64bad}
+nav b.belt:after{position:absolute;inset:27% -38%;border:1.5px solid #ffe3a4;border-top-color:transparent;border-radius:100%;content:""}
+footer{width:520px;min-height:90px;justify-content:space-between;padding:0 4px;text-align:center;gap:10px;text-shadow:0 2px 10px #03051e}
+footer small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.2em;color:var(--tint);font-weight:600;margin-bottom:6px}
+h2{font-size:clamp(25px,4vw,34px)}
+p{color:#d3d6e9;font-size:13px;margin:6px 0 0;text-wrap:balance;line-height:1.4}
+#back{width:auto;border:1px solid var(--edge);gap:6px;padding:0 12px 0 9px;border-radius:20px;font-size:13px;pointer-events:auto}
+#back svg{width:15px}
+@media (max-width:610px){nav button{padding:0 8px;min-width:36px;gap:4px;font-size:12px}nav b{width:14px;height:14px}}
+@media (max-width:505px){nav button{padding:0;width:clamp(34px,12vw,50px);height:40px}nav button span{display:none}nav b{width:20px;height:20px}aside{gap:5px}footer{min-height:96px}h1{gap:6px}}
+@media (max-width:400px),(max-height:320px){#magnify{display:none}h1{font-size:22px}.round,#play{width:32px;height:32px}header{top:10px}p{font-size:12px}footer{gap:6px;padding:0}}
+@media (max-width:292px){h1 svg{display:none}h1{font-size:18px}nav.glass{padding:1px}nav button{width:calc((100vw - 38px)/6);height:31px;min-width:0}nav b{width:14px;height:14px}footer p{display:none}}
+@media (max-height:360px){nav,footer{bottom:7px}footer{min-height:52px}footer p{display:none}footer small{font-size:9px;margin-bottom:3px}header{top:8px}nav.glass{padding:2px}nav button{height:32px}h2{font-size:22px}}
+#fly,#again,#explore{width:auto;padding:0 15px;gap:7px;font-weight:600;font-size:13px;border-radius:22px}
+#fly{color:var(--gold);border-color:#ffd59769;margin-right:6px}
+#fly:hover{background:#352e3a}
+#fly svg{width:17px}
+/* The two flights share one control once a survey unlocks the race. */
+#controls.unlocked #fly{margin-right:-7px;border-radius:22px 0 0 22px;border-right:0}
+#quickRace{width:auto;gap:6px;padding:0 14px 0 11px;border-radius:0 22px 22px 0;border-color:#ffd59769;border-left-color:#ffd59742;color:var(--gold);font-size:13px;font-weight:600;white-space:nowrap;margin-right:6px}
+#quickRace:hover{background:#352e3a}
+#quickRace svg{width:17px}
+#bestRace{color:#d3d6e9;font-size:12px;font-weight:400;font-variant-numeric:tabular-nums}
+#bestRace:empty{display:none}
+@media (max-width:790px){#bestRace{display:none}}
+@media (max-width:710px){#controls.unlocked #fly span,#quickRace svg{display:none}#controls.unlocked #fly,#quickRace{padding:0 10px}}
+@media (max-width:575px){#quickRace{margin-right:0}}
+@media (min-width:476px) and (max-width:575px){#controls.unlocked h1 svg,#controls.unlocked #fly svg{display:none}}
+@media (max-width:505px){#controls.unlocked #fly{margin-right:-5px}}
+@media (max-width:424px){#controls.unlocked #fly svg,#controls.unlocked h1 svg{display:none}#controls.unlocked #fly,#quickRace{padding:0 8px;font-size:12px}}
+@media (max-width:330px){#controls.unlocked h1 span{display:none}#controls.unlocked h1 svg{display:block}}
+#stage.flying{cursor:crosshair}
+#flight{position:absolute;bottom:clamp(10px,3vh,24px);left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;width:calc(100% - 16px)}
+#flight div{display:inline-flex;align-items:center;gap:10px;padding:7px 15px;font-size:13px;background:#11152aeb}
+#flight b,#clock{font-variant-numeric:tabular-nums;font-weight:600}
+#clock{border-left:1px solid var(--edge);padding-left:11px;font-size:12px;color:#d4d9ee}
+#bonus{color:var(--gold);display:flex;gap:5px;align-items:center}
+#bonus svg{width:14px;fill:currentColor;stroke:none}
+#missionHint{margin:6px auto 0;color:#f3f4ff;font-size:12px;text-shadow:0 1px 5px #000,0 0 10px #000}
+#readings{display:flex;gap:4px;align-items:center}
+#readings i{display:block;border-radius:50%;width:10px;height:10px;border:1px solid var(--dot)}
+#readings .taken{background:var(--dot);box-shadow:0 0 7px var(--dot)}
+#reward{position:absolute;left:50%;bottom:clamp(10px,5%,32px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);text-align:center;background:#0e142af2;padding:16px 30px 18px;border-radius:20px;border:1px solid #fff6ce45;box-shadow:0 10px 55px #0005}
+#reward h2{color:var(--gold);font-size:clamp(24px,4vw,33px)}
+#reward div{display:flex;justify-content:center;gap:8px;margin-top:13px}
+#again{background:var(--gold);color:#221a2e}
+#again:hover{background:var(--pearl)}
+@media (max-width:575px){#fly{margin:0;padding:0 10px}#fly span,#readings{display:none}#fly svg{width:16px}#missionHint{font-size:11px}}
+@media (max-width:475px){#magnify{display:none}#fly{font-size:12px;gap:4px}#reward{padding:14px}h1{font-size:22px}}
+@media (max-width:334px){h1 svg,#fly svg{display:none}#fly{padding:0 8px}h1{font-size:18px}#flight div{font-size:11px;gap:5px;padding:5px 10px}#back{font-size:11px}#again,#explore{font-size:12px;padding:0 8px}}
+@media (max-height:360px){#missionHint{display:none}#flight{bottom:4px}#reward{padding:10px 16px}#reward div{margin-top:8px}#reward h2{font-size:20px}}
+@media (max-width:235px){#reset{display:none}}
+#race,#retry,#ghost,#returnSurvey{width:auto;padding:0 14px;font-weight:600;font-size:13px;border-radius:22px;white-space:nowrap}
+#returnSurvey{pointer-events:auto;gap:6px}
+#race,#retry{background:var(--gold);color:#221a2e;gap:6px}
+#race:hover,#retry:hover{background:var(--pearl)}
+#reward #again{background:#fdf9ff12;color:var(--pearl);border:1px solid var(--edge)}
+#reward #again:hover{background:#ffeac52c}
+#trialResult{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);min-width:min(320px,calc(100% - 24px));text-align:center;padding:18px 20px;border-radius:20px;background:#0e142af2;border:1px solid var(--edge)}
+#trialResult h2{color:var(--gold);font-size:clamp(23px,4vw,32px)}
+#rematch{display:flex;justify-content:center;gap:8px;margin-top:14px}
+#ghost,#comparison{color:#e2cbff}
+#ghost{gap:6px;border-color:#cfa5ff6b;background:#ad85ec16}
+#ghost:hover{background:#ad85ec36}
+#comparison{font-size:12px}
+#trialReport,#comparison{font-variant-numeric:tabular-nums}
+#clock.urgent{color:#ff9e86}
+@media (max-width:438px){
+ #reward div{flex-wrap:wrap;gap:6px}
+ #race{order:-1;width:100%}
+ #reward{padding:12px}
+ #trialResult{width:calc(100% - 24px);padding:12px}
+}
+@media (max-width:316px){
+ #retry,#ghost{font-size:12px;padding:0 8px}
+ #ghost svg{display:none}
+}
+@media (max-height:280px){
+ #reward{padding:6px 8px}
+ #reward h2{font-size:18px}
+ #reward p{margin:3px 0}
+ #reward #record{display:none}
+ #reward button,#retry,#ghost{height:29px}
+ #reward div{margin-top:5px}
+ #trialResult{padding:7px;bottom:5px}
+ #trialResult h2{font-size:20px}
+ #trialResult p,#rematch{margin-top:4px}
+ #trialResult p{font-size:11px}
+}
+@media (min-height:240px) and (max-height:360px){
+ #flight.racing #missionHint{display:block;margin-top:2px;font-size:11px}
+ #flight.racing div{padding-top:4px;padding-bottom:4px}
+}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<main aria-label="Orbit Garden, a miniature planetary system">
+<div id="stage" tabindex="0" role="group" aria-label="Drag to turn, pinch or scroll to zoom. Choose a planet to explore. Use the arrow keys to visit worlds, Space to play or pause, and Escape to return.">
+<canvas id="sky" aria-hidden="true"></canvas>
+<canvas id="worlds" aria-hidden="true"></canvas>
+<canvas id="signals" aria-hidden="true" hidden></canvas>
+<span id="find" hidden></span>
+</div>
+<header id="controls">
+<h1 id="brand">
+<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="10"/><ellipse cx="20" cy="20" rx="19" ry="6.3" transform="rotate(-35 20 20)"/><path d="M10 2q0 6-6 6 6 0 6 6 0-6 6-6-6 0-6-6ZM32 25q0 5-5 5 5 0 5 5 0-5 5-5-5 0-5-5" fill="currentColor" stroke="none"/></svg>
+<span>Orbit <i>Garden</i></span>
+</h1>
+<button id="back" class="round" hidden><svg viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M3 12h18"/></svg>All orbits</button>
+<button id="returnSurvey" class="round" hidden title="Return to your survey results (Esc)"><svg viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M3 12h18"/></svg><span id="returnLabel">Survey</span></button>
+<aside aria-label="View controls">
+<button id="fly" class="round" title="Fly a survey mission (F)" aria-label="Fly a survey mission"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 13c3-7 8-10 14-10 0 6-3 11-10 14zM9 9l-5 1-2 4 5-1m8 2-1 5-4 2 1-5m-5-1-3 4 5-2"/><circle cx="15.5" cy="8.5" r="1.5"/></svg><strong>Fly<span> mission</span></strong></button>
+<button id="quickRace" class="round" hidden aria-keyshortcuts="R"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="11" cy="12" rx="7" ry="10" transform="rotate(21 11 12)"/><path d="M1 14 23 9l-4 5m4-5-6-2"/></svg>Ring run<span id="bestRace"></span></button>
+<div id="magnify" class="glass"><button id="minus" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+<button id="plus" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div>
+<button id="reset" class="round" aria-label="Reset view" title="Reset view (Home)"><svg viewBox="0 0 24 24"><path d="M4 11a8.2 8.2 0 1 1 2.5 7M4 5v6h6"/></svg></button>
+<button id="play" aria-label="Pause orbits" title="Pause orbits (Space)"><svg viewBox="0 0 24 24"><path class="pause" d="M6 4h4v16H6zm8 0h4v16h-4z"/><path class="start" d="M6 3v18l15-9z"/></svg></button>
+</aside>
+</header>
+<nav id="dock" class="glass" aria-label="Explore a world"></nav>
+<section id="flight" hidden aria-label="Flight progress">
+<div class="glass"><b id="progress">0 / 6 scanned</b><span id="readings" aria-hidden="true"></span><b id="bonus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0 15 8 24 12 15 16 12 24 9 16 0 12 9 8Z"/></svg><span id="gold">0 / 3</span></b><span id="clock">0:00</span></div>
+<p id="missionHint" role="status"></p>
+</section>
+<section id="reward" hidden aria-label="Mission complete">
+<h2>Mission complete</h2><p id="report" role="status"></p><p id="record"></p>
+<div><button id="explore" class="round">All orbits</button><button id="again">Fly again</button><button id="race" title="Fly through eight rings against the clock"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="11" cy="12" rx="7" ry="10" transform="rotate(21 11 12)"/><path d="M1 14 23 9l-4 5m4-5-6-2"/></svg>Ring run</button></div>
+</section>
+<section id="trialResult" hidden aria-label="Ring run result">
+<h2 id="trialTitle">Ring run</h2>
+<p id="trialReport" role="status"></p>
+<p id="comparison" hidden></p>
+<div id="rematch">
+<button id="retry">Race again</button>
+<button id="ghost" hidden aria-keyshortcuts="G" aria-describedby="comparison"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 15-10-4-10 4zM7 19v2m10-2v2M12 2v11"/></svg>Race ghost</button>
+</div>
+</section>
+<footer id="detail" hidden>
+<button id="previous" class="round" aria-label="Previous world" title="Previous (←)"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+<div aria-live="polite"><small id="kind"></small><h2 id="name"></h2><p id="note"></p></div>
+<button id="next" class="round" aria-label="Next world" title="Next (→)"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+</footer>
+</main>
+<script>
+'use strict'
+let rings=true, comets=false, binary=false
+const el=id=>document.getElementById(id)
+const stage=el('stage'),sky=el('sky'),pen=sky.getContext('2d'),front=el('worlds')
+const signals=el('signals'),hud=signals.getContext('2d')
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const PI=Math.PI,TAU=2*PI,{sin,cos,min,max,abs,pow,hypot,floor}=Math
+const clamp=(x,a=0,b=1)=>min(b,max(a,x)),mix=(a,b,t)=>a+(b-a)*t
+const circle=(g,x,y,r)=>{g.beginPath();g.arc(x,y,r,0,TAU)}
+const makeCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c}
+let seed=51359
+const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+const bodies=[
+ {name:'Aster',type:binary?'Twin stars':'Golden star',note:binary?'A hot blue companion skips around Aster in a tiny stellar waltz.':'Golden loops of glowing gas curl above a sea of fire.',r:51,a:0,phase:0,period:0,tilt:.15,tint:'#ffd583',colors:['de3f13','ff8114','ffbc29','ffe272','fff6bf']},
+ {name:'Ember',type:'Volcanic world',note:'Copper plains meet bright seams of molten rock on the smallest planet.',r:18,a:107,phase:-2.37,period:43,tilt:-.4,tint:'#ff9573',colors:['722038','b83d41','ef6747','ffae70','ffdb91']},
+ {name:'Iris',type:'Cloud world',note:'Lavender storms swirl around a tiny moon made of pale quartz.',r:26,a:165,phase:-.83,period:68,tilt:.37,tint:'#d2acff',colors:['452582','6947b2','b18af0','e4bafa','fff1ff']},
+ {name:'Cove',type:'Ocean world',note:'A chain of emerald islands peeks through ribbons of sea mist.',r:35,a:208,phase:2.50,period:101,tilt:-.22,tint:'#78f1d9',colors:['104481','1178b6','24bace','49c298','beea95']},
+ {name:'Saffron',type:rings?'Ringed giant':'Gas giant',note:rings?'A thousand bands of icy dust cast a narrow shadow across the clouds.':'Amber clouds race around a storm wider than Ember.',r:42,a:268,phase:.68,period:142,tilt:.31,tint:'#ffc092',colors:['9b4350','dd7355','f9a462','ffcd92','fff2cc']},
+ {name:'Frost',type:'Ice world',note:'Blue ice covers a deep ocean at the far edge of the garden.',r:22,a:313,phase:-2.35,period:196,tilt:-.56,tint:'#96d9ff',colors:['293881','3854bc','5d95eb','8edbff','e0faff']}
+]
+const buttons=bodies.map((b,i)=>{
+ const btn=document.createElement('button'),dot=document.createElement('b'),label=document.createElement('span')
+ btn.setAttribute('aria-label','Explore '+b.name);btn.title=b.name+' ('+(i+1)+')';label.textContent=b.name
+ if(i===4&&rings)dot.className='belt'
+ dot.style.setProperty('--aura',b.tint+'3c')
+ dot.style.setProperty('--skin','linear-gradient(180deg,'+b.colors.slice().reverse().map(x=>'#'+x).join(',')+')')
+ btn.append(dot,label);el('dock').append(btn)
+ btn.onclick=()=>select(i)
+ btn.onmouseenter=btn.onfocus=()=>mark(i)
+ btn.onmouseleave=btn.onblur=()=>mark(-1)
+ return btn
+})
+
+// A repeatable noise field, sampled only while painting surfaces or resizing.
+const field=Float32Array.from({length:4096},rand)
+function noise(x,y){
+ let a=floor(x),b=floor(y)
+ x-=a;y-=b;x=x*x*(3-2*x);y=y*y*(3-2*y)
+ const l=a&63,r=(a+1)&63,u=(b&63)*64,d=((b+1)&63)*64
+ return mix(mix(field[u+l],field[u+r],x),mix(field[d+l],field[d+r],x),y)
+}
+function clouds(x,y){
+ return .48*noise(x,y)+.24*noise(2*x,2*y)+.16*noise(4*x,4*y)+.08*noise(8*x,8*y)+.04*noise(24*x,24*y)
+}
+function surface(b,id){
+ const w=id===4||id===0||id===3?384:256,h=w/2,out=makeCanvas(w,h),p=out.getContext('2d')
+ const image=p.createImageData(w,h),palette=b.colors.map(c=>[0,2,4].map(i=>parseInt(c.slice(i,i+2),16)))
+ const lons=Array.from({length:w},(_,i)=>[cos(i/(w-1)*TAU),sin(i/(w-1)*TAU)])
+ for(let row=0,index=0;row<h;row++){
+  // Each latitude contracts to a single point at the pole. Both sides of
+  // longitude zero sample the same field, including for the tiny storm.
+  const v=row/(h-1)-.5,lat=v*PI,axis=cos(lat)
+  for(let col=0;col<w;col++){
+   const u=lons[col][0]*axis,s=lons[col][1]*axis,x=15+5*u+id*4,y=13*s+v*16+id*7
+   const d=clouds(x*.62+v*6,y*.43),n=clouds(x+d*1.8,y*.5+d*1.2),f=noise(x*10,y*9),grain=(f-.5)*.06
+   const wind=lat+.075*sin(u*7+v*3)+.24*(d-.5)+.09*(n-.5)
+   let val=0,ice=0
+   if(id===0) val=.50+1.85*(n-.5)+.52*(d-.5)+.23*(noise(4*x+f,6*y)-.5)+grain
+   if(id===1) val=.13+.9*n+.15*sin(d*27)+grain+.36*pow(1-abs(sin(n*14)),4)
+   if(id===2) val=.53+.21*sin(wind*12)+.14*sin(wind*29)+.63*(n-.5)+grain
+   if(id===3){
+    const coast=.7*n+.3*d
+    val=coast>.54?.71+1.1*(coast-.54):.43+1.23*(coast-.54)
+    ice=max(clamp((abs(v)+.14*(n-.5)-.32)*12),clamp((clouds(x+sin(12*v),y*2+d*3)-.605)*7)*.87)
+   }
+   if(id===4){
+    const storm=hypot((col/w-.645)*5,(v-.135)*12)
+    const flow=wind+.16*sin(9*storm)*clamp(1-storm)
+    val=.58+.19*sin(flow*14)+.115*sin(flow*36)+.06*sin(flow*91)+.04*sin(flow*216)+grain-.29*clamp(1-storm*2)
+   }
+   if(id===5) val=.55+.21*sin(8*wind)+.09*sin(19*wind)+.65*(n-.5)+.09*(1-abs(v))+grain
+   const z=clamp(val)*3.999,a=z|0
+   for(let c=0;c<3;c++)image.data[index++]=mix(mix(palette[a][c],palette[a+1][c],z-a),245,ice)
+   image.data[index++]=255
+  }
+ }
+ p.putImageData(image,0,0)
+ return out
+}
+const maps=bodies.map(surface)
+const sparks=Array.from({length:46},()=>[rand(),rand(),rand()*2+1.4,rand()*TAU])
+const stones=Array.from({length:470},()=>[rand()*TAU,232+(rand()+rand()-1)*15,rand()**4*1.45+.35,rand()])
+let space
+function haze(g,x,y,r,colors){
+ const fill=g.createRadialGradient(x,y,0,x,y,r)
+ for(const [stop,c] of colors)fill.addColorStop(stop,c)
+ g.fillStyle=fill;g.fillRect(x-r,y-r,2*r,2*r)
+}
+function star(g,x,y,r,alpha,color='#fff8df'){
+ g.save();g.translate(x,y);g.globalAlpha*=alpha
+ if(r>3)haze(g,0,0,r*2,[[0,color+'62'],[1,color+'00']])
+ g.fillStyle=color;g.beginPath()
+ for(let n=0;n<8;n++){
+  const a=n*PI/4,l=r*(n%2?.17:1)
+  g.lineTo(cos(a)*l*.75,sin(a)*l)
+ }
+ g.closePath();g.fill();g.restore()
+}
+function skyMap(){
+ const w=clamp(Math.round(W*.52),96,620),h=clamp(Math.round(H*.52),88,480)
+ const layer=makeCanvas(w,h),g=layer.getContext('2d'),pic=g.createImageData(w,h)
+ for(let y=0,k=0;y<h;y++)for(let x=0;x<w;x++){
+  const u=x/w-.5,v=y/h-.5,n=clouds(u*7+.5,v*6)
+  const swath=abs(v+.6*u+.12*sin(u*4+n)+.7*(n-.5))
+  const gas=pow(max(0,1-swath*1.6),2)*(.55+clouds(u*15+4*n,v*9))*n
+  const edge=max(.35,1.05-(u*u+v*v)*1.7)
+  pic.data[k++]=6+edge*(13+gas*(79-60*u))
+  pic.data[k++]=7+edge*(14+gas*(55+32*u))
+  pic.data[k++]=21+edge*(29+gas*139)
+  pic.data[k++]=255
+ }
+ g.putImageData(pic,0,0)
+ space=makeCanvas(sky.width,sky.height)
+ const b=space.getContext('2d');b.scale(dpr,dpr);b.drawImage(layer,0,0,W,H)
+ haze(b,.85*W,.16*H,.54*W,[[0,'#4761b42a'],[1,'#22347d00']])
+ haze(b,.12*W,.8*H,.42*W,[[0,'#9c4c9339'],[1,'#7d305500']])
+ seed=19237
+ for(let j=0;j<min(W*H/360,2200);j++){
+  const r=.24+rand()**4*.87
+  b.globalAlpha=rand()*.74+.12;b.fillStyle=['#bbd8ff','#ffe9b2','#fff6eb','#ded4ff'][j%4]
+  circle(b,rand()*W,rand()*H,r);b.fill()
+ }
+ b.globalAlpha=1
+}
+
+
+// Distant dust, local star paths and the planets travel at three different
+// depths. Cache the nebula so a normal frame only draws its parallax offset.
+const dust=Array.from({length:196},()=>{
+ const a=rand()*TAU
+ return {x:cos(a),y:sin(a),z:rand(),size:rand()**2}
+})
+let nebula
+function paintNebula(){
+ const w=clamp(Math.round(W*.82),216,760),h=clamp(Math.round(H*.82),152,525)
+ const sheet=makeCanvas(w,h),g=sheet.getContext('2d'),pixels=g.createImageData(w,h)
+ for(let j=0,k=0;j<h;j++)for(let i=0;i<w;i++){
+  const x=i/w-.5,y=j/h-.435
+  const cloud=clouds(7+5*x,13+6*y)
+  const veil=clouds(11*x+7*cloud,16*y-4*cloud)
+  const grit=noise(110*x+veil,103*y+cloud)
+  const haze=cloud*.62+veil*.38
+  const ridge=y+.36*x+.09*sin(8*x)+.47*(haze-.5)
+  const core=1/(1+44*x*x+102*y*y)
+  const strand=1/(1+225*ridge*ridge)
+  const amount=(.13+strand*.65+core*.4)*pow(max(0,haze*1.85-.18),2.6)
+  const gas=amount*(.72+grit*.38),cyan=clamp(x*3+.56)
+  const edge=max(.26,1-1.6*(x*x+y*y))
+  const glow=core*(.35+.84*veil)
+  pixels.data[k++]=3+edge*(6+gas*(140-115*cyan)+38*glow)
+  pixels.data[k++]=5+edge*(9+gas*(42+133*cyan)+85*glow)
+  pixels.data[k++]=20+edge*(22+gas*197+140*glow)
+  pixels.data[k++]=255
+ }
+ g.putImageData(pixels,0,0)
+ for(let i=0;i<w*h/115;i++){
+  const x=noise(i*7.537,9.44)*w,y=noise(73.1,i*.493)*h
+  g.fillStyle=i%4?'#d8f4ff':'#ffe3c6'
+  g.globalAlpha=.14+(i%13)*.049
+  const r=i%19?.66:1.15
+  g.fillRect(x,y,r,r)
+ }
+ g.globalAlpha=1
+ return sheet
+}
+function courseCamera(m,dt){
+ const t=m.trial
+ if(reduced.matches){
+  t.travel=t.pace=t.panX=t.panY=t.afterglow=0
+  return
+ }
+ if(!playing||dt<=0)return
+ t.afterglow*=Math.exp(-dt*5.2)
+ const force=m.done?(t.won?2.6:0):!t.running ? .11 : t.locked?1.85:.74
+ t.pace=mix(t.pace,force,1-Math.exp(-dt*4))
+ t.travel+=dt*(t.pace+t.afterglow*.77)
+ const ease=1-Math.exp(-dt*3)
+ t.panX=mix(t.panX,clamp(m.x/W-.5,-.44,.44),ease)
+ t.panY=mix(t.panY,clamp(m.y/H-.5,-.43,.43),ease)
+}
+function courseFrame(m){
+ const t=m.trial,d=min(W,H)
+ const travel=clamp(t.travel/29)
+ const sunX=W*.5-t.panX*d*.038,sunY=H*.43-t.panY*d*.038
+ // A closer ice world and a ringed giant frame the course. The star and
+ // the far moons move much less when the pilot steers.
+ const all=binary?[...bodies,bodies[0]]:bodies
+ return all.map((b,id)=>{
+  let x=sunX,y=sunY,z=-4,r=d*.009,alpha=0,tilt=0,axis=b.tilt
+  if(id===4){
+   x=d*(.068-travel*.086-t.panX*.13)
+   y=d*(.083-travel*.04-t.panY*.12)
+   r=d*(.2+.054*travel)
+   alpha=1;z=-3.25;tilt=-.09;axis=-.33
+  }else if(id===3){
+   x=W-d*(.045-travel*.062+t.panX*.215)
+   y=H-d*(.041-travel*.058+t.panY*.17)
+   r=d*(.293+.08*travel)
+   alpha=1;z=-2.92;axis=-.52
+  }else if(id===5){
+   x=W*.79-d*(t.panX*.055-travel*.053)
+   y=H*.174-d*(t.panY*.055+travel*.028)
+   r=d*.046*(1+.15*travel);alpha=.93;z=-3.66
+  }else if(id===6){
+   x+=d*.043;y-=d*.023;r=d*.006;alpha=1
+  }
+  const angle=Math.atan2(y-sunY,x-sunX)
+  return {id,b,x,y,z:z*focal(),r,alpha,tilt,axis,spin:id+t.travel*.033,
+   lx:-cos(angle),ly:sin(angle),lz:id===5 ? .04 : -.51}
+ })
+}
+function stream(g,t,near){
+ if(reduced.matches)return
+ const core=frame[0],span=max(W,H),energy=t.pace+t.afterglow
+ const first=near?0:35,last=near?35:dust.length
+ for(let i=first;i<last;i++){
+  const p=dust[i]
+  const depth=1-((p.z+t.travel*(.119+p.size*.042))%1)*.89
+  const f=.12/depth
+  const x=p.x*span*.72-t.panX*W*.28,y=p.y*span*.72-t.panY*H*.24
+  const sx=core.x+x*f,sy=core.y+y*f
+  if(sx<0||sy<0||sx>W||sy>H)continue
+  const stretch=min(.36,.004+energy*.104*f)
+  g.strokeStyle=i%7===0?'#fbd7af':i%3?'#b0dcff':'#a1a1fb'
+  g.globalAlpha=clamp((f-.106)*1.65,.05,.74)*(near ? .86 : 1)
+  g.lineWidth=.52+1.1*p.size*f
+  g.beginPath();g.moveTo(sx,sy);g.lineTo(sx+x*f*stretch,sy+y*f*stretch);g.stroke()
+ }
+ g.globalAlpha=1
+}
+function drawCourseSky(m){
+ const t=m.trial,{x,y}=frame[0],d=min(W,H)
+ if(!nebula)nebula=paintNebula()
+ const margin=d*.04
+ pen.drawImage(nebula,-margin-t.panX*margin,-margin-t.panY*margin,W+margin*2,H+margin*2)
+ const light=d*(.22+.025*t.pace+.059*t.afterglow)
+ haze(pen,x,y,light,[[0,'#f8fffe'],[.065,'#adf3ffcf'],[.31,'#638fff52'],[1,'#425bfb00']])
+ pen.save();pen.translate(x,y);pen.rotate(-.076)
+ pen.scale(1,.035)
+ haze(pen,0,0,light*1.95,[[0,'#fffef8'],[.24,'#8cddff4c'],[1,'#92a3ef00']])
+ pen.restore()
+ star(pen,x,y,light*.18,1,'#ebffff')
+ stream(pen,t,false)
+ drawGhost(m)
+}
+
+function satellite(p){
+ const a=p.spin*3.2+p.id*1.14,k=p.id===4?2.24:1.56
+ const u=cos(a)*k,v=sin(a)*k*.36,t=p.b.tilt
+ return [u*cos(t)-v*sin(t),u*sin(t)+v*cos(t),sin(a)*k*.933]
+}
+// A small, faceted survey plane. Both renderers share the same hull.
+const hull=[]
+for(const s of [-1,1]){
+ const tip=[1.18,0,.03],tail=[-.83,0,.02],side=[-.5,.34*s,.06]
+ const nose=[.44,.21*s,.12],dome=[.06,0,.49],keel=[-.6,0,.29]
+ const wing=[-.88,.96*s,-.09],panel=[-.65,.56*s,.05],leading=[.44,.15*s,0]
+ const light=s===1,face=(a,b,c,color)=>hull.push({a,b,c,color})
+ face(leading,wing,side,light?'#a1bed5':'#557295')
+ face(wing,panel,side,'#ffd089')
+ face(wing,[-1,.94*s,-.1],panel,'#ff865c')
+ face(tip,tail,side,'#5a718f');face(tip,nose,side,light?'#fff9de':'#c9d8e5')
+ face(tip,[.68,0,.21],nose,light?'#fffaf3':'#cbdcfa')
+ face(nose,[.68,0,.21],dome,'#73f4ff')
+ face(nose,side,dome,light?'#2983a9':'#173859')
+ face(side,keel,dome,light?'#faf6e7':'#bac3d6')
+ face(keel,side,tail,'#ffa345')
+ face([-.34,0,.26],[-.91,.20*s,.68],keel,light?'#fff9eb':'#ffb662')
+ face(tail,[-.84,s*.25,0],side,'#5fe9ff')
+ // Twin circular engine nacelles with ceramic fairings and recessed jets.
+ const rim=(x,r,i)=>[x,s*.365+r*cos(i*PI/4),.12+r*sin(i*PI/4)]
+ for(let i=0;i<8;i++){
+  const a=rim(-.88,.142,i),b=rim(-.88,.142,i+1),c=rim(-.32,.158,i),d=rim(-.32,.158,i+1)
+  const coat=['#c6dcf2','#fff7dd','#e4ecf8','#bac8e0','#657685','#485677','#56628a','#8a9fc9'][i]
+  face(a,b,c,coat);face(c,d,b,coat);face(c,d,[.16,s*.295,.08],'#e89043')
+  face(a,b,rim(-1,.121,i),'#394667')
+  face(b,rim(-1,.121,i+1),rim(-1,.121,i),'#8ca9bf')
+  face(rim(-1,.121,i),rim(-1,.121,i+1),[-1,s*.365,.12],'#89fdff')
+ }
+ face([-.84,s*.85,-.03],[-.32,s*.53,.02],[-.46,s*.54,.04],'#ff9d57')
+}
+// Both renderers share the same projected positions and hit map.
+let engine
+function createEngine(){
+ if(typeof THREE==='undefined'||!window.WebGL2RenderingContext)return null
+ const context=front.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true})
+ if(!context)return null
+ const renderer=new THREE.WebGLRenderer({canvas:front,context,alpha:true,antialias:true})
+ const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(0,1,1,0,1,10000)
+ const chase=new THREE.PerspectiveCamera(45,1,.1,10000)
+ camera.position.z=5000
+ const sphere=new THREE.SphereGeometry(1,64,42),textures=maps.map(m=>new THREE.CanvasTexture(m))
+ const parts=[]
+ const globeVertex=`
+  varying vec3 norm,eye;
+  varying vec2 tex;
+  void main(){
+    norm=normalMatrix*normal;
+    eye=-(modelViewMatrix*vec4(position,1.)).xyz;
+    tex=uv;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  }`
+ const globeFragment=`
+  varying vec3 norm,eye;
+  varying vec2 tex;
+  uniform sampler2D skin;
+  uniform vec3 lightDir,air,moon;
+  uniform float sun,shade,opacity,spin,tilt,world,axis;
+  void main(){
+    vec3 n=normalize(norm);
+    float v=lightDir.z<.1?clamp(dot(n,normalize(eye)),0.,1.):max(n.z,0.);
+    float rim=pow(1.-v,2.);
+    vec2 uv=tex;
+    if(world==2.||world==4.)uv.x=fract(tex.x+.012*sin(32.*tex.y+spin*2.));
+    vec3 color=texture2D(skin,uv).rgb;
+    if(sun>0.){
+      vec3 boil=texture2D(skin,vec2(fract(uv.x*2.+spin*.11),uv.y)).rgb;
+      color=mix(color,boil,.22);
+      vec3 fire=mix(color,vec3(.26,.68,.98)+color*.62,step(1.5,sun));
+      color=mix(fire,vec3(1.,.96,.75),.06+.28*v+.64*rim);
+      color+=.07*sin(tex.y*13.+spin)*vec3(.5,.36,.12);
+    }else{
+      vec3 l=normalize(lightDir);
+      float lit=dot(n,l),diff=smoothstep(-.36,.72,lit);
+      float spec=pow(max(0.,dot(n,normalize(l+vec3(0.,0.,1.)))),28.);
+      float back=pow(max(0.,dot(n,normalize(vec3(-l.xy,.25)))),3.);
+      vec3 dark=color*vec3(.23,.22,.36)+vec3(.025,.022,.08)+vec3(.045,.075,.155)*back;
+      if(world==3.){
+        vec2 wind=vec2(fract(tex.x-spin*.081+.21),tex.y);
+        float wisp=smoothstep(.43,.84,texture2D(skin,wind).r);
+        color=mix(color,vec3(.95,1.,1.),wisp*.72);
+        spec*=mix(1.,2.5,smoothstep(.02,.2,color.b-color.r));
+      }
+      vec3 mood=mix(dark,color*vec3(1.08,1.025,.985),diff);
+      mood+=vec3(1.,.87,.69)*spec*.22;
+      if(world==1.)mood+=vec3(.76,.18,.045)*smoothstep(.85,1.,color.r)*(1.-diff);
+      if(world==5.)mood+=vec3(.15,.66,.54)*smoothstep(.74,.91,tex.y+.018*sin(45.*tex.x+spin))*(1.-diff);
+      mood+=air*rim*(.34+.65*max(lit,0.));
+      mood+=pow(max(0.,1.-v),4.)*vec3(.25,.29,.39);
+      vec3 offset=moon-n;
+      float along=dot(offset,l);
+      if(along>0.&&length(moon)>1.)mood*=.38+.62*smoothstep(.045,.18,length(offset-l*along));
+      if(lightDir.z<.1){
+        mood*=.51+.49*diff;
+        mood+=pow(1.-v,4.)*(.55*air+.24)*smoothstep(-.3,.55,lit);
+      }
+      float line=(n.y*cos(axis)-n.x*sin(axis))*sin(1.19-tilt)+cos(1.19-tilt)*v;
+      color=mood*(1.-shade*.33*(1.-smoothstep(.06,.13,abs(line+.13))));
+    }
+    gl_FragColor=vec4(color,opacity);
+  }`
+ const moons=[],moonRock=new THREE.IcosahedronGeometry(1,2)
+ const inverse=new THREE.Quaternion()
+ for(let i=0;i<=bodies.length;i++){
+  const star=i===0||i===bodies.length,id=star?0:i
+  const uniforms={world:{value:id},axis:{value:0},moon:{value:new THREE.Vector3()},skin:{value:textures[id]},air:{value:new THREE.Color(bodies[id].tint).convertLinearToSRGB()},
+   shade:{value:rings&&i===4?1:0},sun:{value:star?(i===0?1:2):0},lightDir:{value:new THREE.Vector3()},opacity:{value:1},spin:{value:0},tilt:{value:0}}
+  const mesh=new THREE.Mesh(sphere,new THREE.ShaderMaterial({uniforms,vertexShader:globeVertex,fragmentShader:globeFragment,transparent:true}))
+  parts.push(mesh)
+  if(i<bodies.length||binary)scene.add(mesh)
+  if([2,3,4].includes(i)){
+   const rock=new THREE.Mesh(moonRock,new THREE.ShaderMaterial({
+    transparent:true,uniforms,vertexShader:globeVertex,
+    fragmentShader:`varying vec3 norm;varying vec2 tex;uniform sampler2D skin;uniform vec3 lightDir;uniform float opacity;
+    void main(){
+      vec3 n=normalize(norm);
+      float relief=.67+.31*texture2D(skin,tex).r;
+      float day=smoothstep(-.24,.89,dot(n,normalize(lightDir)));
+      vec3 c=mix(vec3(.23,.26,.4),vec3(1.1,1.06,.9),day)*relief;
+      gl_FragColor=vec4(c+.16*pow(max(0.,1.-n.z),2.),opacity);
+    }`
+   }))
+   rock.scale.setScalar(i===4?.122:.165)
+   mesh.add(rock);moons[i]=rock
+  }
+ }
+ let ring
+ {
+  ring=new THREE.Mesh(new THREE.RingGeometry(1.23,1.95,144),new THREE.ShaderMaterial({
+   side:THREE.DoubleSide,transparent:true,depthWrite:false,
+   uniforms:{opacity:{value:1},lightDir:{value:new THREE.Vector3()}},
+   vertexShader:`varying vec3 pt;
+   void main(){pt=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   fragmentShader:`varying vec3 pt;uniform float opacity;uniform vec3 lightDir;
+   void main(){
+    float r=length(pt.xy);
+    float line=.87+(.09*sin(172.*r)+.04*cos(93.*r))*(1.-smoothstep(.01,.05,fwidth(r)));
+    float band=step(1.36,r)-step(1.73,r);
+    float gap=1.-step(1.72,r)*step(r,1.765)-step(1.87,r)*step(r,1.91);
+    float umbra=smoothstep(.42,.9,dot(normalize(pt.xy),-normalize(lightDir.xy)));
+    float a=(.44+band*.43+.11*cos(44.*r))*gap;
+    vec3 tint=mix(vec3(.91,.59,.49),vec3(1.,.94,.73),.6+.35*cos(23.*r));
+    gl_FragColor=vec4(tint*line*(1.-.6*umbra),a*opacity);
+   }`
+  }))
+  ring.renderOrder=2;if(rings)scene.add(ring)
+ }
+ const geometry=new THREE.BufferGeometry(),vertices=[],pigment=[]
+ for(const {a,b,c,color} of hull){
+  const tint=new THREE.Color(color).convertLinearToSRGB()
+  vertices.push(...a,...b,...c)
+  for(let i=0;i<3;i++)pigment.push(tint.r,tint.g,tint.b)
+ }
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3))
+ geometry.setAttribute('color',new THREE.Float32BufferAttribute(pigment,3))
+ geometry.computeVertexNormals()
+ const keyLight=new THREE.Vector3()
+ const ship=new THREE.Mesh(geometry,new THREE.ShaderMaterial({
+  uniforms:{keyLight:{value:keyLight}},side:THREE.DoubleSide,transparent:true,
+  vertexShader:`attribute vec3 color;
+   varying vec3 facet,hullColor;
+   void main(){
+    facet=normalMatrix*normal;
+    hullColor=color;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:`uniform vec3 keyLight;
+   varying vec3 facet,hullColor;
+   void main(){
+    vec3 n=normalize(facet);
+    if(n.z<0.)n=-n;
+    vec3 key=normalize(keyLight);
+    float lambert=max(0.,dot(n,key));
+    float spec=pow(max(0.,dot(n,normalize(key+vec3(0.,0.,1.)))),12.);
+    vec3 lacquer=hullColor*(vec3(.57,.64,.83)+vec3(.66,.59,.48)*lambert);
+    gl_FragColor=vec4(lacquer+.47*spec,1.);
+   }`
+ }))
+ ship.renderOrder=4
+ // The race gates are made lazily. A torus crosses the ship's depth plane
+ // at the exact instant the pilot's alignment is judged.
+ const hoops=[]
+ function makeHoop(){
+  const material=new THREE.ShaderMaterial({
+   transparent:true,
+   uniforms:{ahead:{value:0},aligned:{value:0},turn:{value:0}},
+   vertexShader:`varying vec3 n;varying vec2 coord;
+   void main(){
+     n=normalMatrix*normal;coord=uv;
+     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+   fragmentShader:`varying vec3 n;varying vec2 coord;
+   uniform float ahead,aligned,turn;
+   void main(){
+    vec3 v=normalize(n);
+    vec3 stripe=mix(vec3(1.,.57,.11),vec3(.06,1.,.79),aligned);
+    stripe=mix(stripe,vec3(.47,.72,1.),ahead);
+    float seam=smoothstep(.39,.45,abs(fract(coord.x*12.)-.5));
+    float clampBand=step(.43,abs(fract(coord.x*4.)-.5));
+    float light=dot(v,normalize(vec3(-.41,.59,.71)));
+    float gleam=pow(max(0.,light),10.);
+    float rail=1.-smoothstep(.042,.09,abs(coord.y-.264));
+    float edge=1.-smoothstep(.04,.083,abs(coord.y-.4));
+    float sweep=pow(fract(coord.x*3.-turn),6.);
+    vec3 alloy=mix(stripe*.88,vec3(.23,.24,.35),max(seam,clampBand));
+    vec3 metal=alloy*(.52+.38*max(light,0.))+.55*gleam;
+    metal+=rail*(.64*stripe+.29+sweep)*(1.-.84*seam);
+    metal+=edge*(.96*stripe+.32);
+    gl_FragColor=vec4(metal,1.-.51*ahead);
+   }`
+  })
+  const hoop=new THREE.Mesh(new THREE.TorusGeometry(1,.127,22,112),material)
+  hoop.renderOrder=3
+  return hoop
+ }
+ function include(mesh,show){
+  if(show&&!mesh.parent)scene.add(mesh)
+  else if(!show&&mesh.parent)scene.remove(mesh)
+ }
+ return {
+  resize(){
+   renderer.setPixelRatio(dpr);renderer.setSize(W,H,false)
+   camera.right=W;camera.top=H;camera.updateProjectionMatrix()
+   chase.aspect=W/H;chase.fov=Math.atan(H*.5/focal())*360/PI;chase.far=max(10000,focal()*6)
+   chase.position.set(W/2,H/2,focal());chase.updateProjectionMatrix()
+  },
+  draw(frame){
+   include(parts[6],binary);include(ring,rings);include(ship,!!mission)
+   const gates=mission?.trial?.gates||[]
+   while(hoops.length<gates.length)hoops.push(makeHoop())
+   for(let i=0;i<hoops.length;i++){
+    const mesh=hoops[i],gate=gates[i]
+    include(mesh,!!gate)
+    if(!gate)continue
+    const depth=1-gate.z/focal(),u=mesh.material.uniforms
+    mesh.position.set(W*.5+(gate.x-W*.5)*depth,H*.5-(gate.y-H*.5)*depth,gate.z)
+    mesh.scale.setScalar(aperture(gate,i)*depth)
+    mesh.rotation.set(.075,-.09,reduced.matches?0:mission.elapsed*.11)
+    u.ahead.value=i;u.aligned.value=Number(!i&&mission.trial.locked)
+    u.turn.value=reduced.matches?0:mission.elapsed*.65
+   }
+   if(mission){
+    const m=mission,depth=1-m.z/focal()
+    keyLight.set(frame[0].x-m.x,m.y-frame[0].y,90)
+    ship.position.set(W*.5+(m.x-W*.5)*depth,H*.5-(m.y-H*.5)*depth,m.z)
+    ship.scale.setScalar(wingSpan(m)*depth)
+    ship.rotation.set(m.bank,m.trial ? .87 : .38+.12*sin(m.elapsed*2.8),-m.angle,'ZYX')
+   }
+   for(const p of frame){
+    const model=parts[p.id],u=model.material.uniforms
+    model.visible=p.alpha>.01
+    const depth=mission?1-p.z/focal():1
+    model.position.set(W*.5+(p.x-W*.5)*depth,H*.5-(p.y-H*.5)*depth,p.z)
+    u.axis.value=p.axis??p.b.tilt
+    model.rotation.set((p.id===0?.07:.13)+p.tilt,p.spin,u.axis.value,'ZXY')
+    model.scale.setScalar(p.r*depth)
+    u.lightDir.value.set(p.lx,p.ly,p.lz??.48);u.opacity.value=p.alpha;u.spin.value=p.spin;u.tilt.value=p.tilt
+    if(moons[p.id]){
+     const m=moons[p.id]
+     m.visible=!mission?.trial
+     if(m.visible)u.moon.value.set(...satellite(p))
+     else u.moon.value.set(0,0,0)
+     m.position.copy(u.moon.value).applyQuaternion(inverse.copy(model.quaternion).invert())
+    }
+    if(p.id===4){
+     u.shade.value=rings?1:0
+     ring.visible=model.visible;ring.position.copy(model.position);ring.scale.copy(model.scale)
+     ring.rotation.set(-1.19+p.tilt,0,u.axis.value,'ZXY')
+     ring.material.uniforms.lightDir.value.copy(u.lightDir.value)
+     ring.material.uniforms.opacity.value=p.alpha*(mission?.trial ? .68 : 1)
+    }
+   }
+   renderer.render(scene,mission?chase:camera)
+  },
+  dispose(){
+   for(const m of parts)m.material.dispose()
+   for(const m of moons)if(m)m.material.dispose()
+   moonRock.dispose();geometry.dispose();ship.material.dispose()
+   for(const hoop of hoops){hoop.geometry.dispose();hoop.material.dispose()}
+   for(const t of textures)t.dispose()
+   if(ring){ring.geometry.dispose();ring.material.dispose()}
+   sphere.dispose();renderer.dispose()
+  }
+ }
+}
+function webGL(){
+ try{engine=createEngine()}catch{engine=null}
+ front.hidden=!engine
+}
+webGL()
+
+// With no WebGL, reuse the painted maps, approximate the limb and split
+// the rings behind and in front of the disk for the same depth cues.
+function paintGlobe(p){
+ const r=p.r,isSun=!p.b.a,axis=p.axis??p.b.tilt
+ pen.save();pen.translate(p.x,p.y);pen.rotate(-axis);pen.globalAlpha=p.alpha
+ function arc(a){
+  for(let i=0;i<26;i++){
+   if(i===18||i===19||i===23)continue
+   const k=1.23+.028*i
+   pen.strokeStyle=i<5?'#e1b89372':i<18?(i%4===0?'#ffebc8':'#ffdbadcc'):'#f7be8888'
+   pen.lineWidth=max(.6,r*.032);pen.beginPath();pen.ellipse(0,0,k*r,k*r*cos(-1.19+p.tilt),0,a,a+PI);pen.stroke()
+  }
+ }
+ if(p.id===4&&rings)arc(PI)
+ pen.save();circle(pen,0,0,r);pen.clip()
+ const shift=(p.spin/TAU%1+1)%1*4*r
+ const map=maps[p.id===6?0:p.id]
+ for(const dx of [-1,-5])pen.drawImage(map,shift+dx*r,(-1-abs(p.tilt)*.5+p.tilt*.5)*r,4*r,(2+abs(p.tilt))*r)
+ if(isSun){
+  if(p.id===6){pen.fillStyle='#6edbffd0';pen.fillRect(-r,-r,r*2,r*2)}
+  haze(pen,0,0,r,[[0,'#fffeceb0'],[.88,'#fff8c322'],[1,'#fffaccba']])
+ }else{
+  const d=mission?.trial ? .95 : .48
+  const x=(p.lx*cos(axis)+p.ly*sin(axis))*r*d,y=(p.lx*sin(axis)-p.ly*cos(axis))*r*d
+  haze(pen,x,y,r*1.72,mission?.trial?
+   [[0,'#fef4cf55'],[.2,'#cff6ff22'],[.49,'#120e37a4'],[.69,'#060821e8'],[1,'#0b0922ec']]:
+   [[0,'#fff4d547'],[.29,'#ffd89711'],[.58,'#180f446e'],[.76,'#0b0b2cc9'],[1,'#212357a8']])
+  haze(pen,0,0,r,[[0,p.b.tint+'00'],[.72,p.b.tint+'00'],[.94,p.b.tint+'33'],[1,p.b.tint+'b0']])
+ }
+ pen.restore()
+ if(p.id===4&&rings)arc(0)
+ pen.restore()
+}
+let W=1,H=1,dpr=1,sceneScale=1,centerY=0,roll=-.14
+let time=0,turn=0,pitch=.5,zoom=1,focusZoom=1,dragSpin=0,dragTilt=0,velocity=0
+let selected=-1,hover=-1,frame=[],transition=null,playing=!reduced.matches
+let live=true,inView=true,ticket=0,last=null
+// A survey is untimed. Each completed route gets a flight time; collect the
+// three optional stars for a perfect run. Only a completed time is shared.
+let mission=null,record=Infinity
+const readings=bodies.map(b=>{
+ const lamp=document.createElement('i')
+ lamp.style.setProperty('--dot',b.tint);el('readings').append(lamp);return lamp
+})
+const originalHelp=stage.getAttribute?.('aria-label')||''
+const shipSize=()=>clamp(min(W,H)*.046,10,24)
+const focal=()=>max(W,H)*1.23
+const wingSpan=m=>shipSize()*clamp(1.03+.85*m.z/focal(),.85,1.36)
+const reach=p=>p.r+max(12,shipSize()*.87)
+const distance=(a,b)=>hypot(a.x-b.x,a.y-b.y)
+const inFlight=()=>mission&&!mission.done
+function flightBox(){
+ const gap=min(H*.24,H<=360?41:66)
+ return {x:min(W*.12,shipSize()*1.21),top:gap,bottom:H-gap}
+}
+function bonusAt(i){
+ const box=flightBox(),u=[.13,.5,.83][i],v=[.69,.07,.86][i]
+ return {x:W*u,y:mix(box.top,box.bottom,v)}
+}
+function clockText(t){
+ return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+}
+function guide(){
+ if(!inFlight())return
+ const m=mission
+ if(m.trial){trialStatus(m);return}
+ const message=!playing?'Paused · Press Space or tap Play':
+  m.noteTime>0?m.note:
+  m.near>=0?'Scanning '+bodies[m.near].name+'…':
+  m.goal?.planet!=null?(m.visited.has(m.goal.planet)?'Orbiting ':'Flying to ')+bodies[m.goal.planet].name:
+  W<450?'Tap a world to scan it. Collect the gold stars.':
+  'Tap a world to scan it, or steer with WASD. Collect the gold stars on the way.'
+ if(el('missionHint').textContent!==message)el('missionHint').textContent=message
+}
+function updateCounts(){
+ const m=mission
+ el('progress').textContent=m.visited.size+' / 6 scanned'
+ el('gold').textContent=m.gems.size+' / 3'
+ readings.forEach((dot,i)=>dot.classList.toggle('taken',m.visited.has(i)))
+}
+function releaseControls(){
+ if(!mission)return
+ mission.keys.clear();mission.finger=null
+}
+function rescue(){
+ const m=mission,box=flightBox()
+ releaseControls()
+ Object.assign(m,{x:W*.41,y:mix(box.top,box.bottom,.84),z:focal()*.21,angle:-.75,vx:0,vy:0,bank:0,goal:null,trail:[],near:-1,charge:0})
+ wake()
+}
+function enterFlight(){
+ const saved=mission?.saved||{turn,pitch,zoom,time,playing}
+ cancelGesture();select(-1);transition=null
+ zoom=.925;pitch=.49;turn=0;time=0
+ el('reward').hidden=el('dock').hidden=el('brand').hidden=el('magnify').hidden=el('fly').hidden=el('quickRace').hidden=true
+ el('controls').classList.remove('unlocked')
+ el('flight').hidden=signals.hidden=el('back').hidden=el('reset').hidden=false
+ signals.width=sky.width;signals.height=sky.height;hud.setTransform(dpr,0,0,dpr,0,0)
+ stage.classList.add('flying')
+ return saved
+}
+function startFlight(){
+ window.kiteFX?.('thrust')
+ const saved=enterFlight()
+ mission={saved,keys:new Set(),visited:new Set(),gems:new Set(),flashes:[],elapsed:0,noteTime:0,done:false,victory:0}
+ layout();rescue()
+ stage.setAttribute('aria-label','Survey six worlds. Steer with WASD or arrows. Tap a destination or press 1 to 6 for a world or 7 to 9 for a star. Home recalls the ship, Escape ends the flight.')
+ el('reset').title='Recall ship (Home)';el('reset').setAttribute('aria-label','Recall ship')
+ el('clock').textContent='0:00'
+ updateCounts();stage.focus({preventScroll:true});toggle(true)
+}
+function endFlight(){
+ const saved=mission.saved
+ mission=null;signals.hidden=el('flight').hidden=el('reward').hidden=true
+ signals.width=signals.height=1
+ stage.classList.remove('flying');stage.setAttribute('aria-label',originalHelp)
+ el('reset').title='Reset view (Home)';el('reset').setAttribute('aria-label','Reset view')
+ el('reset').hidden=el('play').hidden=el('magnify').hidden=false
+ turn=saved.turn;pitch=saved.pitch;zoom=saved.zoom;time=saved.time
+ layout();select(-1);toggle(saved.playing);stage.focus({preventScroll:true})
+}
+function finishFlight(){
+ const m=mission
+ m.done=true;m.goal=null;releaseControls()
+ record=min(record,m.elapsed)
+ el('flight').hidden=true;el('reward').hidden=false;el('reset').hidden=true
+ el('report').textContent='Six worlds in '+clockText(m.elapsed)+' · '+m.gems.size+' of 3 stars'
+ showRecord()
+ const host=window.parent
+ if(host&&host!==window&&typeof host.postMessage==='function'&&record>0&&record<=86400){
+  host.postMessage({type:'kite-orbit-record',seconds:record},'*')
+ }
+ if(reduced.matches)toggle(false)
+ el('again').focus({preventScroll:true})
+}
+function showRecord(){
+ if(mission?.done&&!mission.trial)el('record').textContent=(mission.gems.size===3?'Perfect survey! ':'')+'Best time '+clockText(record)
+}
+
+// In a ring run the pilot controls the transverse plane. The next beacon is
+// dim silver. Align with the bright gate before it reaches the ship's depth.
+const course=[[.18,.67],[.77,.28],[.84,.69],[.37,.22],[.14,.53],[.56,.84],[.72,.17],[.42,.45]]
+const deadline=25
+let fastest=Infinity
+const raceUnlocked=()=>Number.isFinite(record)||Number.isFinite(fastest)
+function showQuickRace(){
+ const button=el('quickRace')
+ button.hidden=!!mission||selected>=0||!raceUnlocked()
+ el('controls').classList.toggle('unlocked',!button.hidden)
+ if(button.hidden)return
+ const time=Number.isFinite(fastest)?fastest.toFixed(2)+'s':''
+ el('bestRace').textContent=time
+ button.title='Ring run (R)'+(time?' · Best '+time:'')
+ button.setAttribute('aria-label',button.title)
+}
+function courseField(){
+ const box=flightBox()
+ const radius=clamp(min(W,H)*.115,20,67)
+ const xPad=min(W*.24,radius+13),yPad=min((box.bottom-box.top)*.19,radius*.73)
+ return {box,radius,left:xPad,top:box.top+yPad,width:W-2*xPad,height:box.bottom-box.top-2*yPad}
+}
+function gateAt(index){
+ const [u,v]=course[index],field=courseField()
+ return {x:field.left+u*field.width,y:field.top+v*field.height,radius:field.radius}
+}
+
+// The persistent best time may come from a different session. Only a clean
+// local run can supply a ghost. Keep one reference and one recording, each
+// bounded to 601 pairs of course coordinates, even on fast displays.
+const sampleRate=24
+let bestFlight=null
+function recordFlight(m){
+ const flight=m.trial.recording
+ if(!flight)return
+ const field=courseField(),u=(m.x-field.left)/field.width,v=(m.y-field.top)/field.height
+ if(!Number.isFinite(u+v+m.elapsed)||m.elapsed>deadline||m.elapsed<flight.time){
+  m.trial.recording=null;return
+ }
+ while(flight.count<=m.elapsed*sampleRate){
+  const k=flight.count?clamp((flight.count/sampleRate-flight.time)/(m.elapsed-flight.time)):1
+  flight.path[2*flight.count]=mix(flight.u,u,k)
+  flight.path[2*flight.count+1]=mix(flight.v,v,k)
+  flight.count++
+ }
+ flight.time=m.elapsed;flight.u=u;flight.v=v
+}
+function ghostAt(flight,time,field){
+ const s=clamp(time,0,flight.time)*sampleRate,i=min(floor(s),flight.count-1),p=2*i
+ const last=i===flight.count-1
+ const k=last?(s-i)/max(1e-9,flight.time*sampleRate-i):s-i
+ const u=mix(flight.path[p],last?flight.u:flight.path[p+2],k)
+ const v=mix(flight.path[p+1],last?flight.v:flight.path[p+3],k)
+ const {box}=field
+ return {x:clamp(field.left+u*field.width,box.x,W-box.x),
+  y:clamp(field.top+v*field.height,box.top,box.bottom)}
+}
+function drawGhost(m){
+ const t=m.trial,flight=t.ghost
+ if(!flight||!t.running||m.done||reduced.matches||m.elapsed>=flight.time)return
+ const field=courseField(),now=ghostAt(flight,m.elapsed,field)
+ const size=wingSpan(m)*.84
+ const alpha=clamp((flight.time-m.elapsed)*5)*clamp((distance(now,m)/size-1.5)*.67)
+ if(!alpha)return
+ // A pair of violet ion trails follows the recorded turns. Paint on the sky
+ // layer so neither an approaching ring nor the pilot can be covered.
+ const wake=[]
+ for(let i=0;i<=15;i++){
+  const age=min(m.elapsed,i/32),p=ghostAt(flight,m.elapsed-age,field)
+  wake.push({x:p.x,y:p.y+size*.62+H*age*.28})
+  if(age===m.elapsed)break
+ }
+ pen.save();pen.lineCap='round';pen.lineJoin='round'
+ for(let i=1;i<wake.length;i++){
+  const a=wake[i-1],b=wake[i],life=1-i/16
+  pen.globalAlpha=alpha*life*life
+  for(const side of [-1,1]){
+   const d=side*size*.32
+   pen.beginPath();pen.moveTo(a.x+d*(life+1/16),a.y);pen.lineTo(b.x+d*life,b.y)
+   pen.strokeStyle='#c278ff70';pen.lineWidth=size*.32*life;pen.stroke()
+   pen.strokeStyle='#ffdbff';pen.lineWidth=max(1,size*.085*life);pen.stroke()
+  }
+ }
+ const bank=clamp((now.x-wake[1].x)/W*16,-.42,.42)
+ pen.globalAlpha=.86*alpha
+ pen.translate(now.x,now.y);pen.rotate(bank);pen.scale(size,size)
+ pen.beginPath();pen.moveTo(0,-1.05);pen.lineTo(.9,.69);pen.lineTo(.28,.48)
+ pen.lineTo(0,.69);pen.lineTo(-.28,.48);pen.lineTo(-.9,.69);pen.closePath()
+ pen.fillStyle='#ad79f16e';pen.fill()
+ pen.strokeStyle='#efcfff';pen.lineWidth=.077;pen.stroke()
+ pen.beginPath();pen.moveTo(-.28,.48);pen.lineTo(0,-1.05);pen.lineTo(.28,.48)
+ pen.lineWidth=.04;pen.stroke()
+ pen.fillStyle='#ffeaff';circle(pen,0,-.11,.115);pen.fill()
+ pen.restore()
+}
+function splitText(elapsed,reference,finish=false){
+ const diff=Math.round(elapsed*100)-Math.round(reference*100)
+ const ghost=finish?' your '+reference.toFixed(2)+'s ghost':''
+ if(!diff)return finish?'Matched'+ghost:'Even'
+ const position=diff>0?' behind':finish?' ahead of':' ahead'
+ return (abs(diff)/100).toFixed(2)+'s'+position+ghost
+}
+function placeGates(m){
+ const t=m.trial
+ t.gates=[]
+ if(m.done)return
+ for(let i=0;i<2&&t.index+i<course.length;i++){
+  const goal=gateAt(t.index+i)
+  // Both gates have the same physical aperture. The more distant ring
+  // projects smaller. In reduced motion, the arc alone indicates approach.
+  const z=focal()*(.34-(reduced.matches?0:1-t.phase+i*.92)*.88)
+  const scale=reduced.matches?(i?.55:1):.66/(1-z/focal())
+  t.gates.push({...goal,z,r:goal.radius*scale})
+ }
+ t.locked=distance(m,t.gates[0])<=t.gates[0].radius-.7*shipSize()
+}
+function startTrial(raceGhost=false){
+ const previous=mission?.trial
+ // A race opened from the orrery has no survey to resume, even after a retry.
+ const survey=previous?previous.survey:mission
+ if(survey&&!survey.done)return
+ if(!survey&&(!raceUnlocked()||selected>=0))return
+ if(raceGhost&&!bestFlight)return
+ window.kiteFX?.('thrust')
+ const saved=mission?.saved??enterFlight()
+ const trial={survey,wasPlaying:previous?.wasPlaying??playing,savedTime:previous?.savedTime??time,
+  phase:0,index:0,perfect:0,misses:0,running:false,gates:[],locked:false,
+  ghost:raceGhost?bestFlight:null,
+  recording:{path:new Float32Array(2*(1+deadline*sampleRate)),splits:[],count:0,time:0,u:0,v:0},
+  travel:0,pace:0,panX:0,panY:0,afterglow:0}
+ releaseControls()
+ mission={trial,saved,keys:new Set(),finger:null,
+  x:W*.5,y:gateAt(0).y,z:focal()*.34,angle:-PI/2,bank:0,vx:0,vy:0,goal:null,
+  speed:0,trail:[],flashes:[],elapsed:0,victory:0,noteTime:0,done:false}
+ recordFlight(mission)
+ el('reward').hidden=el('back').hidden=el('trialResult').hidden=el('readings').hidden=true
+ el('flight').classList.add('racing')
+ el('returnSurvey').hidden=el('flight').hidden=el('reset').hidden=el('play').hidden=false
+ el('returnLabel').textContent=survey?'Survey':'All orbits'
+ el('returnSurvey').title=survey?'Return to your survey results (Esc)':'Return to all orbits (Esc)'
+ el('reset').title='Restart ring run (R)';el('reset').setAttribute('aria-label','Restart ring run')
+ stage.setAttribute('aria-label',(trial.ghost?'Race your '+trial.ghost.time.toFixed(2)+' second ghost. ':'Ring run. ')+'Use WASD, arrows or touch to line up with eight bright rings in 25 seconds. Stay centered to fly faster. Escape returns to '+(survey?'your completed survey.':'all orbits.'))
+ placeGates(mission);stage.focus({preventScroll:true});toggle(true)
+}
+function returnSurvey(){
+ if(!mission?.trial)return
+ const {survey,wasPlaying,savedTime}=mission.trial
+ releaseControls()
+ el('trialResult').hidden=el('returnSurvey').hidden=el('flight').hidden=el('reset').hidden=true
+ el('readings').hidden=el('play').hidden=false
+ el('flight').classList.remove('racing')
+ el('clock').classList.remove('urgent')
+ if(!survey){
+  endFlight();el('quickRace').focus({preventScroll:true});return
+ }
+ mission=survey;time=savedTime
+ el('reward').hidden=el('back').hidden=false
+ updateCounts();el('clock').textContent=clockText(mission.elapsed)
+ stage.setAttribute('aria-label','Survey complete. Choose Ring run to race again, or Escape to explore.')
+ showRecord();toggle(wasPlaying);el('race').focus({preventScroll:true})
+}
+function trialStatus(m){
+ const t=m.trial
+ if(m.done)return
+ const label='Ring '+(t.index+1)+' / '+course.length
+ const clock=(deadline-m.elapsed).toFixed(1)+'s'
+ if(el('clock').textContent!==clock)el('clock').textContent=clock
+ if(el('progress').textContent!==label)el('progress').textContent=label
+ el('clock').classList.toggle('urgent',m.elapsed>=deadline-5)
+ const score=t.perfect+' / '+course.length
+ if(el('gold').textContent!==score)el('gold').textContent=score
+ const message=!playing?'Paused · Press Space or tap Play':
+  !t.running&&t.ghost?'Ghost '+t.ghost.time.toFixed(2)+'s · '+(W<420?'Tap to start':'Tap the ring or use WASD to start'):
+  !t.running?(W<420?'Tap the bright ring to start.':'Tap the bright ring or use WASD to start. Stay inside as it approaches.'):
+  m.noteTime>0?m.note:
+  t.locked?'On course · Hold your line':'Line up with the bright ring'
+ if(el('missionHint').textContent!==message)el('missionHint').textContent=message
+}
+function finishTrial(m,won){
+ window.kiteFX?.(won?'clear':'bump')
+ const t=m.trial
+ t.won=won;t.gates=[];m.done=true;m.goal=null;releaseControls()
+ t.best=won&&m.elapsed<fastest
+ if(t.best)fastest=m.elapsed
+ if(won&&t.recording&&t.recording.splits.length===course.length&&(!bestFlight||m.elapsed<bestFlight.time)){
+  bestFlight=t.recording
+ }
+ t.recording=null
+ const host=window.parent
+ if(won&&host&&host!==window&&typeof host.postMessage==='function'&&fastest>0&&fastest<=deadline){
+  host.postMessage({type:'kite-orbit-record',race:fastest},'*')
+ }
+ el('flight').hidden=el('play').hidden=el('reset').hidden=true
+ el('trialResult').hidden=false
+ showTrialTime(m)
+ el('retry').textContent=bestFlight?'Race solo':won?'Race again':'Try again'
+ el('ghost').hidden=!bestFlight
+ if(bestFlight)el('ghost').title='Race your fastest clean run this session, '+bestFlight.time.toFixed(2)+'s (G)'
+ el('comparison').hidden=!won&&!bestFlight
+ el('comparison').textContent=won&&t.ghost?splitText(m.elapsed,t.ghost.time,true):
+  bestFlight&&won&&m.elapsed===bestFlight.time?'Race your fastest clean run this session.':
+  bestFlight?'Best clean run this session · '+bestFlight.time.toFixed(2)+'s':
+  'Clear all eight without a miss to race your ghost.'
+ el('retry').focus({preventScroll:true})
+ if(!won||reduced.matches)toggle(false)
+}
+function showTrialTime(m){
+ const t=m.trial
+ if(!t.won){
+  el('trialTitle').textContent='Time’s up'
+  el('trialReport').textContent=t.index+' of '+course.length+' rings cleared. Stay centered for a speed boost.'
+  return
+ }
+ const perfect=t.perfect===course.length&&!t.misses,best=t.best&&m.elapsed===fastest
+ el('trialTitle').textContent=perfect?'Perfect run':best?'New best time':'Course complete'
+ const score=[m.elapsed.toFixed(2)+'s']
+ if(!perfect)score.push(t.perfect+' perfect')
+ if(!best)score.push('Best '+fastest.toFixed(2)+'s')
+ else if(perfect)score.push('New best time')
+ el('trialReport').textContent=score.join(' · ')
+}
+function raceStep(m,dt){
+ const t=m.trial
+ if(m.done){
+  m.victory+=dt
+  const f=1-Math.exp(-dt*3)
+  m.x=mix(m.x,W*(.5+.23*sin(m.victory*3.4)),f)
+  m.y=mix(m.y,H*(.31+.095*cos(m.victory*3.4)),f)
+  m.vx=W*.78*cos(m.victory*3.4)
+  if(m.victory>2.25)toggle(false)
+  return
+ }
+ if(!t.running)return
+ m.noteTime-=dt
+ const held=(a,b)=>Number(m.keys.has(a)||m.keys.has(b))
+ const dx=held('d','arrowright')-held('a','arrowleft'),dy=held('s','arrowdown')-held('w','arrowup')
+ const box=flightBox(),speedX=W*.74,speedY=(box.bottom-box.top)*.99
+ const vx=m.goal?clamp(8*(m.goal.x-m.x),-speedX,speedX):dx*speedX
+ const vy=m.goal?clamp(8*(m.goal.y-m.y),-speedY,speedY):dy*speedY
+ // Smooth thrust with stronger braking on key release.
+ m.vx=mix(m.vx,vx,1-Math.exp(-dt*(vx?14:23)))
+ m.vy=mix(m.vy,vy,1-Math.exp(-dt*(vy?14:23)))
+ m.x=clamp(m.x+m.vx*dt,box.x,W-box.x);m.y=clamp(m.y+m.vy*dt,box.top,box.bottom)
+ const goal=gateAt(t.index),d=distance(m,goal)
+ const speed=(1+clamp(1-d/goal.radius)*.94)/(2.88-.1*t.index)
+ const untilGate=(1-t.phase)/speed,remaining=deadline-m.elapsed
+ m.elapsed+=min(remaining,dt)
+ if(remaining<=dt&&remaining<untilGate){finishTrial(m,false);return}
+ t.phase+=dt*speed
+ if(t.phase>=1){
+  const passed=d<=goal.radius-.7*shipSize(),perfect=d<goal.radius*.29
+  const color=passed?(perfect?'#ffdf8f':'#8fffe5'):'#ff896f'
+  pulse({x:goal.x,y:goal.y,r:goal.radius},color)
+  if(passed){
+   if(!reduced.matches)t.afterglow=1
+   t.index++
+   window.kiteFX?.('gate')
+   if(perfect)t.perfect++
+   const at=m.elapsed-max(0,min(dt,remaining)-untilGate)
+   t.recording?.splits.push(at)
+   m.note=(perfect?'Perfect pass':'Ring cleared')+' · '+(t.ghost?splitText(at,t.ghost.splits[t.index-1]):t.index+' of '+course.length)
+   if(t.index===course.length){
+    m.elapsed=at;recordFlight(m)
+    finishTrial(m,true);return
+   }
+  }else{
+   t.recording=null;t.misses++;m.note='Missed ring '+(t.index+1)+' · Try again'
+  }
+  t.phase=0;m.noteTime=1
+ }
+ recordFlight(m);placeGates(m);trialStatus(m)
+}
+const aperture=(gate,i)=>i?gate.r:mix(gate.r,gate.radius,.21)
+function drawTrial(m){
+ const t=m.trial
+ stream(hud,t,true)
+ if(m.done){
+  if(t.won&&!reduced.matches){
+   for(let i=0;i<course.length;i++){
+    const a=i*TAU/course.length,d=(m.victory*1.3-i*.07)
+    if(d<=0||d>=1.2)continue
+    const x=m.x+cos(a)*d*W*.28,y=m.y+sin(a)*d*H*.38
+    star(hud,x,y,12,clamp(1.2-d),i%2?'#ffe793':'#8ffde3')
+   }
+  }
+  return
+ }
+ const gate=t.gates[0]
+ if(!gate)return
+ const color=t.locked?'#74ffe1':'#ffcf65'
+ if(!engine){
+  for(let i=t.gates.length-1;i>=0;i--){
+   const {x,y}=t.gates[i],r=aperture(t.gates[i],i)
+   const metal=hud.createLinearGradient(x-r,y-r,x+r,y+r)
+   metal.addColorStop(0,'#fff6e1');metal.addColorStop(.38,i?'#8497b3':color)
+   metal.addColorStop(.65,'#18203c');metal.addColorStop(1,'#a9b7d2')
+   hud.globalAlpha=i ? .58 : 1
+   path(hud,x,y,r,0,TAU,metal,max(4,r*.27))
+   path(hud,x,y,r,0,TAU,i?'#adcaf6':color,max(2,r*.13))
+   for(let k=0;k<12;k++){
+    const a=k*TAU/12+(reduced.matches?0:m.elapsed*.11)
+    path(hud,x,y,r,a-.028,a+.028,'#272944',max(2,r*.24))
+   }
+   path(hud,x,y,r*.912,0,TAU,i?'#9abde4':'#fff7da',max(1,r*.04))
+  }
+  hud.globalAlpha=1
+ }
+ const {x,y,radius}=gate,r=aperture(gate,0)
+ haze(hud,x,y,1.77*r,[[0,color+'03'],[.37,color+'11'],[.51,color+'47'],[.63,color+'25'],[1,color+'00']])
+ path(hud,x,y,radius+7,0,TAU,color+'58',1)
+ path(hud,x,y,radius+7,-PI/2,t.phase*TAU-PI/2,color,3)
+ if(!t.locked){
+  const d=distance(gate,m)
+  for(let i=1;i<d/14;i++){
+   const k=i*14/d
+   if(i*14<radius+10)continue
+   hud.fillStyle='#e5edff90';circle(hud,mix(x,m.x,k),mix(y,m.y,k),1.35);hud.fill()
+  }
+ }
+ for(let k=0;k<4;k++){
+  const a=k*PI*.5+(reduced.matches?0:m.elapsed*.11)
+  star(hud,x+cos(a)*r,y+sin(a)*r,max(4,r*.15),1,color)
+ }
+}
+
+function crossing(f){
+ const t=clamp(f.t/.58),r=f.r*(1+t*t*4.6)
+ if(t>=1)return
+ hud.globalAlpha=pow(1-t,1.35)
+ const col=f.tint
+ haze(hud,f.x,f.y,r*1.48,[[0,col+'00'],[.41,col+'09'],[.64,col+'58'],[.72,col+'42'],[1,col+'00']])
+ path(hud,f.x,f.y,r,0,TAU,col,1+r*.025)
+ for(let i=0;i<24;i++){
+  const a=i*TAU/24,d=r*(.97+.32*sin(i*9)*t)
+  const x=cos(a),y=sin(a)
+  hud.beginPath();hud.moveTo(f.x+x*d,f.y+y*d);hud.lineTo(f.x+x*d*1.12,f.y+y*d*1.12)
+  hud.strokeStyle=col;hud.lineWidth=i%3?1:2.2;hud.stroke()
+  if(i%3===0)star(hud,f.x+x*d,f.y+y*d,6,1,col)
+ }
+}
+
+function goTo(goal){
+ if(!inFlight()||!playing)return
+ if(goal.planet!=null&&goal.planet===mission.goal?.planet)return
+ mission.goal=goal;mission.noteTime=0;mission.keys.clear()
+}
+function aim(x,y){
+ const point={x,y},m=mission
+ if(m.trial){
+  m.trial.running=true;goTo(point);return
+ }
+ for(let i=0;i<3;i++){
+  if(!m.gems.has(i)&&distance(point,bonusAt(i))<max(17,shipSize()))return goTo({gem:i})
+ }
+ let nearest=Infinity,id=-1
+ for(const p of frame.slice(0,6)){
+  const d=distance(p,point)-p.r
+  if(d<15&&d<nearest){nearest=d;id=p.id}
+ }
+ goTo(id<0?point:{planet:id})
+}
+function destination(m){
+ if(m.goal?.gem!=null)return bonusAt(m.goal.gem)
+ if(m.goal?.planet!=null)return frame[m.goal.planet]
+ return m.goal
+}
+function pulse(p,tint){
+ const m=mission
+ m.flashes.push({x:p.x,y:p.y,tint,t:0,r:p.r||10})
+}
+function fly(dt){
+ const m=mission
+ if(!m||!playing||dt<=0)return
+ for(const s of m.flashes)s.t+=dt
+ m.flashes=m.flashes.filter(s=>s.t<1)
+ const oldX=m.x,oldY=m.y
+ if(m.trial){
+  raceStep(m,dt)
+  courseCamera(m,dt)
+ }else if(m.done){
+  m.victory+=dt
+  const a=m.victory*.79,arrival=1-Math.exp(-dt*3)
+  m.x=mix(m.x,W*(.5+.34*cos(a)),arrival)
+  m.y=mix(m.y,H*(.43+.21*sin(a)),arrival)
+ }else{
+  m.elapsed+=dt;m.noteTime-=dt
+  const label=clockText(m.elapsed)
+  if(label!==el('clock').textContent)el('clock').textContent=label
+  const held=(a,b)=>Number(m.keys.has(a)||m.keys.has(b))
+  const dx=held('d','arrowright')-held('a','arrowleft'),dy=held('s','arrowdown')-held('w','arrowup')
+  const speed=clamp(hypot(W,H)*.36,130,560),norm=max(1,hypot(dx,dy))
+  let vx=dx*speed/norm,vy=dy*speed/norm
+  const dest=destination(m)
+  if(dest){
+   const d=distance(m,dest)
+   if(dest.b&&!reduced.matches&&(m.goal.orbit!=null||d<reach(dest)+6)){
+    // Capture the incoming heading and bank into a moving orbital pass.
+    m.goal.orbit??=Math.atan2(m.y-dest.y,m.x-dest.x)
+    m.goal.orbit+=dt*2.37
+    const radius=dest.r*.86+min(10,shipSize()*.46)
+    vx=7.5*(dest.x+cos(m.goal.orbit)*radius-m.x)
+    vy=7.5*(dest.y+sin(m.goal.orbit)*radius*.82-m.y)
+   }else{
+    const ease=min(5,speed/max(1,d))
+    vx=(dest.x-m.x)*ease;vy=(dest.y-m.y)*ease
+   }
+   if(d<4&&m.goal.planet==null&&m.goal.gem==null)m.goal=null
+  }
+  const thrust=1-Math.exp(-dt*(vx||vy?10:16))
+  m.vx=mix(m.vx,vx,thrust);m.vy=mix(m.vy,vy,thrust)
+  const box=flightBox()
+  m.x=clamp(m.x+m.vx*dt,box.x,W-box.x);m.y=clamp(m.y+m.vy*dt,box.top,box.bottom)
+  for(let i=0;i<3;i++){
+   const gem=bonusAt(i)
+   if(!m.gems.has(i)&&distance(m,gem)<max(11,shipSize()*.86)){
+    m.gems.add(i);pulse(gem,'#ffe18b');updateCounts()
+    window.kiteFX?.('star')
+    m.note=m.gems.size===3?'All three stars collected!':'Gold star collected';m.noteTime=1.4
+    if(m.goal?.gem===i)m.goal=null
+   }
+  }
+  let inside=-1,nearest=Infinity
+  for(let i=0;i<6;i++){
+   const p=frame[i],d=distance(p,m)
+   if(m.visited.has(i)||d>reach(p))continue
+   if(m.goal?.planet===i){inside=i;break}
+   if(d<nearest){inside=i;nearest=d}
+  }
+  if(inside!==m.near){m.near=inside;m.charge=0}
+  if(inside>=0){
+   m.charge+=dt/1.08
+   if(m.charge>=1){
+    m.visited.add(inside);m.near=-1;m.charge=0
+    window.kiteFX?.(m.visited.size===6?'clear':'scan')
+    const target=frame[inside]
+    if(m.goal?.planet===inside&&reduced.matches)m.goal=null
+    pulse(target,target.b.tint)
+    m.note=target.b.name+' scanned · '+target.b.type;m.noteTime=1.7
+    updateCounts()
+    if(m.visited.size===6)finishFlight()
+   }
+  }
+  guide()
+ }
+ const speed=hypot(m.x-oldX,m.y-oldY)/dt
+ if(m.trial){
+  m.bank=reduced.matches?0:mix(m.bank,clamp(m.vx/W,-.62,.62),.28)
+  m.angle=-PI/2+m.bank*.54
+ }else if(speed>4){
+  const a=Math.atan2(m.y-oldY,m.x-oldX)-m.angle
+  const turn=Math.atan2(sin(a),cos(a))
+  m.angle+=turn*(1-Math.exp(-dt*14))
+  m.bank=mix(m.bank,clamp(turn*.85+(m.goal?.orbit!=null?.46:0),-.86,.86),.24)
+ }else m.bank*=.82
+ m.speed=speed
+ if(!m.trial){
+  const target=destination(m),dz=target?.b?target.z+target.r*1.6:focal()*.12
+  m.z=mix(m.z,dz,1-Math.exp(-dt*3))
+  // Keep the flight path above the visible surface and its ring system.
+  for(const p of frame)if(distance(p,m)<p.r*2+shipSize())m.z=max(m.z,p.z+p.r*1.5+shipSize())
+  m.z=clamp(m.z,-.32*focal(),.48*focal())
+ }else if(m.trial.running)m.speed+=m.trial.locked?180:96
+ if(!reduced.matches){
+  for(const p of m.trail){
+   p.life-=dt
+   if(m.trial)p.y+=H*dt*.3
+  }
+  const recent=m.trail[m.trail.length-1]
+  if(m.speed>8&&(!recent||recent.life<.987)){
+   const length=wingSpan(m)*.85
+   m.trail.push({x:m.x-length*cos(m.angle),y:m.y-length*sin(m.angle),sx:-sin(m.angle),sy:cos(m.angle),life:1})
+  }
+  while(m.trail.length&&(m.trail[0].life<=0||m.trail.length>65))m.trail.shift()
+ }
+}
+function path(g,x,y,r,a,b,color,width){
+ g.beginPath();g.arc(x,y,r,a,b);g.strokeStyle=color;g.lineWidth=width;g.stroke()
+}
+function drawShip(){
+ const m=mission,size=wingSpan(m)
+ hud.save()
+ hud.lineCap='round'
+ if(m.trail.length>1){
+  // Tapering stellar ribbons follow actual engine positions during turns.
+  const ribbon=(offset,width,color)=>{
+   hud.beginPath()
+   for(const face of [1,-1]){
+    for(let j=0;j<m.trail.length;j++){
+     const p=m.trail[face===1?j:m.trail.length-1-j]
+     const d=(offset*p.life+width*p.life*p.life*face)*size
+     hud.lineTo(p.x+p.sx*d,p.y+p.sy*d)
+    }
+   }
+   hud.fillStyle=color;hud.fill()
+  }
+  ribbon(0,.86,'#494fff39');ribbon(0,.53,'#288bff73')
+  for(const side of [-.305,.305]){
+   ribbon(side,.24,'#4bd4ff71');ribbon(side,.105,'#8beeffbf');ribbon(side,.041,'#f4ffff')
+  }
+  for(let i=0;i<m.trail.length;i+=3){
+   const p=m.trail[i],d=(1-p.life)*size*sin(i*5.4+p.x)
+   star(hud,p.x+p.sx*d,p.y+p.sy*d,1+3.5*(1-p.life),p.life,'#d7fcff')
+  }
+ }
+ hud.globalAlpha=1
+ hud.translate(m.x,m.y);hud.rotate(m.angle);hud.scale(size,size)
+ const burn=clamp((m.speed||0)/240,0,1)
+ haze(hud,-1,0,.93,[[0,'#3ff6ff85'],[1,'#256ac000']])
+ const plume=1.49+burn*1.02
+ const jet=hud.createLinearGradient(-.74,0,-plume,0)
+ jet.addColorStop(0,'#ffffff');jet.addColorStop(.39,'#53eeff');jet.addColorStop(1,'#477bfa00')
+ for(const side of [-1,1]){
+  const v=.365*side*cos(m.bank)+.12*sin(m.bank)
+  hud.fillStyle=jet
+  hud.beginPath();hud.moveTo(-.83,v-.11);hud.lineTo(-plume,v);hud.lineTo(-.83,v+.11);hud.fill()
+  haze(hud,-.93,v,.36,[[0,'#ffffffef'],[.36,'#50efffaa'],[1,'#35abff00']])
+ }
+ if(!engine)for(const {a,b,c,color} of hull){
+  hud.fillStyle=color;hud.beginPath()
+  for(const [x,y,z] of [a,b,c])hud.lineTo(x,-y*cos(m.bank)+z*sin(m.bank))
+  hud.fill()
+ }
+ hud.restore()
+}
+function drawFlight(){
+ const m=mission
+ hud.clearRect(0,0,W,H);hud.save();hud.lineCap='round'
+ if(m.trial)drawTrial(m)
+ else if(!m.done){
+  const goal=destination(m)
+  if(goal&&m.goal.orbit==null&&distance(goal,m)>shipSize()*2){
+   const count=Math.min(60,Math.floor(distance(goal,m)/10))
+   hud.fillStyle='#c1ffffaa'
+   for(let i=1;i<count;i++){
+    circle(hud,mix(m.x,goal.x,i/count),mix(m.y,goal.y,i/count),1.3);hud.fill()
+   }
+   if(!goal.b)path(hud,goal.x,goal.y,8,0,TAU,'#b4ffff',1.5)
+  }
+  for(let i=0;i<6;i++){
+   const p=frame[i],r=p.r+7
+   if(m.visited.has(i)){
+    const x=p.x+r*.7,y=p.y-r*.7
+    hud.fillStyle='#132637';circle(hud,x,y,8);hud.fill()
+    path(hud,x,y,8,0,TAU,'#8affdf',1)
+    hud.beginPath();hud.moveTo(x-3.5,y);hud.lineTo(x-1,y+2.5);hud.lineTo(x+4,y-3);hud.strokeStyle='#90ffde';hud.lineWidth=2;hud.stroke()
+   }else if(m.near===i){
+    path(hud,p.x,p.y,r,0,TAU,'#09132fba',5)
+    path(hud,p.x,p.y,r,-PI/2,m.charge*TAU-PI/2,'#9cfff0',3)
+   }else{
+    const locked=m.goal?.planet===i
+    for(let k=0;k<4;k++){
+     const a=k*PI/2+PI/4
+     path(hud,p.x,p.y,r,a-.19,a+.19,locked?'#fffacf':p.b.tint+'c2',locked?2.6:1.5)
+    }
+   }
+  }
+  for(let i=0;i<3;i++)if(!m.gems.has(i)){
+   const {x,y}=bonusAt(i)
+   haze(hud,x,y,23,[[0,'#ffa82bad'],[1,'#fba53400']])
+   star(hud,x,y,reduced.matches?11:12+1.5*sin(m.elapsed*3+i),1,'#ffe080')
+   star(hud,x,y,6,1)
+  }
+ }else if(!reduced.matches){
+  // Each surveyed world adds a point to a six-color constellation.
+  for(let i=0;i<6;i++){
+   const p=frame[i],q=frame[(i+1)%6],t=clamp(m.victory*2-i*.47)
+   hud.strokeStyle=p.b.tint+'99';hud.lineWidth=1.25;hud.beginPath()
+   hud.moveTo(p.x,p.y);hud.lineTo(mix(p.x,q.x,t),mix(p.y,q.y,t));hud.stroke()
+   if(t>0&&t<1)star(hud,mix(p.x,q.x,t),mix(p.y,q.y,t),7,1)
+  }
+ }
+ for(const f of m.flashes){
+  if(m.trial&&!reduced.matches){crossing(f);continue}
+  hud.globalAlpha=1-f.t
+  path(hud,f.x,f.y,f.r+6+(reduced.matches?0:32*f.t),0,TAU,f.tint,2.5)
+  if(!reduced.matches)for(let j=0;j<14;j++){
+   const a=j*TAU/14,d=f.r+8+f.t*(36+13*sin(j))
+   star(hud,f.x+d*cos(a),f.y+d*sin(a),4.8,1,f.tint)
+  }
+ }
+ hud.restore();drawShip()
+}
+function measure(){
+ if(innerWidth<=0||innerHeight<=0){cancelGesture();sleep();return}
+ const oldW=W,oldH=H
+ W=max(1,innerWidth);H=max(1,innerHeight)
+ dpr=clamp(devicePixelRatio||1,1,min(2,2200/max(W,H)))
+ sky.width=max(1,Math.round(W*dpr));sky.height=max(1,Math.round(H*dpr));pen.setTransform(dpr,0,0,dpr,0,0)
+ nebula=null;skyMap();engine?.resize()
+ if(mission){
+  const m=mission
+  signals.width=sky.width;signals.height=sky.height;hud.setTransform(dpr,0,0,dpr,0,0)
+  m.x*=W/oldW;m.y*=H/oldH;m.z*=max(W,H)/max(oldW,oldH);m.flashes=[];m.trail=[]
+  if(m.goal?.x!=null){m.goal.x*=W/oldW;m.goal.y*=H/oldH}
+  if(m.trial){
+   const previous=m.trial.survey
+   if(previous){
+    previous.x*=W/oldW;previous.y*=H/oldH;previous.z*=max(W,H)/max(oldW,oldH)
+    previous.flashes=[];previous.trail=[]
+   }
+   placeGates(m)
+   if(!m.trial.running)m.y=gateAt(0).y
+  }
+  releaseControls()
+ }
+ transition=null;layout();wake()
+}
+function layout(){
+ const top=H<361?36:58,bottom=H<361?49:68
+ const avail=max(54,H-top-bottom),aspect=avail/W
+ roll=-.14-1.08*clamp((aspect-.65)/1.4)
+ const px=hypot(cos(roll),pitch*sin(roll)),py=hypot(sin(roll),pitch*cos(roll))
+ sceneScale=max(.025,min(W/(628*px+88),avail/(628*py+41)))*zoom
+ centerY=H*.5+(top-bottom)*.5-(mission?min(H,W)*.062:0)
+}
+const project=(r,a)=>{
+ const x=r*cos(a),y=r*pitch*sin(a),z=sceneScale*r*sin(a)*Math.sqrt(1-pitch*pitch)
+ const scale=mission?sceneScale/(1-z/focal()):sceneScale
+ return [W*.5+scale*(x*cos(roll)-y*sin(roll)),centerY+scale*(x*sin(roll)+y*cos(roll)),z]
+}
+function makeFrame(){
+ const detail=selected!==-1,all=binary?[...bodies,bodies[0]]:bodies
+ const t=transition?clamp(transition.t/.48):1,s=t*t*(3-2*t)
+ if(t===1)transition=null
+ const top=H<361?45:68,lower=H<361||W<293?62:123
+ const avail=max(44,H-top-lower)
+ const targetRadius=min(avail*.402,W*(selected===4&&rings?.215:.33),199)*focusZoom
+ const pts=all.map((b,id)=>{
+  const orbit=b.phase+turn+(b.a?time*TAU/b.period:0)
+  let [x,y,z]=project(b.a,orbit),r=b.r*sceneScale/(mission?1-z/focal():1)
+  if(binary&&!b.a){
+   const theta=time*.46+.37
+   const k=(id===0?-21:51)*sceneScale
+   x+=cos(theta)*k;y+=sin(theta)*k*.78;r=(id===0?41:21)*sceneScale
+  }
+  const dir=Math.atan2(y-centerY,x-W/2),lx=-cos(dir)*.83-.17,ly=sin(dir)*.79+.34
+  const active=id===selected||id===6&&selected===0
+  let alpha=detail&&!active?0:1
+  if(detail&&active){
+   const side=binary&&!b.a?targetRadius*.73:targetRadius
+   const distance=(id===0?-.5:1.25)*side
+   x=W/2;y=top+avail/2;z=0;r=side
+   if(binary&&!b.a){x+=distance*cos(time*.46+.37);y+=distance*sin(time*.46+.37)*.78;if(id===6)r*=.5}
+  }
+  const old=transition?.from[id]
+  if(old){
+   x=mix(old.x,x,s);y=mix(old.y,y,s);z=mix(old.z,z,s);r=mix(old.r,r,s)
+   alpha=mix(old.alpha,alpha,s)
+  }
+  const spin=(time*(.105+id*.009)+id*1.07+dragSpin)%TAU
+  return {id,b,x,y,z,r,alpha,lx,ly,spin,tilt:active?dragTilt:0}
+ })
+ return pts
+}
+function drawOrbit(){
+ pen.save()
+ pen.translate(W/2,centerY);pen.rotate(roll)
+ for(let i=1;i<bodies.length;i++){
+  const b=bodies[i],r=b.a*sceneScale
+  const grad=pen.createLinearGradient(0,-r*pitch,0,r*pitch)
+  grad.addColorStop(0,'#d5d8ff33');grad.addColorStop(.66,'#b9c9fe66');grad.addColorStop(1,'#fddeae55')
+  pen.lineWidth=.86;pen.strokeStyle=grad
+  // A tilted circle projects to an ellipse offset toward the camera.
+  const e=mission?r*Math.sqrt(1-pitch*pitch)/focal():0,k=1-e*e
+  const rx=r/Math.sqrt(k),ry=r*pitch/k
+  pen.beginPath();pen.ellipse(0,ry*e,rx,ry,0,0,TAU);pen.stroke()
+  const a=b.phase+turn+time*TAU/b.period
+  pen.strokeStyle=b.tint+'aa';pen.lineWidth=1.32;pen.lineCap='round'
+  const u=Math.atan2(sin(a)-e,cos(a)*Math.sqrt(k))
+  pen.beginPath();pen.ellipse(0,ry*e,rx,ry,0,u-.32,u-.16);pen.stroke()
+ }
+ pen.restore()
+ for(const [a,r,s,k] of stones){
+  const [x,y]=project(r,a+turn+time*(.03+.017*k))
+  const size=sceneScale*s
+  pen.fillStyle=k<.25?'#ffdea58a':k<.55?'#8ba9dc99':'#ddd5ed77'
+  pen.beginPath();pen.moveTo(x-size,y);pen.lineTo(x,y-size*.79);pen.lineTo(x+size*1.1,y+size*.48);pen.lineTo(x,y+size);pen.fill()
+ }
+}
+const coronas=new Map()
+function corona(hot){
+ if(coronas.has(hot))return coronas.get(hot)
+ const out=makeCanvas(600,600),g=out.getContext('2d')
+ g.translate(300,300)
+ // Bake the filaments once, then rotate the two coronal layers at different speeds.
+ for(let i=0;i<324;i++){
+  const a=TAU*i/324
+  const length=122+35*(1+sin(i*3.8))+40*sin(a*3.5)**6+66*sin(a*2.5)**12
+  const width=i%4===0?5.6:1.3
+  g.rotate(TAU/324)
+  const light=g.createLinearGradient(94,0,length,0)
+  light.addColorStop(0,hot+'45');light.addColorStop(.35,hot+'17');light.addColorStop(1,hot+'00')
+  g.fillStyle=light
+  g.beginPath();g.moveTo(94,-width);g.lineTo(length,0);g.lineTo(94,width);g.fill()
+ }
+ coronas.set(hot,out)
+ return out
+}
+function drawSun(p){
+ const warm=p.id===0,r=p.r,x=p.x,y=p.y
+ const col=warm?'#ff932b':'#51bfff',hot=warm?'#fff2a4':'#e6ffff'
+ haze(pen,x,y,r*4.3,[[0,col+'b0'],[.25,col+'50'],[.55,col+'16'],[1,col+'00']])
+ haze(pen,x,y,r*1.8,[[0,hot+'cf'],[.53,col+'88'],[.65,col+'48'],[1,col+'00']])
+ pen.save();pen.translate(x,y)
+ const veil=corona(hot)
+ pen.save();pen.rotate(time*.037)
+ pen.drawImage(veil,-3*r,-3*r,6*r,6*r)
+ pen.globalAlpha*=.56;pen.rotate(-time*.096-.66)
+ pen.drawImage(veil,-2.9*r,-2.9*r,5.8*r,5.8*r);pen.restore()
+ pen.save();pen.rotate(-.115);pen.scale(1,.029)
+ haze(pen,0,0,r*4.35,[[0,hot+'ce'],[.25,hot+'51'],[1,hot+'00']])
+ pen.restore()
+ pen.strokeStyle=hot+'9d';pen.lineWidth=max(.8,r*.018)
+ for(let i=0;i<6;i++){
+  pen.rotate(1.11)
+  const f=1.15+.08*sin(i+time*.64)
+  pen.beginPath();pen.moveTo(.95*r,0);pen.bezierCurveTo(f*r,-r*.07,r*(f+.04),r*.24,.91*r,.18*r);pen.stroke()
+ }
+ pen.restore()
+ if(p.id===0&&!reduced.matches){
+  const a=3.11+.18*sin(time*.23)
+  star(pen,x+cos(a)*r,y+sin(a)*r,r*.28,.84,hot)
+ }
+}
+function launch(){
+ for(let i=0;i<3;i++){
+  const t=(time*(.073+.014*i)+[.67,.36,.72][i])%1
+  const x=(1.33-t*1.66)*W,y=(.13+i*.28+(t-.5)*.42)*H,r=min(W,H)*.31
+  const tint=['#76eaff','#bba0ff','#fed08b'][i]
+  pen.save();pen.translate(x,y);pen.rotate(-Math.atan2(.42*H,1.66*W))
+  const trail=pen.createLinearGradient(0,0,r,0)
+  trail.addColorStop(0,'#f8ffff');trail.addColorStop(.18,tint+'c0');trail.addColorStop(1,tint+'00')
+  pen.fillStyle=trail
+  for(let j=0;j<2;j++){
+   pen.globalAlpha=j?.42:1
+   pen.beginPath();pen.moveTo(0,0);pen.lineTo(r,j?1:-3);pen.lineTo(r,j?11:2);pen.fill()
+  }
+  for(let j=1;j<13;j++){
+   pen.globalAlpha=.5+.48*sin(time*4+j)
+   circle(pen,r*j/14,sin(j*9)*j*.9,.78);pen.fill()
+  }
+  pen.globalAlpha=1
+  haze(pen,0,0,16,[[0,tint+'cb'],[1,tint+'00']]);star(pen,0,0,8,1);pen.restore()
+ }
+}
+function draw(dt){
+ const trial=mission?.trial
+ if(!trial)frame=makeFrame()
+ fly(dt)
+ pen.globalAlpha=1
+ if(trial){
+  frame=courseFrame(mission)
+  drawCourseSky(mission)
+ }else{
+  pen.drawImage(space,0,0,W,H)
+  for(const [x,y,s,phase] of sparks)star(pen,x*W,y*H,s,.67+.32*sin(phase+time*1.4))
+  if(comets)launch()
+  const skyAlpha=transition?mix(transition.start,selected<0?1:0,clamp(transition.t/.36)):selected<0?1:0
+  if(skyAlpha>0){pen.save();pen.globalAlpha=skyAlpha;drawOrbit();pen.restore()}
+ }
+ const sorted=[...frame].sort((a,b)=>a.z-b.z)
+ for(const p of sorted){
+  if(p.alpha<.01)continue
+  pen.save();pen.globalAlpha=p.alpha
+  if(!p.b.a)drawSun(p)
+  else haze(pen,p.x,p.y,p.r*1.84,[[0,p.b.tint+'66'],[.47,p.b.tint+'22'],[1,p.b.tint+'00']])
+  if(!engine&&!trial&&(p.id===2||p.id===3||p.id===4)){
+   const [a,b,z]=satellite(p)
+   const x=p.x+p.r*a,y=p.y-p.r*b,r=max(.85,p.r*.134)
+   if(z<0||hypot(x-p.x,y-p.y)>p.r){
+    const grad=pen.createRadialGradient(x-r*.39,y-r*.39,0,x,y,r)
+    grad.addColorStop(0,'#fff9eb');grad.addColorStop(.64,'#c2cce2');grad.addColorStop(1,'#626a95')
+    pen.fillStyle=grad;circle(pen,x,y,r);pen.fill()
+   }
+  }
+  pen.restore()
+ }
+ if(engine)engine.draw(frame)
+ else for(const p of sorted)if(p.alpha>.01){
+  paintGlobe(p)
+  if(!trial&&(p.id===2||p.id===3||p.id===4)){
+   const [x,y,z]=satellite(p)
+   if(z>0&&hypot(x,y)<=1){
+    pen.fillStyle='#c2cce2';circle(pen,p.x+x*p.r,p.y-y*p.r,p.r*.134);pen.fill()
+   }
+  }
+ }
+ if(mission)drawFlight()
+ const point=frame[hover]
+ el('find').hidden=!point||selected>=0
+ if(point&&selected<0){
+  el('find').style.left=clamp(point.x,35,W-35)+'px'
+  el('find').style.top=clamp(point.y-point.r-10,35,H-20)+'px'
+ }
+}
+
+// Run at most one animation loop. A paused or offscreen scene consumes no frames.
+function wake(){
+ if(live&&!ticket&&inView&&!document.hidden&&innerWidth>0&&innerHeight>0)ticket=requestAnimationFrame(step)
+}
+function sleep(){
+ if(ticket)cancelAnimationFrame(ticket)
+ ticket=0;last=null
+}
+function step(now){
+ ticket=0
+ if(!live||document.hidden||!inView||innerWidth<=0||innerHeight<=0){last=null;return}
+ const dt=last===null?0:clamp((now-last)/1000,0,.07)
+ last=now
+ if(playing&&!(mission&&reduced.matches))time+=dt*(mission?.66:1)
+ if(transition)transition.t+=dt
+ if(velocity){turn+=velocity*dt;velocity*=Math.exp(-4.8*dt);if(abs(velocity)<.01)velocity=0}
+ draw(dt)
+ if(playing||transition||velocity)wake()
+ else last=null
+}
+function mark(i){
+ if(i===hover)return
+ hover=i
+ buttons.forEach((btn,id)=>btn.classList.toggle('preview',id===i))
+ stage.classList.toggle('over',i>=0)
+ el('find').textContent=i<0?'':bodies[i].name
+ wake()
+}
+function select(i){
+ const before=selected,moveFocus=el('dock').contains(document.activeElement)||el('detail').contains(document.activeElement)||document.activeElement===el('back')
+ if(!reduced.matches&&frame.length&&before!==i)transition={t:0,from:frame,start:before<0?1:0}
+ else transition=null
+ selected=i;velocity=0;focusZoom=1;dragSpin=0;dragTilt=0
+ mark(-1)
+ const focused=i>=0
+ el('dock').hidden=el('brand').hidden=el('fly').hidden=focused
+ showQuickRace()
+ el('detail').hidden=el('back').hidden=!focused
+ if(focused){
+  const b=bodies[i]
+  el('name').textContent=b.name;el('kind').textContent=b.type;el('note').textContent=b.note
+  el('detail').style.setProperty('--tint',b.tint)
+ }
+ if(moveFocus&&focused!==(before>=0)){
+  if(focused)el('back').focus({preventScroll:true})
+  else buttons[max(0,before)].focus({preventScroll:true})
+ }
+ updateZoom();wake()
+}
+function reset(){
+ zoom=1;turn=0;pitch=.5;dragSpin=0;velocity=0;time=0;layout();select(-1)
+}
+function toggle(on){
+ playing=on;last=null;velocity=0
+ if(!playing)releaseControls()
+ guide()
+ const label=(playing?'Pause':'Play')+(mission?' flight':' orbits')
+ el('play').setAttribute('aria-label',label);el('play').title=label+' (Space)'
+ if(on)wake()
+}
+function updateZoom(){
+ const focused=selected>=0,value=focused?focusZoom:zoom
+ el('minus').disabled=value<=(focused?.58:.64)
+ el('plus').disabled=value>=(focused?2:2.4)
+}
+function magnify(factor){
+ if(selected>=0)focusZoom=clamp(focusZoom*factor,.58,2)
+ else{zoom=clamp(zoom*factor,.64,2.4);layout()}
+ updateZoom();wake()
+}
+function cycle(step){select(selected<0?(step>0?0:bodies.length-1):(selected+step+bodies.length)%bodies.length)}
+el('play').onclick=()=>toggle(!playing)
+el('reset').onclick=()=>mission?.trial?startTrial(!!mission.trial.ghost):mission?rescue():reset()
+el('back').onclick=()=>mission?endFlight():select(-1)
+el('fly').onclick=el('again').onclick=startFlight
+el('explore').onclick=endFlight
+el('quickRace').onclick=el('race').onclick=el('retry').onclick=()=>startTrial()
+el('ghost').onclick=()=>startTrial(true)
+el('returnSurvey').onclick=returnSurvey
+el('plus').onclick=()=>magnify(1.2);el('minus').onclick=()=>magnify(1/1.2)
+el('next').onclick=()=>cycle(1);el('previous').onclick=()=>cycle(-1)
+function hit(x,y){
+ let best=-1,front=-Infinity
+ for(const p of frame){
+  if(p.alpha<.5)continue
+  const dx=x-p.x,dy=y-p.y
+  let inside=hypot(dx,dy)<=max(p.r+5,15)
+  if(rings&&p.id===4){
+   const k=p.b.tilt
+   const ringDist=hypot(dx*cos(k)-dy*sin(k),(dx*sin(k)+dy*cos(k))/cos(-1.19+p.tilt))/p.r
+   inside=inside||ringDist>=1.16&&ringDist<=2.04
+  }
+  if(inside&&p.z>front){front=p.z;best=p.id===6?0:p.id}
+ }
+ return best
+}
+const pointers=new Map()
+let moved=false,pinch=0
+function span(){
+ const [a,b]=pointers.values()
+ return hypot(a.x-b.x,a.y-b.y)
+}
+stage.onpointerdown=e=>{
+ if(e.button!==0||pointers.size>=2)return
+ if(mission){
+  if(!inFlight()||!playing||mission.finger!=null)return
+  stage.focus({preventScroll:true});stage.setPointerCapture(e.pointerId)
+  mission.finger=e.pointerId;aim(e.clientX,e.clientY);return
+ }
+ stage.focus({preventScroll:true});stage.setPointerCapture(e.pointerId)
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,start:hit(e.clientX,e.clientY)})
+ moved=pointers.size>1;pinch=moved?span():0;velocity=0;mark(-1)
+}
+stage.onpointermove=e=>{
+ if(mission){if(mission.finger===e.pointerId)aim(e.clientX,e.clientY);return}
+ const p=pointers.get(e.pointerId)
+ if(!p){if(!pointers.size&&selected<0&&e.pointerType!=='touch')mark(hit(e.clientX,e.clientY));return}
+ const dx=e.clientX-p.x,dy=e.clientY-p.y
+ p.x=e.clientX;p.y=e.clientY
+ if(pointers.size===2){
+  const distance=span()
+  if(pinch>4&&distance>4)magnify(distance/pinch)
+  pinch=distance;return
+ }
+ if(!moved&&hypot(p.x-p.startX,p.y-p.startY)<5)return
+ moved=true;stage.classList.add('dragging')
+ if(selected>=0){
+  dragSpin+=dx*.014
+  dragTilt=clamp(dragTilt+dy*.007,selected===4&&rings?-.29:-.86,.86)
+ }
+ else{
+  const horizontal=dx*cos(roll)+dy*sin(roll),vertical=dy*cos(roll)-dx*sin(roll)
+  turn+=horizontal*.009;pitch=clamp(pitch+vertical*.0035,.18,.86)
+  velocity=0;p.speed=clamp(horizontal*.22,-2.6,2.6)
+  layout()
+ }
+ wake()
+}
+function release(e,tap){
+ if(mission){
+  if(mission.finger===e.pointerId){mission.finger=null;if(!tap)mission.goal=null}
+  return
+ }
+ const p=pointers.get(e.pointerId)
+ if(!p)return
+ pointers.delete(e.pointerId)
+ if(!pointers.size){
+  stage.classList.remove('dragging')
+  if(!moved&&tap&&hypot(e.clientX-p.startX,e.clientY-p.startY)<6){
+   if(selected<0&&p.start>=0)select(p.start)
+   else if(selected>=0&&p.start<0)select(-1)
+  }else if(tap&&playing&&!reduced.matches&&p.speed&&selected<0){velocity=p.speed;wake()}
+ }
+}
+stage.onpointerup=e=>release(e,true)
+stage.onpointercancel=stage.onlostpointercapture=e=>release(e,false)
+stage.onpointerleave=()=>{if(!pointers.size)mark(-1)}
+stage.addEventListener('wheel',e=>{
+ if(e.ctrlKey||e.metaKey||mission)return
+ e.preventDefault();magnify(Math.exp(-clamp(e.deltaY*(e.deltaMode?20:1),-150,150)*.00165))
+},{passive:false})
+addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented)return
+ if(e.key===' '&&e.target.tagName==='BUTTON')return
+ const k=e.key.toLowerCase()
+ if(mission){
+  if(k==='escape'){if(mission.trial)returnSurvey();else endFlight()}
+  else if(mission.trial&&(k==='r'||k==='home')){if(!e.repeat)startTrial(!!mission.trial.ghost)}
+  else if(mission.trial&&mission.done&&k==='g'&&bestFlight){if(!e.repeat)startTrial(true)}
+  else if(mission.trial&&mission.done)return
+  else if(k===' '){if(!e.repeat)toggle(!playing)}
+  else if(mission.done)return
+  else if(k==='home')rescue()
+  else if(!mission.trial&&/^[1-6]$/.test(k))goTo({planet:Number(k)-1})
+  else if(!mission.trial&&/^[7-9]$/.test(k))goTo({gem:Number(k)-7})
+  else if(/^(?:[wasd]|arrow(?:up|down|left|right))$/.test(k)){
+   if(playing){
+    if(mission.trial)mission.trial.running=true
+    mission.keys.add(k);mission.goal=null;mission.finger=null
+   }
+  }else return
+  e.preventDefault();return
+ }
+ if(k==='f'){e.preventDefault();if(!e.repeat)startFlight();return}
+ if(k==='r'&&!el('quickRace').hidden){e.preventDefault();if(!e.repeat)startTrial();return}
+ switch(e.key){
+  case 'ArrowRight':case 'ArrowDown':cycle(1);break
+  case 'ArrowLeft':case 'ArrowUp':cycle(-1);break
+  case 'Escape':if(selected>=0)select(-1);else reset();break
+  case 'Home':reset();break
+  case '=':case '+':magnify(1.2);break
+  case '-':case '_':magnify(1/1.2);break
+  case ' ':if(!e.repeat)toggle(!playing);break
+  default:if(/^[1-6]$/.test(e.key))select(Number(e.key)-1);else return
+ }
+ e.preventDefault()
+})
+addEventListener('keyup',e=>mission?.keys.delete(e.key.toLowerCase()))
+function cancelGesture(){
+ releaseControls();pointers.clear();stage.classList.remove('dragging');velocity=0;mark(-1)
+ if(mission){mission.vx=mission.vy=0;mission.goal=null}
+}
+addEventListener('blur',cancelGesture)
+addEventListener('resize',measure)
+reduced.addEventListener('change',e=>{if(e.matches){transition=null;toggle(false)}})
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){cancelGesture();sleep()}else wake()
+})
+let observer
+if('IntersectionObserver' in window){
+ observer=new IntersectionObserver(entries=>{inView=entries[0].isIntersecting;if(inView)wake();else{cancelGesture();sleep()}})
+ observer.observe(stage)
+}
+front.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();engine?.dispose();engine=null;front.hidden=true;wake()
+})
+front.addEventListener('webglcontextrestored',()=>{if(live){webGL();measure()}})
+addEventListener('pagehide',e=>{
+ sleep()
+ if(!e.persisted){live=false;observer?.disconnect();engine?.dispose();engine=null}
+})
+addEventListener('pageshow',wake)
+// Redraw the current instant, then copy the WebGL buffer before the browser
+// clears it. The photo contains just the artwork, without the control panel.
+function captureScene(id){
+ const host=window.parent
+ if(!host||host===window||typeof host.postMessage!=='function'||!space)return
+ const scale=min(1,2560/max(sky.width,sky.height))
+ const image=makeCanvas(max(1,Math.round(sky.width*scale)),max(1,Math.round(sky.height*scale)))
+ const ctx=image.getContext('2d')
+ if(!ctx||typeof image.toBlob!=='function')return
+ draw(0)
+ for(const layer of [sky,front,signals]){
+  if(!layer.hidden&&(layer!==signals||mission))ctx.drawImage(layer,0,0,image.width,image.height)
+ }
+ image.toBlob(blob=>{
+  if(live&&blob)host.postMessage({type:'kite-photo',id,blob},'*')
+ },'image/png')
+}
+addEventListener('message',e=>{
+ if(!live||!window.parent||e.source!==window.parent)return
+ if(e.data?.type==='kite-photo'){
+  const id=e.data.id
+  if(typeof id==='string'&&id.length<=50)captureScene(id)
+  return
+ }
+ if(e.data?.type==='kite-orbit-record'){
+  const n=e.data.seconds,race=e.data.race
+  if(typeof n==='number'&&n>0&&n<=86400){record=min(record,n);showRecord()}
+  if(typeof race==='number'&&race>0&&race<=deadline){
+   fastest=min(fastest,race)
+   if(mission?.trial&&mission.done)showTrialTime(mission)
+  }
+  showQuickRace()
+  return
+ }
+ if(e.data?.type!=='kite-demo-prefs')return
+ const f=e.data.flags
+ if(!f||typeof f!=='object')return
+ if(typeof f.rings==='boolean')rings=f.rings
+ if(typeof f.comets==='boolean')comets=f.comets
+ if(typeof f.binary==='boolean')binary=f.binary
+ buttons[4].children[0].className=rings?'belt':''
+ bodies[0].type=binary?'Twin stars':'Golden star'
+ bodies[0].note=binary?'A hot blue companion skips around Aster in a tiny stellar waltz.':'Golden loops of glowing gas curl above a sea of fire.'
+ bodies[4].type=rings?'Ringed giant':'Gas giant'
+ bodies[4].note=rings?'A thousand bands of icy dust cast a narrow shadow across the clouds.':'Amber clouds race around a storm wider than Ember.'
+ if(selected>=0){
+  el('kind').textContent=bodies[selected].type;el('note').textContent=bodies[selected].note
+ }
+ wake()
+})
+showQuickRace();measure();toggle(playing)
+</script>
+</body>
+</html>

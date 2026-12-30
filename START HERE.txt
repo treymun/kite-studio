@@ -1,0 +1,29 @@
+KITE STUDIO
+
+Just trying the games?
+Open Kite-Studio.exe. If asked to pair, choose Explore demos.
+Click the project name to switch games. Use the camera to save a photo.
+
+Hosting a session on Windows?
+Build instructions are in windows/HOST.md. Open Kite Host.exe inside Kite Home.
+A local build runs on this PC. For access from another location you need
+a remote build and a working connection. Keep the host open and the PC awake.
+
+In Demo, choose Enter key. Pick OpenAI, Claude or OpenCode Go and enter a
+coding API key for an authorized account. For Go, check Use balance in
+the provider console first. Pictures use separate OpenAI API billing.
+Choose Start live, then share the current code privately.
+
+Connecting from another device?
+The public client needs the HTTPS address and code. A matching private
+client needs only the code. Never enter provider keys on the client.
+A code works once for ten minutes. Choose New code if it expires.
+Use a fresh code when switching from demo to live.
+
+Keep the host folder, projects, credentials and matched builds private.
+Paired devices share the active workspace. OpenCode can edit files.
+Shell commands you approve can use your Windows account's permissions.
+Review the command and the code it runs before approving.
+Disconnect all revokes access. Stop host ends the current connection.
+
+See README.md for setup, examples, controls and limitations.

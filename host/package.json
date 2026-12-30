@@ -1,0 +1,10 @@
+{
+  "name": "kite-home",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@opentunnel/client": "0.7.0",
+    "undici": "7.30.5"
+  }
+}
