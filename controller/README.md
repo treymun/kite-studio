@@ -4,6 +4,8 @@ Open **Kite Host.exe** on the hosting computer. Keep the supplied `runtime`, `ho
 
 Choose **Dusk**, **Aurora** or **Dawn** from the theme menu at the top right. Tab to the menu and use the arrow keys to switch. You can change the theme during a session without restarting. Kite saves the scene name in `%LOCALAPPDATA%\Kite Studio\Host\appearance.txt`. Local-only builds use `appearance.local.txt`.
 
+![Kite Host with OpenCode Go selected, using test data](../docs/host-go.png)
+
 ## Start a session
 
 - **Local preview** shows an address you can open on this PC. Use **Copy address** to paste it into a browser. A local preview cannot pair with a computer at another house.

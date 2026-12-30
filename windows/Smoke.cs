@@ -223,7 +223,23 @@ internal static class Smoke
                 await Pointer(view,"mouseReleased",target);
                 if(gate==2)await Snapshot(view,args,"warp");
                 Exception failure=null;
-                try { await FrameReady(solar,"mission.trial.index>="+gate); }
+                try {
+                    // A deactivated WebView cancels the active target on blur.
+                    // Tap again only if Windows cleared the destination while
+                    // the ship is still approaching this same ring.
+                    int taps=1;
+                    for(int tick=0;tick<60;tick++){
+                        await Task.Delay(100);
+                        string status=await solar.ExecuteScriptAsync("mission.trial.index>="+gate+"?1:!mission.goal&&mission.finger==null&&!mission.done?2:0");
+                        if(status=="1")break;
+                        if(status=="2"&&taps<3){
+                            await Pointer(view,"mousePressed",target);
+                            await Pointer(view,"mouseReleased",target);
+                            taps++;
+                        }
+                    }
+                    await FrameReady(solar,"mission.trial.index>="+gate);
+                }
                 catch(Exception ex) {failure=ex;}
                 if(failure!=null) {
                     await Snapshot(view,args,"gate-failure");
