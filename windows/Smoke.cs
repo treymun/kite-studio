@@ -117,9 +117,14 @@ internal static class Smoke
         await FrameReady(frame,"window.soundResult==='waiting' && typeof window.kiteFX==='function'");
         await view.ExecuteScriptAsync("$('appearance').click();document.querySelectorAll('.appearance [role=switch]')[2].click()");
         await Require(view,"demoSound && prefs.get('demo-audio')==='on'");
+        // The preference travels via postMessage. A change in the parent
+        // does not mean the visible frame has received it yet. Never render
+        // the one-shot offline buffer before the input handler unlocks it.
+        await view.ExecuteScriptAsync("$('close').click()");
+        await FrameReady(frame,"!document.hidden && innerWidth>0 && innerHeight>0 && (window.triggerSound(),window.soundResult==='initialized')");
         await frame.ExecuteScriptAsync("window.renderSound()");
         await FrameReady(frame,"window.soundResult==='ok'");
-        await view.ExecuteScriptAsync("document.querySelectorAll('.appearance [role=switch]')[2].click();$('close').click()");
+        await view.ExecuteScriptAsync("$('appearance').click();document.querySelectorAll('.appearance [role=switch]')[2].click();$('close').click()");
         await Require(view,"!demoSound && prefs.get('demo-audio')==='off'");
     }
 
@@ -147,6 +152,9 @@ internal static class Smoke
         throw new Exception("Demo integration failed: "+test);
     }
     private static async Task TestClient(StudioWindow window, CoreWebView2 view, string[] args) {
+        // Keep the automated input target focused inside the invisible
+        // WebView. Never request foreground focus from the user's desktop.
+        await view.CallDevToolsProtocolMethodAsync("Emulation.setFocusEmulationEnabled","{\"enabled\":true}");
         CoreWebView2Frame latestFrame=null;
         view.FrameCreated+=(sender,e)=>latestFrame=e.Frame;
         await Require(view,"$('screen').querySelector('iframe')?.srcdoc.includes('STARCATCHER')");
