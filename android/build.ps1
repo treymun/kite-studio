@@ -20,7 +20,11 @@ $assets = @(
     'index.html','style.css','studio.css','editor.css','workbench.css','photos.css','ideas.css','ideas.js',
     'app.js','studio.js','editor.js','workbench.js','photos.js','syntax.js',
     'starcatcher.html','ink.html','orbit.html','vault.html','vault.jpg','kite.svg','dusk.png','aurora.png',
-    'dawn.png','covers.svg','skies.svg','app.webmanifest','three.min.js','three-license.txt'
+    'dawn.png','covers.svg','skies.svg','app.webmanifest','three.min.js','three-license.txt',
+    'ridge.html','signal.html','ember.html','wreck.html','farm.html',
+    'ridge.jpg','signal.jpg','sample.jpg','ink.jpg','orbit.jpg','ember.jpg','wreck.jpg','farm.jpg',
+    'babylon.min.js','rot.min.js','phaser.min.js','matter.min.js','svg.min.js',
+    'babylon-license.txt','rot-license.txt','phaser-license.txt','matter-license.txt','svg-license.txt'
 )
 function Assert-LocalInput([string]$Path) {
     $item = Get-Item -LiteralPath $Path -Force

@@ -139,6 +139,10 @@ test('the local studio serves appearance assets and the API-only route keeps the
     ['app.js', 'application/javascript'], ['style.css', 'text/css'],
     ['ideas.js', 'application/javascript'], ['ideas.css', 'text/css'],
     ['vault.html', 'text/html'], ['vault.jpg', 'image/jpeg'],
+    ['ridge.html', 'text/html'], ['signal.html', 'text/html'], ['ember.html', 'text/html'], ['wreck.html', 'text/html'], ['farm.html', 'text/html'],
+    ['ridge.jpg', 'image/jpeg'], ['signal.jpg', 'image/jpeg'], ['sample.jpg', 'image/jpeg'], ['orbit.jpg', 'image/jpeg'], ['ink.jpg', 'image/jpeg'], ['ember.jpg', 'image/jpeg'], ['wreck.jpg', 'image/jpeg'], ['farm.jpg', 'image/jpeg'],
+    ['babylon.min.js', 'application/javascript'], ['rot.min.js', 'application/javascript'], ['phaser.min.js', 'application/javascript'], ['matter.min.js', 'application/javascript'], ['svg.min.js', 'application/javascript'],
+    ['babylon-license.txt', 'text/plain'], ['rot-license.txt', 'text/plain'], ['phaser-license.txt', 'text/plain'], ['matter-license.txt', 'text/plain'], ['svg-license.txt', 'text/plain'],
     ['aurora.png', 'image/png'], ['dawn.png', 'image/png'], ['dusk.png', 'image/png'],
   ]
   for (const [name, mime] of files) {

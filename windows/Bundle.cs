@@ -10,7 +10,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Kite Studio")]
 [assembly: AssemblyProduct("Kite Studio")]
 [assembly: AssemblyDescription("Kite Studio portable Windows client")]
-[assembly: AssemblyVersion("0.3.0.0")]
+[assembly: AssemblyVersion("0.4.0.0")]
 
 // The archive is a managed resource in this executable. Never load a ZIP
 // from the working directory, the network or a command-line argument.
@@ -19,11 +19,16 @@ internal static class Bundle
     private const string Prefix = "Kite Studio/";
     private const string Program = "Kite Studio.exe";
     private static readonly string[] Optional = {
-        "web/connection.json", "web/three.min.js", "web/three-license.txt"
+        "web/connection.json"
     };
     private static readonly string[] Required = {
         Program, "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll",
         "WebView2Loader.dll", "LICENSE.txt", "NOTICE.txt",
+        "web/three.min.js", "web/three-license.txt",
+        "web/ridge.html", "web/signal.html", "web/ember.html", "web/wreck.html", "web/farm.html",
+        "web/ridge.jpg", "web/signal.jpg", "web/sample.jpg", "web/ink.jpg", "web/orbit.jpg", "web/ember.jpg", "web/wreck.jpg", "web/farm.jpg",
+        "web/babylon.min.js", "web/rot.min.js", "web/phaser.min.js", "web/matter.min.js", "web/svg.min.js",
+        "web/babylon-license.txt", "web/rot-license.txt", "web/phaser-license.txt", "web/matter-license.txt", "web/svg-license.txt",
         "web/app.js", "web/syntax.js", "web/app.webmanifest", "web/index.html",
         "web/kite.svg", "web/starcatcher.html", "web/style.css", "web/covers.svg",
         "web/dusk.png", "web/skies.svg", "web/aurora.png", "web/dawn.png",

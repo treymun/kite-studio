@@ -1,4 +1,5 @@
 // Run on the trusted PC, either inside Kite Host or as a separate process outside the build VM.
+import { engineGuide } from './engines.mjs'
 import { randomUUID, timingSafeEqual } from 'node:crypto'
 import catalog from './efforts.json' with { type: 'json' }
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
@@ -133,8 +134,8 @@ function conversation(messages) {
       'For C++ games and apps provide one complete offline .cpp source file in one fenced cpp block. List compiler, ' +
       'standard and library dependencies in prose outside it. Do not attempt or claim compilation, testing or execution. ' +
       'For web games and apps return a complete self-contained offline document in one fenced html block. ' +
-      'For 3D web projects prefer Three.js. Include <!--kite:three--> in the HTML. The preview supplies global window.THREE. ' +
-      'Use THREE directly. No imports, add-ons, remote resources, personal data, navigation, parent page communication, ' +
+      engineGuide + ' ' +
+      'No imports, add-ons, remote resources, personal data, navigation, parent page communication, ' +
       'browser permissions or persistent storage. Return the complete source on every revision.',
   }]
   for (const raw of messages) {

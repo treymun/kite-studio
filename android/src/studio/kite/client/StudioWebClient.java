@@ -36,8 +36,10 @@ final class StudioWebClient extends WebViewClient {
 
     private static String mime(String name) {
         switch (name) {
+            case "ridge.html": case "signal.html": case "ember.html": case "wreck.html": case "farm.html":
             case "index.html": case "starcatcher.html": case "vault.html": case "orbit.html": case "ink.html":
                 return "text/html";
+            case "babylon.min.js": case "rot.min.js": case "phaser.min.js": case "matter.min.js": case "svg.min.js":
             case "app.js": case "syntax.js": case "editor.js": case "studio.js":
             case "workbench.js": case "ideas.js": case "photos.js": case "three.min.js":
                 return "text/javascript";
@@ -45,10 +47,12 @@ final class StudioWebClient extends WebViewClient {
             case "ideas.css": case "photos.css":
                 return "text/css";
             case "kite.svg": case "covers.svg": case "skies.svg": return "image/svg+xml";
+            case "ridge.jpg": case "signal.jpg": case "sample.jpg": case "ink.jpg": case "orbit.jpg": case "ember.jpg": case "wreck.jpg": case "farm.jpg":
             case "vault.jpg": return "image/jpeg";
             case "aurora.png": case "dawn.png": case "dusk.png": return "image/png";
             case "app.webmanifest": return "application/manifest+json";
             case "connection.json": return "application/json";
+            case "babylon-license.txt": case "rot-license.txt": case "phaser-license.txt": case "matter-license.txt": case "svg-license.txt":
             case "three-license.txt": return "text/plain";
             default: return null;
         }

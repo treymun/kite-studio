@@ -42,7 +42,7 @@ window.KiteIdeas=(()=>{
     }
     if(quick){
       const included=hasThree($('prompt').value);
-      quick.hidden=!live||project.busy||native($('prompt').value)||hasFlat($('prompt').value)||hasApp($('prompt').value);
+      quick.hidden=!live||!!engineIn($('prompt').value)&&!hasThree($('prompt').value)||project.busy||native($('prompt').value)||hasFlat($('prompt').value)||hasApp($('prompt').value);
       quick.setAttribute('aria-pressed',included);
       quick.title=included?'Three.js is in your message. Click to review.':'Add Three.js to make a 3D world you can play here.';
     }
@@ -85,6 +85,31 @@ window.KiteIdeas=(()=>{
     else form.append(button('Got it','primary',()=>$('dialog').close()));
   }
   const three='Use Three.js for real 3D in Kite Preview. Keep it playable offline.';
+  // Only replace lines inserted by this picker. Never rewrite a person's idea.
+  const tools=[
+    ['three','Three.js','cube','Build a 3D world you can walk through, like Cinder Vault.',three],
+    ['babylon','Babylon.js','cube','Drive on a 3D track with a moving camera, like Sunset Ridge.','Use Babylon.js for 3D in Kite Preview.'],
+    ['canvas','Canvas 2D','image','Paint or animate pixels, like Starcatcher and Ink Garden.','Draw this with JavaScript and Canvas 2D.'],
+    ['phaser','Phaser','game','Build a 2D game with enemies and pickups, like Ember Hollow.','Use Phaser 3 for this 2D game in Kite Preview.'],
+    ['matter','Matter.js','game','Drop, stack and smash objects, like Breakwater.','Use Matter.js physics and draw the result with Canvas 2D.'],
+    ['rot','ROT.js','code','Find paths through a maze, like the diver in Dead Signal.','Use ROT.js for grid navigation with a Canvas 2D view.'],
+    ['svg','SVG.js','image','Make shapes you can tap and rearrange, like Clover Cove.','Use SVG.js to draw interactive vector shapes.']
+  ];
+  const engineIn=text=>{
+    const match=/\b(three|babylon|matter|rot|svg)[ .]?js\b|\bphaser\b/i.exec(text);
+    return match?(match[1]||'phaser').toLowerCase():/\bcanvas 2d\b/i.test(text)?'canvas':'';
+  };
+  const isTool3D=id=>id==='three'||id==='babylon';
+  function toolChange(text,item){
+    const old=tools.find(r=>contains(text,r));
+    const keep=remove(text,[...tools.map(r=>r[4]),...(item[0]!=='three'?[starters[1].prompt]:[])]);
+    if(item===old)return keep;
+    const specified=engineIn(keep);
+    if(specified&&specified!==item[0])return null;
+    if(specified===item[0])return keep;
+    const compatible=types.filter(r=>isTool3D(item[0])?r[2]!=='3D':r[2]==='3D'&&!(item[0]==='rot'&&r[0]==='walk'));
+    return [remove(keep,compatible.map(r=>r[4])),item[4]].filter(Boolean).join('\n');
+  }
   const hasThree=text=>/\bthree[ .]?js\b/i.test(text);
   const native=text=>!!project.cpp&&!isDemo(project)&&!isTest||/c\+\+|\bwin32\b/i.test(text);
   const games=[
@@ -133,8 +158,14 @@ window.KiteIdeas=(()=>{
   const hasApp=text=>apps.some(item=>contains(text,item));
   const types=[...games,...apps];
   function compose(text,item){
+    if(tools.includes(item))return toolChange(text,item);
     const exclusive=types.includes(item),added=contains(text,item);
-    const avoid=exclusive?[three,...types.map(row=>row[4])]:[item[4]];
+    const avoid=exclusive?[...types.map(row=>row[4])]:[item[4]];
+    if(exclusive){
+      for(const r of tools){
+        if(r[0]==='three'||!added&&isTool3D(r[0])!==(item[2]==='3D')&&!(r[0]==='rot'&&item[0]==='walk'))avoid.push(r[4]);
+      }
+    }
     if(exclusive&&!added){
       if(apps.includes(item))avoid.push(starters[0].prompt,starters[1].prompt);
       if(games.includes(item))avoid.push(starters[2].prompt);
@@ -144,14 +175,20 @@ window.KiteIdeas=(()=>{
     }
     const result=remove(text,avoid);
     if(added)return result;
+    const specified=engineIn(result);
+    if(exclusive&&specified&&isTool3D(specified)!==(item[2]==='3D')&&!(specified==='rot'&&item[0]==='walk'))return null;
     const lines=[item[4]];
-    if(item[2]==='3D'&&!hasThree(result))lines.push(three);
+    if(item[2]==='3D'&&!engineIn(result))lines.push(three);
     lines.unshift(result);
     return lines.filter(Boolean).join('\n');
   }
   function chooseStarter(i){
     const text=$('prompt').value;
-    const keep=remove(text,[...starters.map(s=>s.prompt),...types.map(item=>item[4]),three]);
+    const keep=remove(text,[...starters.map(s=>s.prompt),...types.map(item=>item[4]),...tools.map(item=>item[4])]);
+    const specified=engineIn(keep);
+    if(specified&&(i===3||i===1&&specified!=='three'||i!==1&&isTool3D(specified))){
+      toast('Your message already names a different tool. Edit that name first.');return;
+    }
     setDraft([starters[i].prompt,keep].filter(Boolean).join('\n'));
     toast(starterHelp[i]);
   }
@@ -213,8 +250,14 @@ window.KiteIdeas=(()=>{
     let game=games.includes(current)?current:games[0];
     let tab=apps.includes(current)||initial.includes(starters[2].prompt)?1:
       current||!initial.trim()||hasThree(initial)||planning||!project.messages.length||initial.includes(starters[0].prompt)?0:2;
-    if(hasThree(initial)&&!current)game=games[2];
-    const panels=['Games','Apps','Extras'];
+    if(!current){
+      const pick=engineIn(initial);
+      if(pick==='babylon')game=games[4];
+      else if(pick==='three'||pick==='rot')game=games[2];
+      else if(pick==='phaser')game=games[1];
+      if(seed&&pick)tab=3;
+    }
+    const panels=['Games','Apps','Extras','Tools'];
     const toggles=panels.map((name,i)=>{
       const b=button(name,'bare',()=>{tab=i;render()});
       b.dataset.tab=i;tabs.append(b);return b;
@@ -222,20 +265,22 @@ window.KiteIdeas=(()=>{
     function update(){
       copy.disabled=!draft.value.trim();
       for(const b of body.querySelectorAll('[data-choice]')){
-        const item=[...types,...extras].find(r=>r[0]===b.dataset.choice);
-        b.setAttribute('aria-pressed',contains(draft.value,item));
-        b.disabled=native(draft.value)&&['3D','phone'].includes(item[2]);
+        const item=[...types,...extras,...tools].find(r=>r[0]===b.dataset.choice);
+        b.setAttribute('aria-pressed',tab===3?engineIn(draft.value)===item[0]:contains(draft.value,item));
+        b.disabled=native(draft.value)&&(tab===3||['3D','phone'].includes(item[2]));
       }
       if(tab===0){
         const toggle=$('addView'),added=contains(draft.value,game);
         toggle.innerHTML=icon(added?'check':'add')+(added?'Added · Remove':'Add this style');
-        toggle.disabled=!added&&native(draft.value)&&game[2]==='3D';
-        $('viewTech').textContent=toggle.disabled?'Three.js plays in Preview. Pick a 2D view for a C++ game.':
-          game[2]==='3D'?'Three.js draws the 3D world in Preview.':native(draft.value)?'C++ runs on the host Windows PC.':'2D keeps the action on a flat screen.';
+        const conflict=!added&&compose(draft.value,game)===null;
+        toggle.disabled=conflict||!added&&native(draft.value)&&game[2]==='3D';
+        $('viewTech').textContent=conflict?'Your message names a different tool. Edit that name to change styles.':toggle.disabled?'Three.js plays in Preview. Pick a 2D view for a C++ game.':
+          game[2]==='3D'&&engineIn(draft.value)==='babylon'?'Babylon.js draws the 3D world in Preview.':game[2]==='3D'&&engineIn(draft.value)==='rot'?'Use a raycast maze with ROT.js.':game[2]==='3D'?'Three.js draws the 3D world in Preview.':native(draft.value)?'C++ runs on the host Windows PC.':'2D keeps the action on a flat screen.';
       }
     }
     function switchItem(item){
       const next=compose(draft.value,item);
+      if(next===null){warning.textContent='Your draft already names a different tool. Edit that name in your message first.';return}
       if(next.length>5000){warning.textContent='Shorten your message to make room. Your original text is still here.';return}
       draft.value=next;warning.textContent='';copy.textContent='Copy';
       draft.scrollTop=types.includes(item)?0:draft.scrollHeight;
@@ -265,12 +310,13 @@ window.KiteIdeas=(()=>{
         body.append(list,detail);choose();
       }else{
         const list=node('div','extraList');
-        for(const item of tab===1?apps:extras){
+        for(const item of tab===1?apps:tab===3?tools:extras){
           const b=button('','',()=>switchItem(item),item[2]);b.dataset.choice=item[0];
           const text=node('span');text.append(node('strong','',item[1]),node('span','',item[3]));b.append(text);
           b.insertAdjacentHTML('beforeend',icon('check'));list.append(b);
         }
         body.append(list);
+        if(tab===3)body.append(node('p','nativeNote',native(draft.value)?'These web tools are for Preview. C++ runs on the host PC.':'Pick one tool for your message or leave the choice to Kite. These web tools work offline in Preview.'));
         if(tab===2&&native(draft.value))body.append(node('p','nativeNote','C++ runs on the host Windows PC. Phone controls are for projects that run in Preview.'));
         update();
       }

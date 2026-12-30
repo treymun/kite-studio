@@ -14,7 +14,7 @@
 #dialog:not(.library) #allPhotos {display:none}
 #allPhotos {margin-left:auto;font-size:13px;margin-right:10px}
 .projectTile .cover .myCover {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.projectTile .cover .myCover+canvas {display:none}
+
 #dialog.album {width:min(915px,calc(100vw - 26px));max-height:calc(100dvh - 22px);border-radius:14px}
 #dialog.album .top {padding:18px 20px 0 22px}
 #dialog.album h2 {font-size:21px;letter-spacing:-.4px}

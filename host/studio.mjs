@@ -15,7 +15,11 @@ const projectRoute=new RegExp('^/api/projects/('+uuidPattern+')(?:/(send|stop|st
 const web = new URL('../web/',import.meta.url);
 const publicFiles = new Map([
   'index.html','style.css','studio.css','editor.css','workbench.css','photos.css','ideas.css','ideas.js','app.js','studio.js','editor.js','workbench.js','photos.js','syntax.js','starcatcher.html','ink.html','orbit.html','vault.html','vault.jpg',
-  'kite.svg','dusk.png','aurora.png','dawn.png','covers.svg','skies.svg','app.webmanifest','three.min.js','three-license.txt'
+  'kite.svg','dusk.png','aurora.png','dawn.png','covers.svg','skies.svg','app.webmanifest','three.min.js','three-license.txt',
+  'ridge.html','signal.html','ember.html','wreck.html','farm.html',
+  'ridge.jpg','signal.jpg','sample.jpg','ink.jpg','orbit.jpg','ember.jpg','wreck.jpg','farm.jpg',
+  'babylon.min.js','rot.min.js','phaser.min.js','matter.min.js','svg.min.js',
+  'babylon-license.txt','rot-license.txt','phaser-license.txt','matter-license.txt','svg-license.txt'
 ].map(name => ['/'+name, name]));
 const types = {html:'text/html',css:'text/css',js:'application/javascript',svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg',webmanifest:'application/manifest+json',txt:'text/plain'};
 const key = n => randomBytes(n).toString('base64url');

@@ -84,7 +84,7 @@
   .playDescription {font-size:13.5px;min-height:2.9em}
   .extraList {display:flex;flex-direction:column;max-height:40dvh;overflow:auto;gap:2px;padding:3px}
   .extraList button {padding:6px;gap:7px}
-  .ideaTabs {gap:20px}
+  .ideaTabs {gap:clamp(6px,3vw,16px);justify-content:space-between}
   .ideaTabs button {height:35px}
   .ideaWrite {padding-top:8px}
   #ideaDraft {height:81px;font-size:14px;margin-top:3px;padding:7px 10px}

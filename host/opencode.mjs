@@ -1,5 +1,6 @@
 // OpenCode v2 HTTP client. This module is for the trusted host only. Never
 // forward an arbitrary URL, command, path, model, or session from the client.
+import { engineGuide } from './engines.mjs'
 import { randomUUID } from 'node:crypto'
 import { posix, win32 } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -10,7 +11,7 @@ const maxHTML = 900_000
 const maxCpp = 900_000
 const projectFormats = [
   'For a C++ project, respond with one complete .cpp source file in a single fenced cpp block, including on revisions. List the required compiler, language standard and libraries outside the block. Source only. Do not compile, run or claim to have tested it.',
-  'For 3D web projects prefer Three.js. Include <!--kite:three--> in the HTML. The preview provides the global window.THREE offline. Use the global THREE directly, with no imports, add-ons, script URLs, CDN links or external assets.',
+  engineGuide,
   'Keep all projects self-contained and usable offline. Draw or generate graphics in the code.',
 ]
 const failed = message => new Error(message)

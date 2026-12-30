@@ -149,7 +149,8 @@ internal static class Smoke
             if(await frame.ExecuteScriptAsync("Boolean("+test+")")=="true")return;
             await Task.Delay(100);
         }
-        throw new Exception("Demo integration failed: "+test);
+        var observed=await frame.ExecuteScriptAsync("({title:document.title,visibility:document.visibilityState,w:innerWidth,h:innerHeight,hero:typeof hero,state:typeof state==='string'?state:'',sleep:typeof sleep==='boolean'?sleep:'',three:typeof THREE})");
+        throw new Exception("Demo integration failed: "+test+" "+observed);
     }
     private static async Task TestIdeas(CoreWebView2 view,string[] args){
         await view.ExecuteScriptAsync("KiteIdeas.policy({model:'gpt-5.4-mini',mode:'effort',level:'medium',choices:['default','none','low','medium','high','xhigh']});setDraft('Make a tiny ice world.');$('options').click()");
@@ -209,12 +210,18 @@ internal static class Smoke
         await Snapshot(view,args,"cherry-dawn");
         await view.ExecuteScriptAsync("$('sceneDock').children[0].click()");
         await view.ExecuteScriptAsync("document.querySelector('.explore').click()");
-        await Require(view,"document.querySelectorAll('.projectTile').length===4");
+        await Require(view,"document.querySelectorAll('.projectTile').length===9");
+        foreach(var query in new[]{"three js","3d","physics",""}){
+            await view.ExecuteScriptAsync("(()=>{const input=document.querySelector('.libraryTools input');input.value='"+query+"';input.dispatchEvent(new Event('input'))})()");
+            var matches=query=="three js"?2:query=="3d"?3:query=="physics"?1:9;
+            await Require(view,"document.querySelectorAll('.projectTile').length==="+matches);
+        }
         await view.ExecuteScriptAsync("document.querySelector('.projectTile[aria-current]').click()");
         await Require(view,"!$('dialog').open");
         await view.ExecuteScriptAsync("$('restart').click()");
         await Require(view,"$('screen').querySelector('iframe')?.dataset.ready==='true'");
         var fighter=latestFrame;
+        await Snapshot(view,args,"restart-vault");
         await Require(view,"project===vault && demoFrames.get(vault).sandbox.contains('allow-pointer-lock')");
         await FrameReady(fighter,"typeof hero!=='undefined' && hero && state==='intro' && !sleep && !document.hidden");
         await Task.Delay(500);
@@ -279,7 +286,7 @@ internal static class Smoke
         await Snapshot(view,args,"appearance");
         await view.ExecuteScriptAsync("$('close').click();$('home').click()");
         await Snapshot(view,args,"home");
-        await Require(view,"document.querySelectorAll('.projectTile').length===4");
+        await Require(view,"document.querySelectorAll('.projectTile').length===9");
         await view.ExecuteScriptAsync("document.querySelector('.projectTile[title=\"Orbit Garden\"]').click()");
         await Require(view,"project===orbit && $('screen').querySelector('iframe')?.srcdoc.includes('THREE.')");
         await Task.Delay(1400);
@@ -564,7 +571,7 @@ internal static class Smoke
         await view.ExecuteScriptAsync("$('dialogForm').querySelector('input').value='Test game'; $('dialogForm').requestSubmit()");
         await Require(view,"project.title==='Test game'");
         await view.ExecuteScriptAsync("choose()");
-        await Require(view,"document.querySelectorAll('.projectTile').length===5 && document.querySelector('.projectTile[aria-current]')");
+        await Require(view,"document.querySelectorAll('.projectTile').length===10 && document.querySelector('.projectTile[aria-current]')");
         await Snapshot(view,args,"library");
         await view.ExecuteScriptAsync("document.querySelector('.projectSettings').click();$('dialogForm').querySelector('input').value='Riverside';$('dialogForm').requestSubmit()");
         await Require(view,"project.title==='Riverside' && document.querySelector('.projectSettings')");
@@ -676,6 +683,26 @@ internal static class Smoke
             await Snapshot(view,args,"return-ride");
             await foxAgain.ExecuteScriptAsync("el('start').click()");
             await FrameReady(foxAgain,"!!flight");
+            foreach(var id in new[]{"ridge","farm","wreck","signal","ember"}){
+                await view.ExecuteScriptAsync("show("+id+");mobile(false)");
+                await Require(view,"demoFrames.get("+id+")?.dataset.ready==='true'");
+                await FrameReady(latestFrame,id=="ridge"?"ready && !document.getElementById('start').disabled":id=="ember"?"loaded":id=="farm"?"cells.length===16":id=="wreck"?"mode==='title'":"state==='intro'");
+                await latestFrame.ExecuteScriptAsync(id=="ridge"?"document.getElementById('start').click()":id=="ember"?"play()":id=="farm"?"use(4)":id=="wreck"?"start();fire(683,365)":"start()");
+                await FrameReady(latestFrame,id=="ridge"?"mode==='count'||mode==='play'":id=="ember"?"run.mode==='play'&&run.foes.length>0":id=="farm"?"stock[0]===1":id=="wreck"?"mode==='play'&&moves>0":"state==='play'");
+                await TakePhoto(view);
+                if(id=="farm"){
+                    await Require(view,"demoRecord(farm).farm?.[2]===1");
+                    await view.ExecuteScriptAsync("$('restart').click()");
+                    await Require(view,"demoFrames.get(farm)?.dataset.ready==='true'");
+                    await FrameReady(latestFrame,"stock[0]===1 && plots[4].type===-1");
+                }
+                await view.ExecuteScriptAsync("$('guide').click();$('guideCode').click()");
+                await Require(view,"codeView && document.querySelector('.findBar input')?.value===project.lesson.find && document.querySelector('.findBar .count')?.textContent.includes('1 / ')");
+                await view.ExecuteScriptAsync("$('visual').click()");
+            }
+            await view.ExecuteScriptAsync("$('guide').click();$('guidePrompt').click()");
+            await Require(view,"$('ideaDraft').value.includes('Phaser') && document.querySelector('[data-choice=phaser]')?.getAttribute('aria-pressed')==='true'");
+            await view.ExecuteScriptAsync("$('close').click()");
         }
         Console.WriteLine("Verified offline sample, device pairing, project creation, follow-up build and art preview with a temporary test host.");
     }

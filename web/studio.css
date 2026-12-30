@@ -139,7 +139,16 @@
 .projectItem .projectTile {width:100%;padding:4px;border-radius:11px;background:none}
 .projectItem .projectTile:hover {background:var(--hover);transform:none}
 .projectItem .projectTile .cover {border-radius:7px}
-.demoPoster {position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
+.cover[data-game="sample"] {background:#413860 url("sample.jpg") center/cover}
+.cover[data-game="ink"] {background:#ce7844 url("ink.jpg") center/cover}
+.cover[data-game="orbit"] {background:#182851 url("orbit.jpg") center/cover}
+.gameStatus:after {content:" · "}
+@media(max-width:675px){
+ .projectGrid .tileData small:has(.gameEngine) {white-space:normal}
+ .gameStatus,.gameEngine {display:block;line-height:1.32}
+ .gameStatus:after {content:none}
+ .gameEngine {color:var(--body)}
+}
 .libraryTools .filter {min-width:0}
 .projectItem .cover {width:100%}
 .projectItem .tileData {padding:11px 34px 8px 9px}
@@ -280,3 +289,60 @@
   .zoomTools:has(#useImage) .icon {width:27px}
 }
 @media(prefers-reduced-motion:reduce){#weather {display:none}}
+
+/* The same guide works from an individual game or the project library. */
+#guide {height:31px;gap:5px;color:var(--sub);font-size:12px;white-space:nowrap;padding:0 8px}
+#guide i {width:16px;height:16px;display:inline-flex}
+#guide:hover {color:var(--text)}
+#stage .bar {container-type:inline-size}
+@container(max-width:710px){#dimensions {display:none}}
+@container(max-width:575px){#engine {display:none} #guide {padding:0 5px}}
+@container(max-width:375px){#stage .bar .icon {width:25px;min-width:0} #stage .bar .tab {font-size:12px;padding:0 5px}}
+@container(max-width:315px){#stage .bar .icon {width:23px} #stage .bar .tab {padding:0 4px}}
+.libraryTools .learn {font-size:13px;gap:6px;padding:0 6px;min-height:37px}
+#dialog.library:has(.showcase) {width:min(830px,calc(100vw - 24px))}
+.library .projectGrid.showcase {grid-template-columns:repeat(3,minmax(0,1fr))}
+.projectGrid.showcase .cover {aspect-ratio:2.28}
+.projectGrid .tileData small {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.library .projectGrid {max-height:min(70vh,calc(100dvh - 161px))}
+.cover[data-cover="signal"] {background:#112730 url('signal.jpg') center/cover}
+.cover[data-cover="ridge"] {background:#462822 url('ridge.jpg') center/cover}
+.cover[data-cover="farm"] {background:#7ccce0 url('farm.jpg') center/cover}
+.cover[data-cover="wreck"] {background:#215878 url('wreck.jpg') center/cover}
+.cover[data-cover="ember"] {background:#254544 url('ember.jpg') center/cover}
+#dialog.engineGuide {width:min(560px,calc(100vw - 18px))}
+.engineGuide .guideIntro {display:flex;gap:19px;align-items:center}
+.guideIntro .cover {width:40%;aspect-ratio:16/9;border-radius:10px;flex-shrink:0}
+.guideIntro>div {min-width:0;flex:1}
+.guideIntro select {max-width:100%;height:34px;margin-left:-3px;color:var(--text);background:var(--surface);border:none;font:650 16px var(--ui,system-ui);cursor:pointer}
+.guideIntro strong {font-size:17px}
+.guideIntro .guideType {margin:4px 0 6px;font-size:13px;color:var(--sub)}
+#dialog.engineGuide #dialogForm {gap:13px}
+#dialogForm .featureLink,#dialogForm .tryIdea button {padding:0;justify-content:flex-start;color:var(--tint);font-size:14px;line-height:1.32;text-align:left;white-space:normal;min-height:29px;height:auto}
+#dialogForm .featureLink:hover,#dialogForm .tryIdea button:hover {background:none;text-decoration:underline}
+.tryIdea {border-top:1px solid var(--border);padding:15px 0 1px;font-size:14px}
+.tryIdea p {font-style:italic;color:var(--sub);margin:6px 0 8px;line-height:1.45}
+.guideActions {display:flex;gap:10px}
+.guideActions button {flex:1}
+.guideActions button.primary {flex:2;padding:0 8px;font-size:13px}
+.copyNote {line-height:1.45;color:var(--sub);font-size:12px}
+@media(max-width:675px){
+ .library .projectGrid.showcase {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .libraryTools {flex-wrap:wrap;gap:5px}
+ .libraryTools .filter {flex-basis:100%}
+ #dialog.library #dialogForm {gap:10px}
+ .library .projectGrid {max-height:calc(100dvh - 205px)}
+ .projectGrid.showcase .cover {aspect-ratio:1.8}
+ .library .projectItem .tileData {padding-right:23px}
+ .library .editable .tileData {padding-right:60px}
+ .projectItem:not(.editable) .pin {right:1px}
+ .libraryTools .learn {font-size:12px;padding:0 2px}
+ .libraryTools .primary {padding:0 8px}
+ .libraryTools .primary i,.libraryTools .learn i {display:none}
+ .engineGuide .guideIntro {gap:10px}
+ #dialog.engineGuide #dialogForm {padding:11px 16px 17px;gap:10px}
+ .engineGuide .guideIntro select,.engineGuide .guideIntro strong {font-size:14px}
+ .guideIntro .guideType {font-size:12px;margin:0 0 2px}
+ .guideActions button i {display:none}
+ .engineGuide .guideText {font-size:14px}
+}

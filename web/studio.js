@@ -12,6 +12,25 @@ const prefs={
 };
 // Store only game records. The sandbox never gets an address, device token,
 // chat history or any other browser state.
+function validFarm(data){
+  if(!Array.isArray(data)||data.length!==21)return false;
+  for(let i=0;i<21;i++){
+    const n=data[i];
+    if(!Number.isSafeInteger(n)||n<0||n>999999)return false;
+    if(i>=5){
+      const cap=[0,7,11,15,0,0,0][Math.floor(n/100)];
+      if(cap===undefined||n%100>cap)return false;
+    }
+  }
+  return true;
+}
+function farmRecord(){
+  try{
+    const value=JSON.parse(prefs.get('saved-farm'));
+    if(validFarm(value))return value;
+  }catch{}
+  return null;
+}
 function demoRecord(item){
   const value=(key,max=100000)=>{
     const n=Number(prefs.get('best-'+key));
@@ -27,9 +46,20 @@ function demoRecord(item){
     return {type:'kite-bloom-record',stage:value('bloom',3),...(tideScore?{tideScore}:{}),...(tideWon?{tideWon}:{})};
   }
   if(item===vault)return {type:'kite-vault-record',score:value('vault',999999)};
+  if(item.id==='farm')return {type:'kite-farm-record',farm:farmRecord()};
+  if(item.record){
+    const [field,limit]=item.record;
+    return {type:'kite-'+item.id+'-record',[field]:value(item.id,limit)};
+  }
 }
 function bestLabel(item){
   const best=demoRecord(item);
+  if(item.id==='farm')return best.farm?.[1]?best.farm[1]+' orders sent':item.lesson.genre;
+  if(item.record){
+    const [field,limit,label]=item.record;
+    const n=best[field];
+    return n?label+' · '+(limit===86400000?(n/1000).toFixed(1)+' s':n.toLocaleString()):item.lesson.genre;
+  }
   if(item===vault)return best.score?'Best · '+best.score.toLocaleString():'Arena shooter';
   if(item===sample&&best.stormMs)return 'Stormbreak · '+(best.stormMs/1000).toFixed(1)+' s';
   if(item===sample)return Math.max(best.meadow,best.rush)?'Best score · '+Math.max(best.meadow,best.rush):'Pixel platformer';
@@ -64,6 +94,12 @@ window.addEventListener('message',e=>{
   }else if(item===vault){
     const n=e.data.score;
     if(Number.isSafeInteger(n)&&n>best.score&&n<=999999)prefs.put('best-vault',String(n));
+  }else if(item.id==='farm'){
+    if(validFarm(e.data.farm))prefs.put('saved-farm',JSON.stringify(e.data.farm));
+  }else if(item.record){
+    const [field,limit]=item.record;
+    const n=e.data[field];
+    if(Number.isSafeInteger(n)&&n>0&&n<=limit&&(!best[field]||(limit===86400000?n<best[field]:n>best[field])))prefs.put('best-'+item.id,String(n));
   }
 });
 const toolButton=(symbol,label,action)=>{
@@ -329,93 +365,73 @@ async function archivedProjects(){
 }
 
 // Pinned projects are keyed by an opaque project ID only. Never save prompt or title text here.
-// Small illustrations identify the demos without running live previews.
-function paintPoster(demo){
-  const tile=node('canvas','demoPoster');tile.width=640;tile.height=360;
-  const ctx=tile.getContext('2d');ctx.scale(2,2);
-  let sequence=3441;
-  const random=()=>((sequence=Math.imul(1664525,sequence)+1013904223|0)>>>0)/4294967296;
-  function gradient(x,y,r,stops){
-    const fill=ctx.createRadialGradient(x,y,0,x,y,r);
-    for(const [i,color] of stops)fill.addColorStop(i,color);
-    return fill;
+// Link directly to a feature in the readable source. No generated code or
+// library internals are involved when a reader follows this link.
+function showGuide(item){
+  if(!isDemo(item))return;
+  const form=modal('How it works','engineGuide');
+  const top=node('div','guideIntro'),art=cover(coverOf(item)),caption=node('div');
+  art.dataset.game=item.id;
+  const select=node('select');select.setAttribute('aria-label','Explore another game');
+  for(const demo of demos){
+    const option=node('option','',demo.title);
+    option.value=demo.id;option.selected=demo===item;
+    select.append(option);
   }
-  function ellipse(x,y,w,h,color,angle=0){
-    ctx.beginPath();ctx.ellipse(x,y,w,h,angle,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
-  }
-  function dots(count){
-    for(let i=0;i<count;i++)ellipse(random()*320,random()*180,random()*.8+.3,.7,random()>.6?'#fff9d4':'#b4d8ff7f');
-  }
-  if(demo===orbit){
-    ctx.fillStyle=gradient(93,102,228,[[0,'#8145bc'],[.55,'#33306d'],[1,'#090d25']]);ctx.fillRect(0,0,320,180);
-    dots(240);
-    for(const [x,y,r,tint] of [[40,40,14,'#bd8aee'],[259,35,37,'#64f3df'],[290,154,8,'#f9aa5b']]){
-      ellipse(x,y,r,r,gradient(x-r*.52,y-r*.47,1.5*r,[[0,'#fffcc1'],[.3,tint],[.64,'#422565'],[1,'#140d2e']]));
-    }
-    ctx.translate(161,90);ctx.rotate(-.36);
-    function rings(a){
-      for(const [r,width,color] of [[141,1,'#fbc69f'],[134,3,'#f8968666'],[126,8,'#ffa081'],[114,10,'#ffcb90'],[105,5,'#fff0b7'],[96,6,'#f9d29780'],[88,1,'#ffa186']]){
-        ctx.beginPath();ctx.ellipse(0,0,r,r*.205,0,a,a+Math.PI);ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
-      }
-    }
-    rings(Math.PI);
-    ctx.save();ellipse(0,0,64,64,'#ffd49a');ctx.clip();
-    for(let i=-66;i<81;i+=2+random()*5){
-      ctx.strokeStyle=['#fa9767','#ffdca1','#ee786a','#bd485c','#ffb771','#ffedbb'][Math.floor(random()*6)];
-      ctx.lineWidth=6+random()*3;ctx.beginPath();ctx.moveTo(-75,i);ctx.bezierCurveTo(-10,i+15,27,i+9+random()*5,75,i);ctx.stroke();
-    }
-    ellipse(0,0,64,64,gradient(-39,-41,115,[[0,'#ffffdcba'],[.38,'#fffbbe11'],[.65,'#a7254528'],[.9,'#291244eb'],[1,'#ff8c67']]));
-    ctx.restore();rings(0);
-  }else{
-    ctx.fillStyle=gradient(130,26,230,[[0,'#62436d'],[1,'#171935']]);ctx.fillRect(0,0,320,180);
-    dots(92);
-    const leaves=(x,y,angle,scale)=>{
-      ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(scale,scale);
-      for(let i=0;i<6;i++){
-        ctx.fillStyle=i%2?'#51d4b2':'#29a19d';
-        ctx.beginPath();ctx.moveTo(i*14,0);
-        const h=(i%2?1:-1)*(53-i*4);
-        ctx.quadraticCurveTo(i*14+10,h,i*14+44,h);
-        ctx.quadraticCurveTo(i*14+33,0,i*14,0);ctx.fill();
-      }
-      ctx.restore();
-    };
-    leaves(120,120,3.58,.94);leaves(211,117,-.8,1);leaves(140,118,.26,1.3);
-    const flower=(x,y,r,a,b)=>{
-      ctx.save();ctx.translate(x,y);ctx.scale(r/60,r/60);
-      for(let i=0;i<10;i++){
-        ctx.rotate(Math.PI*.2);
-        const fill=gradient(0,-54,55,[[0,a],[1,b]]);
-        ellipse(0,-34,19,34,fill,.15);
-        ctx.strokeStyle='#ffffff5c';ctx.lineWidth=1.1;
-        for(let j=-1;j<=1;j++){
-          ctx.beginPath();ctx.moveTo(0,-10);ctx.quadraticCurveTo(j*10,-34,j*5+3,-56);ctx.stroke();
-        }
-      }
-      ellipse(0,0,17,17,'#ffb42e');
-      for(let i=0;i<60;i++){
-        const r=random()*17,angle=random()*Math.PI*2;
-        ellipse(Math.cos(angle)*r,Math.sin(angle)*r,1.45,1.45,i%2?'#fff3a6':'#e96820');
-      }
-      ctx.restore();
-    };
-    flower(82,70,32,'#fff1b6','#ff873e');
-    flower(234,75,38,'#cac2ff','#7648db');
-    flower(154,92,62,'#ffad82','#ed3054');
-    flower(243,132,21,'#fff8bf','#ff9648');
-    flower(59,126,20,'#ffa89f','#fe587b');
-    flower(197,151,16,'#eeeaff','#b8acf6');
-  }
-  return tile;
+  select.onchange=()=>showGuide(demos.find(d=>d.id===select.value));
+  const {engine,genre,how,mechanic,find,prompt}=item.lesson;
+  caption.append(select,node('p','guideType',genre+' · JavaScript'),node('strong','',engine));
+  top.append(art,caption);
+  const text=node('p','guideText',how);
+  const open=()=>{
+    $('dialog').close();
+    if(item!==project)show(item);
+    mobile(false);
+  };
+  const code=button(mechanic,'bare featureLink',()=>{
+    open();$('source').click();
+    const input=document.querySelector('.findBar input');
+    if(!input)return;
+    if(input.closest('.findBar').hidden)$('findSource').click();
+    input.value=find;input.dispatchEvent(new Event('input'));input.focus();input.select();
+  },'code');
+  code.id='guideCode';code.title='Find this in the game code';
+  const tryIdea=node('div','tryIdea');
+  const intro=node('strong','','Try a similar idea');
+  const build=button('Use this prompt','bare',()=>{
+    open();window.KiteIdeas.open(prompt);
+  },'add');
+  build.id='guidePrompt';
+  tryIdea.append(intro,node('p','',prompt),build);
+  const actions=node('div','guideActions');
+  const own=button('Make your own version','primary',()=>{
+    open();
+    if(canRemix())remix(item);
+    else openEditor(item.id+'/html',item.html,'html');
+  },'copy');
+  own.id='guideCopy';own.disabled=!item.html;
+  const play=button('Play','outlined',()=>{open();$('visual').click()},'preview');
+  play.id='guidePlay';
+  actions.append(play,own);
+  form.append(top,text,code,tryIdea,actions,node('small','copyNote',canRemix()?
+    'Create a separate host project with the original game code. No model request is sent.':
+    'Edit a local copy for this visit. Save HTML to keep it. Connect to a live host for AI edits.'));
 }
-
+$('guide').onclick=()=>showGuide(project);
+// Accept everyday descriptions as well as library names, including "three js".
+const gameTerms={
+  vault:'WebGL FPS arena first person',ridge:'WebGL drifting car race',
+  signal:'Canvas 2D raycasting horror survival pathfinding',sample:'2D jumping fox',
+  ember:'2D roguelike magic spells',wreck:'2D Canvas physics destruction sandbox',
+  ink:'2D draw sketch paint',farm:'2D vector cozy decorating crops',orbit:'3D WebGL planets'
+};
 function libraryView(){
   const f=modal('Projects','library');
-  const posters=new Map();
+
   const records=[...(connected()?projects:[]),...demos];
   const grid=node('div','projectGrid');
-  grid.classList.toggle('showcase',records.length===4&&records.every(isDemo));
-  const search=node('input');search.type='search';search.placeholder='Find a project';search.setAttribute('aria-label',search.placeholder);
+  grid.classList.toggle('showcase',records.every(isDemo));
+  const search=node('input');search.type='search';search.placeholder=connected()?'Find a project, game or engine':'Find a game or engine';search.setAttribute('aria-label',search.placeholder);
   const filter=node('div','filter');filter.innerHTML=icon('search');filter.append(search);
   const actions=node('div','libraryTools');
   const add=button(connected()?'New project':'Plan a project','primary',newProject,'add');
@@ -432,13 +448,23 @@ function libraryView(){
     const archive=toolButton('archive','Archived projects',archivedProjects);archive.id='archiveProjects';
     actions.append(filter,sort,archive);
   }
-  else actions.append(node('strong','','Offline examples'));
+  else actions.append(filter);
+  const learn=button('How it works','bare learn',()=>showGuide(isDemo(project)?project:vault),'guide');
+  learn.title='Compare games and engines';learn.id='compareGames';
+  actions.append(learn);
   actions.append(add);f.append(actions);
   const pinned=new Set(records.filter(p=>prefs.get('pin-'+p.id)==='1').map(p=>p.id));
   let opening=false;
   function draw(){
     const query=search.value.trim().toLowerCase();
-    const filtered=records.filter(p=>p.title.toLowerCase().includes(query));
+    const normalize=s=>s.toLowerCase().replace(/[ .-]js\b/g,'js');
+    const words=normalize(query).split(/\s+/);
+    const filtered=records.filter(p=>{
+      if(p.title.toLowerCase().includes(query))return true;
+      if(!isDemo(p))return false;
+      const terms=normalize([p.title,p.lesson.engine,p.lesson.genre,gameTerms[p.id],'JavaScript'].join(' '));
+      return words.every(word=>terms.includes(word));
+    });
     filtered.sort((a,b)=>Number(pinned.has(b.id))-Number(pinned.has(a.id))||
       (alphabetical?a.title.localeCompare(b.title):(Number(b.modified)||0)-(Number(a.modified)||0)));
     grid.replaceChildren();
@@ -458,19 +484,18 @@ function libraryView(){
         finally{opening=false;b.removeAttribute('aria-busy');if(grid.isConnected)$('dialog').removeAttribute('aria-busy')}
       });
       const art=cover(coverOf(p));
-      if(p===ink||p===orbit){
-        if(!posters.has(p))posters.set(p,paintPoster(p));
-        art.append(posters.get(p));
-      }
-      if(isDemo(p))applyPhotoCover(p,art);
+      if(isDemo(p)){art.dataset.game=p.id;applyPhotoCover(p,art);}
       if(current){
         b.setAttribute('aria-current','true');
         const badge=node('span','current');badge.innerHTML=icon('check');art.append(badge);
       }
       const date=new Date(p.modified);
-      const status=isDemo(p)?bestLabel(p)+(connected()?' · Offline':''):p.busy?'Building…':Number.isNaN(date.valueOf())?'Project':date.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+      const status=isDemo(p)?bestLabel(p)+' · '+p.lesson.engine:p.busy?'Building…':Number.isNaN(date.valueOf())?'Project':date.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
       const data=node('span','tileData');
-      data.append(node('strong','',p.title),node('small','',status));
+      const sub=node('small','',isDemo(p)?'':status);
+      if(isDemo(p))sub.append(node('span','gameStatus',bestLabel(p)),node('span','gameEngine',p.lesson.engine));
+      if(isDemo(p))sub.title=p.lesson.genre+' · JavaScript and '+p.lesson.engine;
+      data.append(node('strong','',p.title),sub);
       b.title=p.title;b.append(art,data);
       const pin=toolButton('pin',(pinned.has(p.id)?'Unpin ':'Pin ')+p.title,()=>{
         if(pinned.has(p.id))pinned.delete(p.id);else pinned.add(p.id);

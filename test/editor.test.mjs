@@ -229,7 +229,7 @@ test('HTML and C++ highlighting normalize newlines without interpreting pasted s
 })
 
 test('every bundled game opens highlighted in the live editor without copying all lines into the visible layer',()=>{
-  for(const file of ['starcatcher','ink','orbit','vault']){
+  for(const file of ['starcatcher','ink','orbit','vault','ridge','signal','farm','wreck','ember']){
     const source=readFileSync(new URL('../web/'+file+'.html',import.meta.url),'utf8').replaceAll('\r\n','\n')
     const g=fixture(source)
     assert.equal(g.get('ke-layer').hidden,false,file)

@@ -2,7 +2,22 @@ KITE STUDIO
 
 Just trying the games?
 Open Kite-Studio.exe. If asked to pair, choose Explore demos.
-Click the project name to switch games. Use the camera to save a photo.
+Click the project name to switch between nine games in Projects.
+Use the camera to save a photo.
+
+Try a new game
+Sunset Ridge (Babylon.js) is a 3D coastal race. Steer with the arrows.
+Hold Space or Drift on a turn, then release for a boost.
+Dead Signal uses ROT.js to find paths in a maze. Walk with WASD and
+turn with the arrows or drag. Press Space or Pulse to repel the diver.
+Ember Hollow (Phaser) is a 2D dungeon game. Drag or use the arrows
+to move. Spells fire automatically. Press Space or Dash to dodge.
+Breakwater uses Matter.js to make towers fall. Tap a low block to
+fire at it. Knock the gold bells into the sea.
+Clover Cove uses SVG.js to draw a farm you can tap. Harvest ripe
+crops, pick seeds and tap a plot to plant. Tap again to water.
+
+More games
 In Cinder Vault, choose Enter vault. Move with WASD. Aim with the mouse
 or arrows. Hold the mouse button or F to fire. Q switches weapons.
 Press Shift to dash into fireballs and send them back. Escape pauses.
@@ -14,13 +29,23 @@ In Ink Garden, choose Play Ink Tide. Swipe through the shadow fish or
 press Space. Draw a loop around the golden koi or press Q for a shield.
 In Orbit Garden, choose Whale rescue and tap each gold pearl.
 
+Curious how it works?
+Open Projects > How it works and pick a game. Each lesson explains
+what JavaScript does and which tool draws the scene or moves objects.
+Try How steering and drifting work in Sunset Ridge to see the code.
+Choose Use this prompt to plan a similar game or Make your own version
+to start from the game itself. Save offline edits before closing Kite.
+
 Want to make something?
 Open Chat and pick Plan project in a demo or Add to prompt in a live project.
+Under Tools, choose a game engine or drawing tool to add to your
+message. You can also leave the choice to Kite.
 Choose Games, tap Try it and play a short example. Add this style puts
 the idea in your message. Try Apps for a drawing pad, checklist, quiz
 or timer. Extras can add phone controls and a first-time walkthrough.
+In a demo, Keep draft saves your plan for this visit. In a live project,
 Use message puts your choices in Chat. Only Send starts a coding request.
-Use 3D · Three.js for games that play here. C++ builds on the host PC.
+The web tools run in Preview. C++ builds on the host PC.
 
 Hosting a session on Windows?
 Build instructions are in windows/HOST.md. Open Kite Host.exe inside Kite Home.

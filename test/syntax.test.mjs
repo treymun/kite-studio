@@ -90,7 +90,7 @@ test('replacing a preview preserves exact source for malformed and untrusted con
       'int main(){ /* one */\treturn 1; }\n',
     ])check(pre,source,language)
   }
-  for(const name of ['starcatcher','orbit','ink','vault']){
+  for(const name of ['starcatcher','orbit','ink','vault','ridge','signal','farm','wreck','ember']){
     const spans=check(pre,readFileSync(new URL('../web/'+name+'.html',import.meta.url),'utf8'),'html')
     assert.ok(spans('tag').length>0 && spans('fn').length>0)
   }

@@ -14,6 +14,24 @@ This build is unsigned. Windows may show an unrecognized publisher warning. Veri
 
 The public build uses `%LOCALAPPDATA%\Kite Studio\WebView2-Public`. A [home build](HOST.md) with a preset HTTPS address uses the separate `WebView2` profile and prompts for just the code. Each profile keeps its own device session, scores and Photos. The host owner can revoke paired devices at the gateway.
 
+## Offline games
+
+With PowerShell 7 and Node.js 24, run `.\windows\arcade.ps1` from the source root to create `dist\Kite-Arcade.zip`. Each game is one HTML page with its own library and license notice. The archive also includes Play.txt with controls. The arcade works without a host or a device pairing. Use the full client for the lessons, editor and saved records.
+
+Kite supplies the engine through a comment after the doctype. The project stores its own JavaScript. Preview and Save HTML supply the matching library. Use one marker per page.
+
+| Project comment | JavaScript name | Example |
+|---|---|---|
+| No marker | Built-in Canvas 2D | Starcatcher, Ink Garden |
+| `<!--kite:three-->` | THREE | Cinder Vault, Orbit Garden |
+| `<!--kite:babylon-->` | BABYLON | Sunset Ridge |
+| `<!--kite:rot-->` | ROT | Dead Signal |
+| `<!--kite:phaser-->` | Phaser | Ember Hollow |
+| `<!--kite:matter-->` | Matter | Breakwater |
+| `<!--kite:svg-->` | SVG | Clover Cove |
+
+Sunset Ridge uses a small build of Babylon.js with custom meshes and shaders. The exports, package versions and hashes for the five new libraries are in `windows/check-engines.mjs`. Run `node windows/check-engines.mjs` on Windows x64 to compare the scripts and licenses against the pinned npm archives. This optional check downloads the archives, verifies their SHA-512 digests, and compiles the Babylon.js subset with the pinned esbuild binary. Use `--offline` to reuse cached archives. Building the client itself uses the checked-in files.
+
 ## Build and test
 
 For these standalone commands put Node.js 24 on your PATH. From the project root in 64-bit PowerShell 7 on Windows, run the following commands.

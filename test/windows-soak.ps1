@@ -85,8 +85,12 @@ function Copy-KiteSnapshot {
         controller=@('Host.cs','build.ps1')
         web=@('app.js','app.webmanifest','aurora.png','covers.svg','dawn.png','dusk.png','index.html',
               'ink.html','kite.svg','orbit.html','vault.html','vault.jpg','skies.svg','starcatcher.html','studio.css','studio.js',
-              'editor.js','editor.css','workbench.js','workbench.css','photos.js','photos.css','ideas.js','ideas.css','style.css','syntax.js','three-license.txt','three.min.js')
-        host=@('example.mjs','studio.mjs','opencode.mjs','provider.mjs','art.mjs','remix.mjs','versions.mjs','efforts.json')
+              'editor.js','editor.css','workbench.js','workbench.css','photos.js','photos.css','ideas.js','ideas.css','style.css','syntax.js','three-license.txt','three.min.js',
+              'ridge.html','signal.html','ember.html','wreck.html','farm.html',
+              'ridge.jpg','signal.jpg','sample.jpg','ink.jpg','orbit.jpg','ember.jpg','wreck.jpg','farm.jpg',
+              'babylon.min.js','rot.min.js','phaser.min.js','matter.min.js','svg.min.js',
+              'babylon-license.txt','rot-license.txt','phaser-license.txt','matter-license.txt','svg-license.txt')
+        host=@('example.mjs','engines.mjs','studio.mjs','opencode.mjs','provider.mjs','art.mjs','remix.mjs','versions.mjs','efforts.json')
         test=@('desktop.mjs')
     }
     if($NodeTests){

@@ -73,7 +73,7 @@ try {
     Copy-Item -LiteralPath $opencode -Destination $runtime -Force
     Copy-Item -LiteralPath $license -Destination (Join-Path $runtime 'OpenCode-LICENSE.txt') -Force
 
-    foreach ($name in 'art.mjs','example.mjs','home.mjs','opencode.mjs','provider.mjs','relay.mjs','studio.mjs','remix.mjs','versions.mjs','efforts.json','package.json','package-lock.json') {
+    foreach ($name in 'art.mjs','engines.mjs','example.mjs','home.mjs','opencode.mjs','provider.mjs','relay.mjs','studio.mjs','remix.mjs','versions.mjs','efforts.json','package.json','package-lock.json') {
         Copy-Item -LiteralPath (Join-Path $root "host\$name") -Destination $modules -Force
     }
     Push-Location -LiteralPath $modules

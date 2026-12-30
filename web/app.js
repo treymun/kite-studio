@@ -1,6 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const paths={
+  guide:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 17v-6m0-4v.3',
   sound:'M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8M19 4a11 11 0 0 1 0 16',
   camera:'M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7',
@@ -102,10 +103,101 @@ const orbit={
     ['binary','Twin suns','binary|twin|two suns|second sun']
   ]
 };
-const demos=[vault,sample,orbit,ink];
+function showcase(id,title,request,help,options,record){
+  return {id,title,html:'',images:[],busy:false,options,help,record,
+    messages:[{role:'user',text:request},{role:'assistant',text:help}]};
+}
+const ridge=showcase('ridge','Sunset Ridge','Build a 3D coastal racing game where drifting gives me a speed boost.',
+  'Choose **Start race**. The car accelerates for you. Steer with the arrows or A and D.\n\nHold **Space** as you turn. Let go for a boost. Use the on-screen controls on touch. Press V to switch views. Try a time trial to race your ghost.',[
+  ['autoDrive','Auto gas','auto gas|auto drive|auto throttle','Keep moving without holding the gas pedal.'],
+  ['nightRace','Night race','night|after dark','Race the coast after dark.'],
+  ['turbo','Turbo','turbo|stronger boost','Get a bigger speed boost after a drift.']
+],['lapMs',86400000,'Best lap']);
+const wreck=showcase('wreck','Breakwater','Make a harbor where I can knock towers down and build my own.',
+  'Aim at a tower and tap to fire. Knock the gold bells into the water. Try hitting a low support first.\n\nIn free play, use **Grab** to move blocks, **Blast** to set a charge and **Build** to add crates.',[
+  ['slowMo','Slow motion','slow|slow motion','Watch the collapse one impact at a time.'],
+  ['heavyShot','Heavy shot','heav(y|ier)|bigger cannon','Fire a larger, heavier cannonball.'],
+  ['night','Moonlight','moon|night','Light up the harbor after dark.']
+],['stage',3,'Cleared']);
+const ember=showcase('ember','Ember Hollow','Make a top-down dungeon game with a different magic weapon each run.',
+  'Move with **WASD**, the arrows or a drag. Your hero aims and fires automatically. Tap **Dash** or press Space to dodge.\n\nPick one reward after each room. The Hollow Owl guards the fifth room.',[
+  ['companion','Spirit friend','spirit|friend|companion','A little spirit helps you attack.'],
+  ['rapid','Rapid fire','rapid|faster fire','Shoot more often.'],
+  ['ward','Shield','ward|shield','Block a hit every few seconds.']
+],['score',999999,'Best']);
+const signal=showcase('signal','Dead Signal','Build a spooky first-person maze inside a flooded station.',
+  'Choose **Go below**. The receiver points toward the next fuse and then the lift. Move with WASD and turn with the arrows or a drag.\n\nUse **Pulse** or Space to stun the diver. Open the map with M. Try Quiet watch to explore without a chase.',[
+  ['nightVision','Night vision','night vision|brighten','See farther down dark corridors.'],
+  ['chart','Show map','map|chart','See the station and your escape route.'],
+  ['quietWatch','Quiet watch','quiet|peaceful|no chase','Explore without the diver chasing you.']
+],['ms',86400000,'Escape']);
+const farm=showcase('farm','Clover Cove','Create a tiny island farm I can decorate and grow over time.',
+  'Tap a ripe crop to harvest it. Choose seeds, then tap an empty plot to plant them. Tap growing crops to water them.\n\nFill three **boat orders** to restore the lighthouse. Spend your coins in the shop to decorate your island.',[
+  ['quickGrow','Fast crops','fast|quicker|quick grow','Grow crops three times faster.'],
+  ['sunset','Sunset','sunset|evening','Turn the sky peach and purple.'],
+  ['fireflies','Fireflies','fireflies|firefly','Tiny lights drift over the fields.']
+]);
+const demos=[vault,ridge,signal,sample,ember,wreck,ink,farm,orbit];
+// The guide links each mechanic to a real, searchable function in the source.
+function explain(item,engine,genre,how,mechanic,find,prompt){
+  item.lesson={engine,genre,how,mechanic,find,prompt};
+}
+explain(vault,'Three.js','3D shooter',
+  'Three.js draws solid 3D objects with WebGL. The camera sits at eye level, so looking up reveals the arches and you can jump onto balconies. JavaScript handles movement, combat and enemy behavior.',
+  'How a dash sends a fireball back','function parry(',
+  'Make a first-person Three.js adventure inside a floating castle. Give me a dash that reflects magic and a boss guarding the exit.');
+explain(ridge,'Babylon.js','3D racing',
+  'Babylon.js is a 3D engine. The road, cars and scenery are meshes, shapes made of little triangles. A camera follows your car. JavaScript decides when the tires slide and when a drift earns a boost.',
+  'How steering and drifting work','function stepRace(',
+  'Make a 3D snow race with Babylon.js. Put the track on a frozen lake at sunset. Let me drift around snowy bends and race a rival.');
+explain(signal,'ROT.js','First-person maze',
+  'The station starts as a flat grid. JavaScript sends out imaginary rays and draws a taller slice for each closer wall. That trick, called raycasting, creates a first-person view on a 2D canvas. ROT.js finds routes around walls for the diver and your receiver.',
+  'How the diver finds a route','function route(',
+  'Build a first-person raycast mystery in an old library. Use ROT.js for navigation and Canvas 2D to draw it. Find three lost books while avoiding a moving shadow.');
+explain(sample,'Canvas 2D','Pixel platformer',
+  'JavaScript redraws the fox and the landscape on an HTML canvas, one frame at a time. The background moves more slowly than the foreground to create depth. The game itself handles jumping, gravity and landing on moving platforms.',
+  'How the ruins and fox are drawn','function drawTrail(',
+  'Make a JavaScript and Canvas 2D platformer about a rabbit with a double jump and a dash. Add moving rooftops and layered pixel-art scenery.');
+explain(ember,'Phaser','Dungeon crawler',
+  'Phaser is a 2D game engine. It runs the game loop and displays the scene. JavaScript chooses weapons and rewards, moves enemies and checks hits. The same rooms play differently each time.',
+  'How your weapon fires','function cast(',
+  'Use Phaser 3 to make a top-down forest adventure. Pick a random weapon at the start, then offer two upgrades after each room.');
+explain(wreck,'Matter.js','Demolition',
+  'Matter.js calculates how heavy objects fall, spin and collide. A 2D canvas draws the result. The tower can collapse differently every time because the blocks really push against each other.',
+  'How a cannonball launches','function fire(',
+  'Make a bridge-building sandbox with Matter.js and Canvas 2D. Let me place beams and then send a cart across to see if the bridge holds.');
+explain(ink,'Canvas 2D','Drawing and defense',
+  'JavaScript turns your finger or pen movement into curved brush strokes on a 2D canvas. In Ink Tide it also checks whether a stroke crosses a fish or closes around the koi. The same drawing tools can be game controls.',
+  'How a brush stroke blocks attacks','function sweepInk(',
+  'Build a Canvas 2D game where I draw wind trails to steer a paper kite through clouds. Let me save my drawings.');
+explain(farm,'SVG.js','Farming',
+  'SVG.js builds a picture out of individual vector shapes. Tap a plot and JavaScript updates just that part of the picture. The art stays sharp as it scales. You can also use this approach for interactive maps and room planners.',
+  'How planting and harvesting work','function use(',
+  'Use SVG.js to make an interactive seaside village. Let me collect shells, arrange houses and grow a flower garden. Draw the buildings with vector shapes.');
+explain(orbit,'Three.js + Canvas','Space flight',
+  'Three.js draws planets and rings in 3D. Canvas 2D paints planet textures, distant stars and flight markers. Combining them keeps labels readable while the camera moves through space.',
+  'How a whale rescue begins','function startRescue(',
+  'Use Three.js and Canvas 2D to build a space flight game. Fly between colorful planets and help a stranded explorer get home.');
 const isDemo=p=>demos.includes(p);
 let project=vault,projects=[],codeView=false,artView=false,timer,toastTimer,host='',token='',isTest=false,linkDown=false,latest=0;
-let preset='',threeSource='';
+let preset='';
+const engines={three:'Three.js',babylon:'Babylon.js',matter:'Matter.js',phaser:'Phaser',svg:'SVG.js',rot:'ROT.js'};
+const bundles=new Map();
+async function loadEngine(key){
+  try{
+    const [code,license]=await Promise.all(['.min.js','-license.txt'].map(async suffix=>{
+      const r=await fetch(key+suffix);
+      if(!r.ok)throw Error();
+      return r.text();
+    }));
+    // Including the notice also keeps standalone HTML exports self-contained.
+    bundles.set(key,'/* '+license.replace(/\*\//g,'* /')+' */\n'+code);
+  }catch{/* Report a missing file only if that engine is used. */}
+}
+function engineKey(html){
+  const marker=/<!--\s*kite:(three|babylon|matter|phaser|svg|rot)\s*-->/i.exec(html);
+  return marker?marker[1].toLowerCase():/\bTHREE\./.test(html)?'three':null;
+}
 // Bind artwork only inside the sandboxed preview or exported HTML. Keep the
 // actual project source small enough for OpenCode to read on future turns.
 function localPage(html,artwork=project.images?.[0]){
@@ -115,9 +207,10 @@ function localPage(html,artwork=project.images?.[0]){
     const safe=typeof uri==='string'&&uri.length<=4300000&&/^data:image\/(?:png|webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(uri);
     code='<script>window.KITE_ART='+JSON.stringify(safe?uri:null)+';<\/script>'+code;
   }
-  if(/<!--\s*kite:three\s*-->|\bTHREE\./.test(html)){
-    if(!threeSource)throw Error('This package is missing its local Three.js library.');
-    code='<script>'+threeSource.replace(/<\/script/gi,'<\\/script')+'\n<\/script>'+code;
+  const key=engineKey(html);
+  if(key){
+    if(!bundles.has(key))throw Error('This package is missing its local '+engines[key]+' library.');
+    code='<script>'+bundles.get(key).replace(/<\/script/gi,'<\\/script')+'\n<\/script>'+code;
   }
   return '<!DOCTYPE html><meta charset="utf-8">'+protection+code;
 }
@@ -284,6 +377,7 @@ function coverOf(p){
   if(p===sample)return 0;
   if(p===orbit)return 1;
   if(p===ink)return 2;
+  if(isDemo(p))return p.id;
   try{
     const key=localStorage.getItem('kite-cover-'+p.id);
     if(key&&/^[0-3]$/.test(key))return key;
@@ -565,7 +659,7 @@ function paint(){
   }
   if(project.artEnabled&&!project.busy)area.append(button('Make a picture','chip',drawPicture,'image'));
   $('model').textContent=demo?'Sample replies':isTest?'Demo · no credits used':'OpenCode';
-  $('prompt').placeholder=project.busy?'Building your project…':project===vault?'Try “low gravity” or “help”…':project===ink?'Try “mirror my strokes”…':project===orbit?'Try “add comets”…':demo?'Try “give the fox a scarf”…':project.messages.length?'Describe a change…':'Describe your idea…';
+  $('prompt').placeholder=project.busy?'Building your project…':project===vault?'Try “low gravity” or “help”…':project===ink?'Try “mirror my strokes”…':project===orbit?'Try “add comets”…':demo&&project.options?'Try “'+project.options[0][1].toLowerCase()+'” or “help”…':demo?'Try “give the fox a scarf”…':project.messages.length?'Describe a change…':'Describe your idea…';
   $('prompt').disabled=project.busy;
   resizePrompt();
   $('send').innerHTML=icon(project.busy?'stop':'arrow');
@@ -645,10 +739,10 @@ function skyPicker(){
 function changeDemo(text){
   if(!isDemo(project)||!project.html)return;
   if(/^(?:help|controls|how (?:do I|to) play|what can (?:I|you) do)[?.! ]*$/i.test(text)){
-    const hint=project===vault?'**Move** with WASD. Aim with your mouse or arrow keys. Click or press F to fire. Q switches between the scattergun and plasma lancer.\n\n**Space** jumps. Press **Shift** to dash into a fireball and send it back. P pauses. Press Esc to release the mouse.\n\n**Touch** controls use the left side to move and the right side to aim. Tap Fire to shoot. Try Aim help or Low gravity below.':
+    const hint=project.help||(project===vault?'**Move** with WASD. Aim with your mouse or arrow keys. Click or press F to fire. Q switches between the scattergun and plasma lancer.\n\n**Space** jumps. Press **Shift** to dash into a fireball and send it back. P pauses. Press Esc to release the mouse.\n\n**Touch** controls use the left side to move and the right side to aim. Tap Fire to shoot. Try Aim help or Low gravity below.':
       project===sample?'Choose **Stormbreak** and press Play. Move with ← →, jump with Space and press Space again in the air. Dash through enemies with X. On touch, use Jump and Dash.\n\nIn Moon meadow, move to catch the falling stars. You can ask for an aurora, more stars or a scarf.':
       project===orbit?'Choose **Whale rescue** and tap each gold pearl or use ↑ ↓ to line up. Collect three per whale. Rescue all three to unlock Night flight.\n\nTo race, choose **Fly** and tap all six planets to scan them. Drag the sky to rotate it. Try comets or twin suns.':
-      'Choose **Play Ink Tide**. Swipe through shadow fish, or draw a barrier between them and the golden koi. On a keyboard, press Space to strike or hold it with the arrows to paint. Draw a loop around your koi or press Q for a shield. E sends out a wave and P pauses.\n\nIn the sketchbook, try mirror painting, Star Bloom or Fly. Use the camera to save a picture.';
+      'Choose **Play Ink Tide**. Swipe through shadow fish, or draw a barrier between them and the golden koi. On a keyboard, press Space to strike or hold it with the arrows to paint. Draw a loop around your koi or press Q for a shield. E sends out a wave and P pauses.\n\nIn the sketchbook, try mirror painting, Star Bloom or Fly. Use the camera to save a picture.');
     project.messages.push({role:'user',text},{role:'assistant',text:hint});
     project.messages=project.messages.slice(-18);paint();return;
   }
@@ -795,6 +889,12 @@ function preview(reload=false){
   }
   screen.dataset.view=selected;
   $('phone').hidden=$('restart').hidden=codeView||artView||!project.html;
+  $('guide').hidden=!isDemo(project);
+  if(isDemo(project)){
+    $('guide').title='How '+project.title+' works';
+    $('guide').setAttribute('aria-label',$('guide').title);
+    $('engine').textContent=project.lesson.engine;
+  }
   $('capture').hidden=!isDemo(project)||codeView||artView||!project.html;
   $('fullscreen').hidden=!document.fullscreenEnabled||codeView||artView||!project.html;
   $('rotate').hidden=$('phone').hidden||!screen.classList.contains('compact');
@@ -982,7 +1082,7 @@ $('chat').onsubmit=async e=>{
   finally{$('send').disabled=$('thinking').disabled=false;}
 };
 async function start(){
-  try{const s=await fetch('three.min.js');if(s.ok)threeSource=await s.text()}catch{}
+  const loaders=Object.keys(engines).map(loadEngine);
   if(location.hostname==='studio.kite.example'){
     try{const r=await fetch('connection.json',{cache:'no-store'});if(r.ok)preset=originOf((await r.json()).origin)}catch{}
   }else if(location.protocol==='https:'){preset=location.origin}
@@ -994,6 +1094,7 @@ async function start(){
       if(demo===vault)bundledVault=demo.html;
     }catch{toast('Could not load '+demo.title+'. Extract the entire application folder.')}
   }));
+  await Promise.all(loaders);
   show(vault.html?vault:sample);
   const savedDevice=saved();
   if(!savedDevice||(preset&&savedDevice.host!==preset)){if(preset)pair();return}

@@ -51,7 +51,7 @@ const vaultRecord=score=>({type:'kite-vault-record',score})
 test('Only the bundled Cinder Vault preview gets pointer lock, even with identical copies',async()=>{
   const {current,demos,coverOf,frame,vault,show,screen,preview,previewFrame}=await boot()
   assert.equal(current,vault)
-  assert.deepEqual(Array.from(demos,coverOf),['vault',0,1,2])
+  assert.deepEqual(Array.from(demos,coverOf),['vault','ridge','signal',0,'ember','wreck',2,'farm',1])
   for(const item of demos){
     show(item)
     assert.equal(frame(item).sandbox,item===vault?locked:'allow-scripts')
@@ -120,5 +120,59 @@ test('Delayed iframe loads hydrate each game from its own device record',async()
   for(const [item,report] of reports){
     frame(item).load()
     assert.deepEqual(frame(item).contentWindow.messages,[report])
+  }
+})
+
+test('Each new game saves only its own valid record and restores it after a restart',async()=>{
+  const {demos,vault,show,frame,preview,receive,storage}=await boot()
+  for(const [id,field,values,best] of [
+    ['ridge','lapMs',[96000,80000,108500],80000],
+    ['signal','ms',[66000,40000,50000],40000],
+    ['wreck','stage',[1,2,1],2],
+    ['ember','score',[200,6500,40],6500]
+  ]){
+    const item=demos.find(d=>d.id===id),type='kite-'+id+'-record'
+    show(item)
+    const send=n=>receive(frame(item),{type,[field]:n})
+    for(const n of [-3,0,NaN,Infinity,5.3,'2',item.record[1]+1])send(n)
+    assert.equal(storage.has('kite-best-'+id),false)
+    for(const n of values)send(n)
+    const old=frame(item)
+    preview(true)
+    receive(old,{type,[field]:item.record[1]===86400000?1:item.record[1]})
+    receive(frame(vault),{type,[field]:1})
+    frame(item).load()
+    assert.deepEqual(frame(item).contentWindow.messages,[{type,[field]:best}])
+  }
+  const item=demos.find(d=>d.id==='farm'),type='kite-farm-record'
+  show(item)
+  const farm=[5,1,2,3,1,107,211,315,400,500,600,...Array(10).fill(0)]
+  const send=value=>receive(frame(item),{type,farm:value})
+  send(farm)
+  for(const n of [108,212,316,401,601,700,-1,1.5,NaN,'1'])send(farm.with(5,n))
+  send(farm.slice(1))
+  send({...farm})
+  send(Array(21))
+  show(vault)
+  send(Array(21).fill(0))
+  show(item)
+  preview(true)
+  frame(item).load()
+  assert.deepEqual(frame(item).contentWindow.messages,[{type,farm}])
+})
+
+test('A copy of each demo runs with its licensed engine inside the offline preview',async()=>{
+  const {demos,previewFrame}=await boot()
+  const expected={ridge:'babylon',signal:'rot',ember:'phaser',wreck:'matter',farm:'svg'}
+  for(const item of demos){
+    const {srcdoc}=previewFrame(item.html)
+    assert.ok(srcdoc.includes('Content-Security-Policy'))
+    assert.ok(srcdoc.includes("connect-src 'none'"))
+    for(const key of Object.values(expected)){
+      assert.equal(srcdoc.includes(web(key+'.min.js')),expected[item.id]===key,item.id+' / '+key)
+      if(expected[item.id]===key)assert.ok(srcdoc.includes(web(key+'-license.txt').replaceAll('*/','* /')))
+    }
+    assert.equal(srcdoc.includes('/* Three */'),['vault','orbit'].includes(item.id))
+    assert.ok(!srcdoc.includes('kite-camera-key'))
   }
 })
